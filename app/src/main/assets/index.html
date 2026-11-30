@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>زرین | مدیریت طلافروشی</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Tahoma,Arial;background:#f5f3ed;color:#292929}
+header{background:#182b28;color:white;padding:22px 18px}
+header h1{margin:0;color:#e5c46b;font-size:27px}
+header p{margin:8px 0 0;font-size:13px;color:#ddd}
+main{padding:16px;max-width:650px;margin:auto}
+.welcome{font-size:18px;font-weight:bold;margin:8px 0 16px}
+.summary{background:white;border-radius:14px;padding:18px;margin-bottom:18px;box-shadow:0 2px 9px #0000000c}
+.summary small{color:#777}
+.amount{font-size:24px;color:#9b7729;font-weight:bold;margin-top:10px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.item{background:white;border:1px solid #eee;border-radius:13px;padding:20px 10px;text-align:center;cursor:pointer;min-height:105px}
+.item b{display:block;margin-top:10px;font-size:15px}
+.item span{font-size:25px}
+.item:active{background:#f1ead8}
+footer{text-align:center;color:#888;font-size:12px;padding:25px}
+#section{display:none;background:white;padding:20px;border-radius:14px;margin-top:16px}
+button{background:#1d3932;color:white;border:0;border-radius:9px;padding:12px 20px;font-family:inherit;cursor:pointer}
+</style>
+</head>
+<body>
+<header>
+<h1>زرین</h1>
+<p>سامانه مدیریت طلافروشی و طلای آب‌شده</p>
+</header>
+<main>
+<div class="welcome">خوش آمدید</div>
+<div class="summary">
+<small>موجودی صندوق</small>
+<div class="amount">۰ تومان</div>
+</div>
+<div class="grid">
+<div class="item" onclick="openSection('فروش طلا')"><span>💰</span><b>فروش طلا</b></div>
+<div class="item" onclick="openSection('خرید طلا')"><span>🪙</span><b>خرید طلا</b></div>
+<div class="item" onclick="openSection('معاملات آب‌شده')"><span>⚖️</span><b>معاملات آب‌شده</b></div>
+<div class="item" onclick="openSection('مشتریان')"><span>👥</span><b>مشتریان</b></div>
+<div class="item" onclick="openSection('موجودی طلا')"><span>📦</span><b>موجودی طلا</b></div>
+<div class="item" onclick="openSection('حسابداری')"><span>📊</span><b>حسابداری</b></div>
+<div class="item" onclick="openSection('گزارش‌ها')"><span>📑</span><b>گزارش‌ها</b></div>
+<div class="item" onclick="openSection('تنظیمات')"><span>⚙️</span><b>تنظیمات</b></div>
+</div>
+<div id="section">
+<h3 id="sectionTitle"></h3>
+<p>این بخش در حال آماده‌سازی است.</p>
+<button onclick="closeSection()">بازگشت</button>
+</div>
+</main>
+<footer>زرین | نسخه اولیه برنامه</footer>
+<script>
+function openSection(name){
+document.getElementById('sectionTitle').innerText=name;
+document.getElementById('section').style.display='block';
+window.scrollTo(0,document.body.scrollHeight);
+}
+function closeSection(){
+document.getElementById('section').style.display='none';
+}
+</script>
+</body>
+</html>
