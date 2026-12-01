@@ -27,6 +27,8 @@ public class MainActivity extends Activity {
 
         // Load bundled assets through a secure HTTPS-style origin.
         // Do not grant file:// pages universal access to the network.
+        settings.setAllowFileAccessFromFileURLs(false);
+        settings.setAllowUniversalAccessFromFileURLs(false);
         settings.setAllowFileAccess(false);
         settings.setAllowContentAccess(false);
 
