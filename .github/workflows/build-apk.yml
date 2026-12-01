@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - main
+      - feature/currency-profit-ledger
 
 jobs:
   build:
