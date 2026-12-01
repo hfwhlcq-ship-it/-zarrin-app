@@ -176,7 +176,7 @@ function calculateGold(){
  const base=w*p*c/18,wage=base*wp/100,profit=(base+wage)*pp/100,tax=(wage+profit)*tp/100,total=base+wage+profit+tax;
  $('calcResult').innerHTML=`مبلغ پایه: ${money(base)} تومان<br>اجرت (${wp}%): ${money(wage)} تومان<br>سود (${pp}%): ${money(profit)} تومان<br>مالیات (${tp}%): ${money(tax)} تومان<br><strong>مبلغ نهایی: ${money(total)} تومان</strong><br>معادل وزن ۱۸ عیار: <strong>${(w*c/18).toFixed(4)} گرم</strong>`;
 }
-async function saveTransaction(kind){
+async async function saveTransaction(kind){
  let t={id:Date.now(),kind,date:today(),time:new Date().toLocaleTimeString('fa-IR'),name:'',phone:'',type:'',weight:0,carat:18,price:0,total:0,note:''};
  if(kind==='sale'||kind==='buy'){
   const pre=kind==='sale'?'s':'b';
@@ -185,7 +185,7 @@ async function saveTransaction(kind){
   if(kind==='sale'){t.assayNo=$('sAssayNo').value||'';t.lab=$('sLab').value||'';t.assayCarat=Number($('sAssayCarat').value)||0;t.beforeWeight=Number($('sBeforeWeight').value)||0;t.afterWeight=Number($('sAfterWeight').value)||0;t.attachments=await readAttachments('sAttachments');}
   if(!t.weight||!t.price){alert('وزن و قیمت را وارد کنید');return}
   const base=t.weight*t.price*t.carat/18;
-  if(kind==='sale'){t.wagePercent=Number($('sWage').value)||0;t.profitPercent=Number($('sProfit').value)||0;t.wage=base*t.wagePercent/100;t.profit=(base+t.wage)*t.profitPercent/100;t.tax=(t.wage+t.profit)*(Number($('sTax').value)||0)/100;t.total=base+t.wage+t.profit+t.tax}
+  if(kind==='sale'){t.wagePercent=Number($('sWage').value)||0;t.profitPercent=Number($('sProfit').value)||0;t.taxPercent=Number($('sTax').value)||0;t.wage=base*t.wagePercent/100;t.profit=(base+t.wage)*t.profitPercent/100;t.tax=(t.wage+t.profit)*t.taxPercent/100;t.total=base+t.wage+t.profit+t.tax}
   else t.total=base;
  }else if(kind==='molten'){
   t.direction=$('mDirection').value;t.name=$('mName').value.trim();t.phone=$('mPhone').value.trim();t.type='آب‌شده';t.weight=Number($('mWeight').value)||0;t.carat=Number($('mCarat').value)||18;t.price=Number($('mPrice').value)||Number($('marketGold').value)||0;t.date=$('mDate').value||today();t.note=$('mNote').value.trim();t.assayNo=$('mAssayNo').value.trim();t.lab=$('mLab').value.trim();t.assayCarat=Number($('mAssayCarat').value)||0;t.beforeWeight=Number($('mBeforeWeight').value)||0;t.afterWeight=Number($('mAfterWeight').value)||0;
@@ -200,7 +200,38 @@ function saveCash(){const amount=Number($('cashAmount').value)||0;if(!amount){al
 async function saveExpense(){const amount=Number($('eAmount').value)||0;if(amount<=0){alert('مبلغ هزینه را وارد کنید');return}const receipt=await readAttachments('eReceipt');expenses.unshift({id:Date.now(),category:$('eCustomCategory').value.trim()||$('eCategory').value,amount,date:$('eDate').value||today(),time:new Date().toLocaleTimeString('fa-IR'),payer:$('ePayer').value.trim(),method:$('eMethod').value,note:$('eNote').value.trim(),receipt});saveAll();$('eAmount').value='';$('eCustomCategory').value='';$('ePayer').value='';$('eNote').value='';$('eReceipt').value='';refresh();alert('هزینه ثبت شد')}
 function showExpenses(){const now=today(),month=now.slice(0,7),sum=list=>list.reduce((a,e)=>a+(Number(e.amount)||0),0);$('expenseSummary').innerHTML='جمع هزینه امروز: <b>'+money(sum(expenses.filter(e=>e.date===now)))+' تومان</b><br>جمع هزینه این ماه: <b>'+money(sum(expenses.filter(e=>(e.date||'').slice(0,7)===month)))+' تومان</b><br>جمع کل هزینه‌ها: <b>'+money(sum(expenses))+' تومان</b>'; $('expenseList').innerHTML=expenses.length?expenses.map(e=>'<div class="item"><b>'+e.category+'</b><br>مبلغ: '+money(e.amount)+' تومان | تاریخ: '+(e.date||'')+' | ساعت: '+(e.time||'—')+'<br>پرداخت‌کننده: '+(e.payer||'—')+' | روش پرداخت: '+(e.method||'—')+'<br>توضیحات: '+(e.note||'—')+(e.receipt&&e.receipt[0]&&e.receipt[0].data?'<br><a href="'+e.receipt[0].data+'" target="_blank">مشاهده رسید</a>':'')+'<div class="actions"><button class="light" onclick="editExpense('+e.id+')">ویرایش هزینه</button><button class="light" onclick="deleteExpense('+e.id+')">حذف هزینه</button></div></div>').join(''):'هنوز هزینه‌ای ثبت نشده است'}
 function globalSearch(){const q=$('globalSearch').value.trim().toLowerCase();if(!q){$('invoiceList').innerHTML=transactions.map(transactionHTML).join('')||'هنوز فاکتوری ثبت نشده است';return}const found=transactions.filter(t=>[t.name,t.phone,t.invoice,t.type,t.note].join(' ').toLowerCase().includes(q));$('invoiceList').innerHTML=found.length?found.map(transactionHTML).join(''):'موردی پیدا نشد';$('invoices').classList.add('active');document.querySelectorAll('.panel').forEach(p=>{if(p.id!=='invoices')p.classList.remove('active')});document.querySelectorAll('#menu button').forEach(b=>b.classList.remove('active'))}
-function transactionHTML(t){const kindName=t.kind==='sale'?'فروش طلا':t.kind==='buy'?'خرید طلا':t.kind==='molten'?'آب‌شده':'ارز';return `<div class="item"><b>${kindName} | ${t.invoice||''}</b><br>نام: ${t.name||'ثبت نشده'} | موبایل: ${t.phone||'ثبت نشده'}${t.kind==='buy'?'<br>کد ملی: '+(t.nationalId||'—')+' | شماره کارت: '+(t.cardNumber||'—')+' | شبا: '+(t.sheba||'—'):''}<br>نوع: ${t.type||''} | تاریخ: ${t.date||''} ${t.time?'| ساعت: '+t.time:''}<br>${t.weight?'وزن: '+t.weight+' گرم | ':''}${t.count?'تعداد: '+t.count+' | ':''}مبلغ: <b>${money(t.total)} تومان</b><br>نرخ شماره: ${t.numberRate?money(t.numberRate):'—'} | شماره انگ: ${t.assayNo||'—'} | آزمایشگاه: ${t.lab||'—'}<br>عیار اعلامی: ${t.assayCarat||'—'} | وزن قبل/بعد ری‌گیری: ${t.beforeWeight||'—'} / ${t.afterWeight||'—'} گرم<br>پیوست‌ها: ${(t.attachments||[]).map(a=>a.name).join('، ')||'—'}<br>یادداشت: ${t.note||'—'}<div class="actions"><button class="light" onclick="printInvoice(${t.id})">چاپ فاکتور</button><button class="light" onclick="deleteTransaction(${t.id})">حذف معامله</button></div></div>`}
+function transactionHTML(t){const kindName=t.kind==='sale'?'فروش طلا':t.kind==='buy'?'خرید طلا':t.kind==='molten'?'آب‌شده':'ارز';return `<div class="item"><b>${kindName} | ${t.invoice||''}</b><br>نام: ${t.name||'ثبت نشده'} | موبایل: ${t.phone||'ثبت نشده'}${t.kind==='buy'?'<br>کد ملی: '+(t.nationalId||'—')+' | شماره کارت: '+(t.cardNumber||'—')+' | شبا: '+(t.sheba||'—'):''}<br>نوع: ${t.type||''} | تاریخ: ${t.date||''} ${t.time?'| ساعت: '+t.time:''}<br>${t.weight?'وزن: '+t.weight+' گرم | ':''}${t.count?'تعداد: '+t.count+' | ':''}مبلغ: <b>${money(t.total)} تومان</b><br>نرخ شماره: ${t.numberRate?money(t.numberRate):'—'} | شماره انگ: ${t.assayNo||'—'} | آزمایشگاه: ${t.lab||'—'}<br>عیار اعلامی: ${t.assayCarat||'—'} | وزن قبل/بعد ری‌گیری: ${t.beforeWeight||'—'} / ${t.afterWeight||'—'} گرم<br>پیوست‌ها: ${(t.attachments||[]).map(a=>a.name).join('، ')||'—'}<br>یادداشت: ${t.note||'—'}<div class="actions"><button class="light" onclick="editTransaction(${t.id})">ویرایش معامله</button><button class="light" onclick="printInvoice(${t.id})">چاپ فاکتور</button><button class="light" onclick="deleteTransaction(${t.id})">حذف معامله</button></div></div>`}
+function editTransaction(id){
+ const t=transactions.find(x=>x.id===id);if(!t)return;
+ const ask=(label,value)=>prompt(label,value==null?'':String(value));
+ const date=ask('تاریخ معامله (YYYY-MM-DD):',t.date||today());if(date===null)return;
+ if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(date)){alert('تاریخ باید به شکل سال-ماه-روز باشد');return}
+ let next={...t,date};
+ if(t.kind==='currency'){
+  const count=ask('تعداد ارز:',t.count||0);if(count===null)return;
+  const unit=ask('تعداد/ارزش هر واحد:',t.unit||1);if(unit===null)return;
+  const price=ask('نرخ هر واحد به تومان:',t.price||0);if(price===null)return;
+  next.count=Number(count);next.unit=Number(unit);next.price=Number(price);
+  if(!(next.count>0&&next.unit>0&&next.price>0)){alert('مقادیر ارز باید بیشتر از صفر باشند');return}
+  next.total=next.count*next.unit*next.price;
+ }else{
+  const weight=ask('وزن به گرم:',t.weight||0);if(weight===null)return;
+  const carat=ask('عیار:',t.carat||18);if(carat===null)return;
+  const price=ask('قیمت هر گرم به تومان:',t.price||0);if(price===null)return;
+  next.weight=Number(weight);next.carat=Number(carat);next.price=Number(price);
+  if(!(next.weight>0&&next.carat>0&&next.price>0)){alert('وزن، عیار و قیمت باید بیشتر از صفر باشند');return}
+  const base=next.weight*next.price*next.carat/18;
+  if(t.kind==='sale'){
+   next.wage=base*(Number(t.wagePercent)||0)/100;
+   next.profit=(base+next.wage)*(Number(t.profitPercent)||0)/100;
+   next.tax=(next.wage+next.profit)*(Number(t.taxPercent)||0)/100;
+   next.total=base+next.wage+next.profit+next.tax;
+  }else next.total=base;
+ }
+ const note=ask('توضیحات:',t.note||'');if(note===null)return;next.note=note.trim();
+ if(!confirm('اطلاعات و مبلغ این معامله با مقادیر جدید جایگزین شود؟'))return;
+ Object.assign(t,next,{editedAt:new Date().toISOString()});saveAll();refresh();alert('معامله ویرایش شد');
+}
 function deleteTransaction(id){const t=transactions.find(x=>x.id===id);if(!t)return;if(!confirm('معامله '+(t.invoice||'')+' حذف شود؟ این کار قابل بازگشت نیست.'))return;transactions=transactions.filter(x=>x.id!==id);saveAll();refresh();alert('معامله حذف شد')}
 function deleteExpense(id){const e=expenses.find(x=>x.id===id);if(!e)return;if(!confirm('هزینه ثبت‌شده حذف شود؟ این کار قابل بازگشت نیست.'))return;expenses=expenses.filter(x=>x.id!==id);saveAll();refresh();alert('هزینه حذف شد')}
 function editExpense(id){
