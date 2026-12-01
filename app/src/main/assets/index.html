@@ -118,8 +118,7 @@ hr{border:0;border-top:1px solid #555}
 <div><label>وزن (گرم)</label><input id="bWeight" type="number" step="0.001"></div><div><label>عیار</label><input id="bCarat" type="number" value="18"></div>
 <div><label>نرخ شماره</label><input id="bNumberRate" type="number" value="0"></div>
 <div><label>قیمت هر گرم (تومان)</label><input id="bPrice" type="number"></div><div><label>تاریخ</label><input id="bDate" type="date"></div>
-<div><label>شماره انگ</label><input id="bAssayNo"></div><div><label>آزمایشگاه ری‌گیری</label><input id="bLab"></div><div><label>عیار اعلامی</label><input id="bAssayCarat" type="number"></div><div><label>وزن قبل از ری‌گیری</label><input id="bBeforeWeight" type="number" step="0.001"></div><div><label>وزن بعد از ری‌گیری</label><input id="bAfterWeight" type="number" step="0.001"></div>
-<div><label>عکس فاکتور / کارت شناسایی / برگه ری‌گیری</label><input id="bAttachments" type="file" accept="image/*,.pdf" multiple></div></div>
+<div><label>توضیحات تکمیلی خرید (اختیاری)</label><input id="bBuyExtra" placeholder="توضیحات کوتاه"></div></div>
 <div class="result">مبلغ خرید: <strong id="buyResult">۰ تومان</strong></div><label>توضیحات و یادداشت</label><textarea id="bNote" placeholder="توضیحات خرید..."></textarea><button class="primary" onclick="saveTransaction('buy')">ثبت خرید</button></section>
 
 <section id="molten" class="panel"><h2>معاملات طلای آب‌شده</h2><div class="grid2">
@@ -179,7 +178,7 @@ async function saveTransaction(kind){
   const pre=kind==='sale'?'s':'b';
   t.name=$(pre+'Name').value.trim();t.phone=$(pre+'Phone').value.trim();t.type=$(pre+'Type').value;t.weight=Number($(pre+'Weight').value)||0;t.carat=Number($(pre+'Carat').value)||18;
   t.price=Number($(pre+'Price').value)||Number($('marketGold').value)||0;t.date=$(pre+'Date').value||today();t.numberRate=Number($(pre+'NumberRate').value)||0;t.note=$(pre+'Note').value.trim();
-  t.assayNo=$(pre+'AssayNo').value||'';t.lab=$(pre+'Lab').value||'';t.assayCarat=Number($(pre+'AssayCarat').value)||0;t.beforeWeight=Number($(pre+'BeforeWeight').value)||0;t.afterWeight=Number($(pre+'AfterWeight').value)||0;t.attachments=await readAttachments(pre+'Attachments');
+  if(kind==='sale'){t.assayNo=$('sAssayNo').value||'';t.lab=$('sLab').value||'';t.assayCarat=Number($('sAssayCarat').value)||0;t.beforeWeight=Number($('sBeforeWeight').value)||0;t.afterWeight=Number($('sAfterWeight').value)||0;t.attachments=await readAttachments('sAttachments');}
   if(!t.weight||!t.price){alert('وزن و قیمت را وارد کنید');return}
   const base=t.weight*t.price*t.carat/18;
   if(kind==='sale'){t.wagePercent=Number($('sWage').value)||0;t.profitPercent=Number($('sProfit').value)||0;t.wage=base*t.wagePercent/100;t.profit=(base+t.wage)*t.profitPercent/100;t.tax=(t.wage+t.profit)*(Number($('sTax').value)||0)/100;t.total=base+t.wage+t.profit+t.tax}
