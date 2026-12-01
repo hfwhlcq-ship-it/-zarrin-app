@@ -219,37 +219,39 @@ function transactionHTML(t){const kindName=t.kind==='sale'?'فروش طلا':t.k
 function editTransaction(id){
  const t=transactions.find(x=>x.id===id);if(!t)return;
  const ask=(label,value)=>prompt(label,value==null?'':String(value));
- const date=ask('تاریخ معامله (YYYY-MM-DD):',t.date||today());if(date===null)return;
- if(!/^\d{4}-\d{2}-\d{2}$/.test(date)){alert('تاریخ باید به شکل سال-ماه-روز باشد');return}
+ const date=ask('تاریخ معامله (YYYY-MM-DD):',t.date||today());if(date===null)return;if(!isValidISODate(date)){alert('تاریخ باید یک تاریخ معتبر به شکل سال-ماه-روز باشد');return}
  let next={...t,date};
+ const name=ask('نام طرف معامله:',t.name||'');if(name===null)return;next.name=name.trim();
+ const phone=ask('شماره موبایل:',t.phone||'');if(phone===null)return;next.phone=phone.trim();
  if(t.kind==='currency'){
   const direction=ask('جهت معامله (buy=خرید / sale=فروش):',t.direction||'sale');if(direction===null)return;if(!['buy','sale'].includes(direction.trim())){alert('جهت معامله فقط باید buy یا sale باشد');return}next.direction=direction.trim();
   const currencyType=ask('نوع ارز:',t.type||'دلار آمریکا');if(currencyType===null)return;if(!currencyType.trim()){alert('نوع ارز را وارد کنید');return}next.type=currencyType.trim();
-  const count=ask('تعداد ارز:',t.count||0);if(count===null)return;
-  const unit=ask('تعداد/ارزش هر واحد:',t.unit||1);if(unit===null)return;
-  const price=ask('نرخ هر واحد به تومان:',t.price||0);if(price===null)return;
-  next.count=Number(count);next.unit=Number(unit);next.price=Number(price);
-  if(!(next.count>0&&next.unit>0&&next.price>0)){alert('مقادیر ارز باید بیشتر از صفر باشند');return}
+  const count=ask('تعداد ارز:',t.count||0);if(count===null)return;const unit=ask('تعداد/ارزش هر واحد:',t.unit||1);if(unit===null)return;const price=ask('نرخ هر واحد به تومان:',t.price||0);if(price===null)return;
+  next.count=Number(count);next.unit=Number(unit);next.price=Number(price);if(!(next.count>0&&next.unit>0&&next.price>0)){alert('مقادیر ارز باید بیشتر از صفر باشند');return}
   next.total=next.count*next.unit*next.price;
-  if(Array.isArray(next.paymentHistory))next.paymentHistory=next.paymentHistory.map(p=>({...p,direction:next.direction==='sale'?'in':'out'}));
  }else{
-  const weight=ask('وزن به گرم:',t.weight||0);if(weight===null)return;
-  const carat=ask('عیار:',t.carat||18);if(carat===null)return;
-  const price=ask('قیمت هر گرم به تومان:',t.price||0);if(price===null)return;
-  next.weight=Number(weight);next.carat=Number(carat);next.price=Number(price);
-  if(!(next.weight>0&&next.carat>0&&next.price>0)){alert('وزن، عیار و قیمت باید بیشتر از صفر باشند');return}
+  if(t.kind==='molten'){const direction=ask('جهت معامله آب‌شده (buy=خرید / sale=فروش):',t.direction||'buy');if(direction===null)return;if(!['buy','sale'].includes(direction.trim())){alert('جهت معامله آب‌شده معتبر نیست');return}next.direction=direction.trim()}
+  const itemType=ask('نوع کالا:',t.type||'طلا');if(itemType===null)return;next.type=itemType.trim()||t.type;
+  const weight=ask('وزن به گرم:',t.weight||0);if(weight===null)return;const carat=ask('عیار:',t.carat||18);if(carat===null)return;const price=ask('قیمت هر گرم به تومان:',t.price||0);if(price===null)return;
+  next.weight=Number(weight);next.carat=Number(carat);next.price=Number(price);if(!(next.weight>0&&next.carat>0&&next.price>0)){alert('وزن، عیار و قیمت باید بیشتر از صفر باشند');return}
   const base=next.weight*next.price*next.carat/18;
-  if(t.kind==='sale'){
-   next.wage=base*(Number(t.wagePercent)||0)/100;
-   next.profit=(base+next.wage)*(Number(t.profitPercent)||0)/100;
-   next.tax=(next.wage+next.profit)*(Number(t.taxPercent)||0)/100;
-   next.total=base+next.wage+next.profit+next.tax;
-  }else next.total=base;
+  if(t.kind==='sale'){next.wage=base*(Number(t.wagePercent)||0)/100;next.profit=(base+next.wage)*(Number(t.profitPercent)||0)/100;next.tax=(next.wage+next.profit)*(Number(t.taxPercent)||0)/100;next.total=base+next.wage+next.profit+next.tax}else next.total=base;
+  if(t.kind==='sale'){const nr=ask('نرخ شماره:',t.numberRate||0);if(nr===null)return;next.numberRate=Math.max(0,Number(nr)||0)}
+  if(t.kind==='molten'||t.kind==='sale'){
+   const assayNo=ask('شماره انگ:',t.assayNo||'');if(assayNo===null)return;next.assayNo=assayNo.trim();
+   const lab=ask('آزمایشگاه ری‌گیری:',t.lab||'');if(lab===null)return;next.lab=lab.trim();
+   const assayCarat=ask('عیار اعلامی:',t.assayCarat||0);if(assayCarat===null)return;next.assayCarat=Math.max(0,Number(assayCarat)||0);
+   const beforeWeight=ask('وزن قبل از ری‌گیری:',t.beforeWeight||0);if(beforeWeight===null)return;next.beforeWeight=Math.max(0,Number(beforeWeight)||0);
+   const afterWeight=ask('وزن بعد از ری‌گیری:',t.afterWeight||0);if(afterWeight===null)return;next.afterWeight=Math.max(0,Number(afterWeight)||0);
+  }
  }
- const paid=t.paidAmount==null?next.total:paidAmountOf(t);if(paid>next.total){alert('مبلغ کل جدید از مبلغی که قبلاً پرداخت شده کمتر است؛ ابتدا مبلغ فاکتور را بررسی کنید');return}next.paidAmount=paid;next.remainingAmount=Math.max(0,next.total-paid);next.paymentStatus=next.remainingAmount===0?'paid':paid===0?'unpaid':'partial';
- const note=ask('توضیحات:',t.note||'');if(note===null)return;next.note=note.trim();if(t.kind==='buy'){const extra=ask('توضیحات تکمیلی خرید:',t.buyExtra||'');if(extra===null)return;next.buyExtra=extra.trim();}
+ const paid=t.paidAmount==null?next.total:paidAmountOf(t);if(paid>next.total){alert('مبلغ کل جدید از مبلغی که قبلاً پرداخت شده کمتر است؛ ابتدا مبلغ فاکتور را بررسی کنید');return}
+ next.paidAmount=paid;next.remainingAmount=Math.max(0,next.total-paid);next.paymentStatus=next.remainingAmount===0?'paid':paid===0?'unpaid':'partial';
+ if(Array.isArray(next.paymentHistory))next.paymentHistory=next.paymentHistory.map(p=>({...p,direction:isTransactionReceipt(next)?'in':'out'}));
+ const note=ask('توضیحات:',t.note||'');if(note===null)return;next.note=note.trim();
+ if(t.kind==='buy'){const extra=ask('توضیحات تکمیلی خرید:',t.buyExtra||'');if(extra===null)return;next.buyExtra=extra.trim()}
  if(!confirm('اطلاعات و مبلغ این معامله با مقادیر جدید جایگزین شود؟'))return;
- Object.assign(t,next,{editedAt:new Date().toISOString()});saveAll();refresh();alert('معامله ویرایش شد');
+ Object.assign(t,next,{editedAt:new Date().toISOString()});saveAll();refresh();alert('معامله ویرایش شد')
 }
 function registerSettlement(id){const t=transactions.find(x=>x.id===id);if(!t)return;const remaining=Math.max(0,(Number(t.total)||0)-paidAmountOf(t));if(remaining<=0){alert('این فاکتور قبلاً تسویه کامل شده است');return}const amountText=prompt('مانده فاکتور: '+money(remaining)+' تومان\nمبلغ پرداخت جدید به تومان:',String(remaining));if(amountText===null)return;const amount=Number(amountText);if(!Number.isFinite(amount)||amount<=0||amount>remaining){alert('مبلغ پرداخت باید بیشتر از صفر و حداکثر برابر مانده فاکتور باشد');return}const now=new Date();t.paidAmount=paidAmountOf(t)+amount;t.remainingAmount=Math.max(0,Number(t.total)-t.paidAmount);t.paymentStatus=t.remainingAmount===0?'paid':'partial';if(!Array.isArray(t.paymentHistory))t.paymentHistory=[];t.paymentHistory.push({id:Date.now(),amount,direction:isTransactionReceipt(t)?'in':'out',date:today(),time:now.toLocaleTimeString('fa-IR'),note:'تسویه بعدی فاکتور'});saveAll();refresh();alert('تسویه جدید ثبت شد')}
 function deleteTransaction(id){const t=transactions.find(x=>x.id===id);if(!t)return;if(!confirm('معامله '+(t.invoice||'')+' حذف شود؟ این کار قابل بازگشت نیست.'))return;transactions=transactions.filter(x=>x.id!==id);saveAll();refresh();alert('معامله حذف شد')}
