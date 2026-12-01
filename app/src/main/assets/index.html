@@ -1,104 +1,427 @@
 
-function saleNumber(id){
-return Number(document.getElementById(id).value)||0;
-}
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>زرین | مدیریت طلافروشی</title>
+<style>
+:root{--dark:#182b28;--gold:#c9a84c;--bg:#f4f3ef;--white:#fff;--red:#b83d3d;--green:#28764b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);font-family:Tahoma,Arial,sans-serif;color:#222}
+header{background:var(--dark);color:white;padding:18px;text-align:center;border-bottom:3px solid var(--gold)}
+header h1{margin:0;color:var(--gold);font-size:27px}
+header small{display:block;margin-top:7px;color:#ddd}
+.container{padding:12px;max-width:900px;margin:auto}
+.prices{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.price{background:white;border-radius:12px;padding:13px;text-align:center;border:1px solid #e6dfce}
+.price strong{display:block;color:var(--gold);margin-bottom:7px}
+.price input{width:100%;text-align:center}
+input,select,textarea,button{font-family:inherit;font-size:14px}
+input,select,textarea{width:100%;padding:11px;border:1px solid #ddd;border-radius:8px;background:white;margin:5px 0 12px}
+textarea{min-height:75px;resize:vertical}
+label{font-size:13px;font-weight:bold}
+button{border:0;border-radius:9px;padding:12px;background:var(--dark);color:white;cursor:pointer}
+button.primary{background:var(--gold);color:#171717;font-weight:bold}
+button.danger{background:var(--red)}
+button.light{background:#e8e5dc;color:#222}
+.menu{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
+.menu button{min-height:65px;font-size:13px}
+.menu button.active{background:var(--gold);color:#111}
+.panel{display:none;background:white;padding:15px;border-radius:12px;margin:12px 0;box-shadow:0 2px 8px #0000000c}
+.panel.active{display:block}
+h2{font-size:19px;color:var(--dark);margin-top:0;border-bottom:1px solid #eee;padding-bottom:10px}
+h3{font-size:15px;color:var(--dark)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.result{background:#f8f3e5;padding:12px;border-radius:9px;margin:10px 0;line-height:2}
+.result strong{color:var(--green)}
+.small{font-size:12px;color:#777}
+.item{border:1px solid #eee;border-radius:9px;padding:11px;margin:8px 0;line-height:2;font-size:13px}
+.item b{color:var(--dark)}
+.actions{display:flex;gap:7px;flex-wrap:wrap}
+.actions button{flex:1}
+table{width:100%;border-collapse:collapse;font-size:12px;margin-top:10px}
+td,th{border:1px solid #eee;padding:8px;text-align:right}
+th{background:#f4f0e5}
+.hidden{display:none}
+footer{text-align:center;color:#888;font-size:11px;padding:20px}
+@media(max-width:450px){.menu{grid-template-columns:repeat(2,1fr)}.grid2{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+<h1>زرین</h1>
+<small>سامانه مدیریت طلافروشی و معاملات</small>
+</header>
 
+<div class="container">
+
+<div class="prices">
+<div class="price">
+<strong>قیمت هر گرم طلای ۱۸ عیار</strong>
+<input id="marketGold" type="number" placeholder="قیمت به تومان" onchange="saveSettings()">
+</div>
+<div class="price">
+<strong>قیمت دلار</strong>
+<input id="marketDollar" type="number" placeholder="قیمت به تومان" onchange="saveSettings()">
+</div>
+</div>
+
+<input id="globalSearch" placeholder="جست‌وجو: نام، موبایل، فاکتور، نوع کالا..." oninput="globalSearch()">
+
+<div class="menu" id="menu">
+<button onclick="show('home',this)" class="active">🏠 خانه</button>
+<button onclick="show('sale',this)">🟢 فروش طلا</button>
+<button onclick="show('buy',this)">🔵 خرید طلا</button>
+<button onclick="show('molten',this)">🟡 طلای آب‌شده</button>
+<button onclick="show('currency',this)">💵 ارز و دلار</button>
+<button onclick="show('calculator',this)">🧮 ماشین‌حساب طلا</button>
+<button onclick="show('customers',this)">👤 مشتریان</button>
+<button onclick="show('inventory',this)">📦 موجودی</button>
+<button onclick="show('cashbox',this)">💰 صندوق</button>
+<button onclick="show('invoices',this)">🧾 فاکتورها</button>
+<button onclick="show('reports',this)">📊 گزارش‌ها</button>
+<button onclick="show('ledger',this)">📒 دفتر روزانه</button>
+<button onclick="show('settings',this)">⚙️ تنظیمات</button>
+</div>
+
+<section id="home" class="panel active">
+<h2>صفحه اصلی زرین</h2>
+<p>به نرم‌افزار مدیریت طلافروشی زرین خوش آمدید.</p>
+<div class="result">
+<div>تعداد کل معاملات: <strong id="homeCount">۰</strong></div>
+<div>مجموع فروش ثبت‌شده: <strong id="homeSales">۰</strong> تومان</div>
+<div>مجموع خرید ثبت‌شده: <strong id="homeBuys">۰</strong> تومان</div>
+<div>تعداد مشتریان: <strong id="homeCustomers">۰</strong></div>
+</div>
+<p class="small">برای شروع، یکی از بخش‌های بالا را انتخاب کنید.</p>
+</section>
+
+<section id="sale" class="panel">
+<h2>ثبت فروش طلا</h2>
+<div class="grid2">
+<div><label>نام خریدار</label><input id="sName" placeholder="نام مشتری"></div>
+<div><label>شماره موبایل</label><input id="sPhone" type="tel" placeholder="09..."></div>
+<div><label>نوع کالا</label><select id="sType"><option>انگشتر</option><option>زنجیر</option><option>دستبند</option><option>النگو</option><option>گردنبند</option><option>سکه</option><option>طلای آب‌شده</option><option>سایر</option></select></div>
+<div><label>وزن (گرم)</label><input id="sWeight" type="number" step="0.001" oninput="calcSale()"></div>
+<div><label>عیار</label><input id="sCarat" type="number" value="18" oninput="calcSale()"></div>
+<div><label>قیمت هر گرم مبنا (تومان)</label><input id="sPrice" type="number" oninput="calcSale()"></div>
+<div><label>اجرت (%)</label><input id="sWage" type="number" value="0" oninput="calcSale()"></div>
+<div><label>سود (%)</label><input id="sProfit" type="number" value="0" oninput="calcSale()"></div>
+<div><label>مالیات (تومان - دستی)</label><input id="sTax" type="number" value="0" oninput="calcSale()"></div>
+<div><label>تاریخ</label><input id="sDate" type="date"></div>
+</div>
+<div class="result" id="saleResult">
+مبلغ پایه: ۰ تومان<br>
+مبلغ اجرت: ۰ تومان<br>
+مبلغ سود: ۰ تومان<br>
+مبلغ نهایی: <strong>۰ تومان</strong>
+</div>
+<label>توضیحات و یادداشت</label>
+<textarea id="sNote" placeholder="توضیحات معامله، بیعانه، تعویض کالا و..."></textarea>
+<button class="primary" onclick="saveTransaction('sale')">ثبت فروش و صدور فاکتور</button>
+</section>
+
+<section id="buy" class="panel">
+<h2>ثبت خرید طلا</h2>
+<div class="grid2">
+<div><label>نام فروشنده</label><input id="bName"></div>
+<div><label>شماره موبایل</label><input id="bPhone" type="tel"></div>
+<div><label>نوع کالا</label><select id="bType"><option>طلا</option><option>انگشتر</option><option>زنجیر</option><option>النگو</option><option>سکه</option><option>آب‌شده</option><option>سایر</option></select></div>
+<div><label>وزن (گرم)</label><input id="bWeight" type="number" step="0.001"></div>
+<div><label>عیار</label><input id="bCarat" type="number" value="18"></div>
+<div><label>قیمت هر گرم (تومان)</label><input id="bPrice" type="number"></div>
+<div><label>تاریخ</label><input id="bDate" type="date"></div>
+</div>
+<div class="result">مبلغ خرید: <strong id="buyResult">۰ تومان</strong></div>
+<label>توضیحات و یادداشت</label>
+<textarea id="bNote" placeholder="توضیحات خرید..."></textarea>
+<button class="primary" onclick="saveTransaction('buy')">ثبت خرید</button>
+</section>
+
+<section id="molten" class="panel">
+<h2>معاملات طلای آب‌شده</h2>
+<div class="grid2">
+<div><label>نوع معامله</label><select id="mDirection"><option value="sale">فروش آب‌شده</option><option value="buy">خرید آب‌شده</option></select></div>
+<div><label>نام طرف معامله</label><input id="mName"></div>
+<div><label>شماره موبایل</label><input id="mPhone"></div>
+<div><label>وزن (گرم)</label><input id="mWeight" type="number" step="0.001"></div>
+<div><label>عیار</label><input id="mCarat" type="number" value="18"></div>
+<div><label>قیمت هر گرم</label><input id="mPrice" type="number"></div>
+<div><label>تاریخ</label><input id="mDate" type="date"></div>
+</div>
+<label>توضیحات و یادداشت</label>
+<textarea id="mNote"></textarea>
+<button class="primary" onclick="saveTransaction('molten')">ثبت معامله آب‌شده</button>
+</section>
+
+<section id="currency" class="panel">
+<h2>خرید و فروش ارز و اسکناس</h2>
+<div class="grid2">
+<div><label>نوع معامله</label><select id="cDirection"><option value="sale">فروش ارز</option><option value="buy">خرید ارز</option></select></div>
+<div><label>نوع ارز</label><select id="cType"><option>دلار آمریکا</option><option>یورو</option><option>دینار عراق</option><option>لیر ترکیه</option><option>پوند</option><option>سایر</option></select></div>
+<div><label>نام طرف معامله</label><input id="cName"></div>
+<div><label>شماره موبایل</label><input id="cPhone"></div>
+<div><label>تعداد اسکناس / واحد</label><input id="cCount" type="number" step="0.01"></div>
+<div><label>ارزش هر اسکناس یا واحد</label><input id="cUnit" type="number"></div>
+<div><label>نرخ هر واحد به تومان</label><input id="cRate" type="number"></div>
+<div><label>تاریخ</label><input id="cDate" type="date"></div>
+</div>
+<div class="result">مبلغ کل معامله: <strong id="currencyResult">۰ تومان</strong></div>
+<label>توضیحات و یادداشت</label>
+<textarea id="cNote"></textarea>
+<button class="primary" onclick="saveTransaction('currency')">ثبت معامله ارز</button>
+<p class="small">این بخش برای اسکناس و ارز فیزیکی است؛ حواله در آن ثبت نمی‌شود.</p>
+</section>
+
+<section id="calculator" class="panel">
+<h2>ماشین‌حساب طلا</h2>
+<div class="grid2">
+<div><label>قیمت هر گرم (تومان)</label><input id="calcPrice" type="number" oninput="calculateGold()"></div>
+<div><label>وزن (گرم)</label><input id="calcWeight" type="number" step="0.001" oninput="calculateGold()"></div>
+<div><label>اجرت (%)</label><input id="calcWage" type="number" value="1" oninput="calculateGold()"></div>
+<div><label>سود (%)</label><input id="calcProfit" type="number" value="1" oninput="calculateGold()"></div>
+<div><label>مالیات (تومان - دستی)</label><input id="calcTax" type="number" value="0" oninput="calculateGold()"></div>
+</div>
+<div class="result" id="calcResult">
+مبلغ پایه: ۰ تومان<br>
+اجرت: ۰ تومان<br>
+سود: ۰ تومان<br>
+مالیات: ۰ تومان<br>
+مبلغ نهایی: <strong>۰ تومان</strong><br>
+وزن معادل نهایی: <strong>۰ گرم</strong>
+</div>
+</section>
+
+<section id="customers" class="panel">
+<h2>پرونده مشتریان</h2>
+<input id="customerSearch" placeholder="جست‌وجوی نام یا موبایل" oninput="showCustomers()">
+<div id="customerList"></div>
+</section>
+
+<section id="inventory" class="panel">
+<h2>موجودی ثبت‌شده</h2>
+<div id="inventoryList"></div>
+<p class="small">موجودی این نسخه بر اساس معاملات ثبت‌شده محاسبه می‌شود و هنوز جایگزین انبارداری کامل نیست.</p>
+</section>
+
+<section id="cashbox" class="panel">
+<h2>صندوق و گردش پول</h2>
+<div id="cashSummary" class="result"></div>
+<h3>ثبت دریافت یا پرداخت دستی</h3>
+<div class="grid2">
+<div><label>نوع عملیات</label><select id="cashDirection"><option value="in">دریافت</option><option value="out">پرداخت</option></select></div>
+<div><label>مبلغ (تومان)</label><input id="cashAmount" type="number"></div>
+</div>
+<label>شرح</label><input id="cashNote">
+<button class="primary" onclick="saveCash()">ثبت عملیات صندوق</button>
+<div id="cashList"></div>
+</section>
+
+<section id="invoices" class="panel">
+<h2>فاکتورها و سوابق معاملات</h2>
+<div id="invoiceList"></div>
+</section>
+
+<section id="reports" class="panel">
+<h2>گزارش معاملات</h2>
+<div id="reportContent" class="result"></div>
+</section>
+
+<section id="ledger" class="panel">
+<h2>دفتر روزانه</h2>
+<div id="ledgerContent"></div>
+</section>
+
+<section id="settings" class="panel">
+<h2>تنظیمات برنامه</h2>
+<label>نام فروشگاه</label><input id="shopName" placeholder="نام طلافروشی">
+<label>شماره تماس فروشگاه</label><input id="shopPhone">
+<label>درصد مالیات پیش‌فرض (برای تنظیمات بعدی)</label><input id="defaultTax" type="number" value="0">
+<button class="primary" onclick="saveSettings()">ذخیره تنظیمات</button>
+<hr>
+<h3>پشتیبان اطلاعات</h3>
+<button class="light" onclick="exportData()">دریافت فایل پشتیبان</button>
+<label>بازیابی فایل پشتیبان</label>
+<input type="file" id="backupFile" accept=".json">
+<button class="light" onclick="importData()">بازیابی اطلاعات</button>
+<p class="small">اطلاعات در حافظه همین مرورگر ذخیره می‌شود. پاک‌کردن داده‌های برنامه یا تعویض گوشی ممکن است باعث از دست رفتن اطلاعات شود؛ مرتب پشتیبان بگیرید.</p>
+</section>
+
+</div>
+<footer>زرین - نسخه اولیه مدیریت طلافروشی</footer>
+
+<script>
+const $=id=>document.getElementById(id);
+const read=(key,def=[])=>{try{return JSON.parse(localStorage.getItem(key))||def}catch(e){return def}};
+const money=n=>(Number(n)||0).toLocaleString('fa-IR');
+const today=()=>new Date().toISOString().slice(0,10);
+let transactions=read('zarrinTransactions');
+let cashEntries=read('zarrinCash');
+let settings=read('zarrinSettings',{});
+let invoiceCounter=Number(localStorage.getItem('zarrinInvoiceCounter')||0);
+
+function show(id,btn){
+ document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+ $(id).classList.add('active');
+ document.querySelectorAll('#menu button').forEach(b=>b.classList.remove('active'));
+ if(btn)btn.classList.add('active');
+ refresh();
+}
+function saveAll(){
+ localStorage.setItem('zarrinTransactions',JSON.stringify(transactions));
+ localStorage.setItem('zarrinCash',JSON.stringify(cashEntries));
+ localStorage.setItem('zarrinInvoiceCounter',invoiceCounter);
+}
 function calcSale(){
-let weight=saleNumber('sWeight');
-let carat=saleNumber('sCarat');
-let price=saleNumber('sPrice');
-let wage=saleNumber('sWage');
-let profit=saleNumber('sProfit');
-let tax=saleNumber('sTax');
-
-let gold=weight*price*carat/18;
-let wageAmount=gold*wage/100;
-let profitAmount=gold*profit/100;
-let total=gold+wageAmount+profitAmount+tax;
-
-document.getElementById('sWageResult').innerHTML=
-'اجرت: '+wage+'٪ | مبلغ: '+wageAmount.toLocaleString('fa-IR')+' تومان';
-
-document.getElementById('sProfitResult').innerHTML=
-'سود: '+profit+'٪ | مبلغ: '+profitAmount.toLocaleString('fa-IR')+' تومان';
-
-document.getElementById('sResult').innerHTML=
-'اصل طلا: '+gold.toLocaleString('fa-IR')+' تومان<br>'+
-'اجرت: '+wageAmount.toLocaleString('fa-IR')+' تومان<br>'+
-'سود: '+profitAmount.toLocaleString('fa-IR')+' تومان<br>'+
-'مالیات: '+tax.toLocaleString('fa-IR')+' تومان<br>'+
-'<b>مبلغ نهایی فروش: '+total.toLocaleString('fa-IR')+' تومان</b>';
-
-return total;
+ const w=Number($('sWeight').value)||0;
+ const p=Number($('sPrice').value)||0;
+ const carat=Number($('sCarat').value)||18;
+ const base=w*p*carat/18;
+ const wage=base*(Number($('sWage').value)||0)/100;
+ const profit=base*(Number($('sProfit').value)||0)/100;
+ const tax=Number($('sTax').value)||0;
+ $('saleResult').innerHTML=`مبلغ پایه: ${money(base)} تومان<br>اجرت: ${money(wage)} تومان<br>سود: ${money(profit)} تومان<br>مالیات: ${money(tax)} تومان<br>مبلغ نهایی: <strong>${money(base+wage+profit+tax)} تومان</strong>`;
+ $('buyResult').textContent=money((Number($('bWeight').value)||0)*(Number($('bPrice').value)||0)*(Number($('bCarat').value)||18)/18)+' تومان';
 }
-
-function saveSale(){
-let name=document.getElementById('sName').value.trim();
-let weight=saleNumber('sWeight');
-let price=saleNumber('sPrice');
-
-if(!name||weight<=0||price<=0){
-alert('نام مشتری، وزن و قیمت را وارد کنید.');
-return;
+function calculateGold(){
+ const w=Number($('calcWeight').value)||0,p=Number($('calcPrice').value)||0;
+ const base=w*p,wage=base*(Number($('calcWage').value)||0)/100;
+ const profit=base*(Number($('calcProfit').value)||0)/100;
+ const tax=Number($('calcTax').value)||0,total=base+wage+profit+tax;
+ $('calcResult').innerHTML=`مبلغ پایه: ${money(base)} تومان<br>اجرت: ${money(wage)} تومان (${money(p?wage/p:0)} گرم)<br>سود: ${money(profit)} تومان (${money(p?profit/p:0)} گرم)<br>مالیات: ${money(tax)} تومان<br>مبلغ نهایی: <strong>${money(total)} تومان</strong><br>وزن معادل نهایی: <strong>${p?((total/p).toFixed(4)):0} گرم</strong>`;
 }
-
-let sales=JSON.parse(localStorage.getItem('zarrinSales')||'[]');
-let total=calcSale();
-let invoice='S-'+Date.now();
-
-let sale={
-invoice:invoice,
-name:name,
-phone:document.getElementById('sPhone').value,
-type:document.getElementById('sType').value,
-weight:weight,
-carat:saleNumber('sCarat'),
-price:price,
-wage:saleNumber('sWage'),
-profit:saleNumber('sProfit'),
-tax:saleNumber('sTax'),
-total:total,
-date:document.getElementById('sDate').value,
-note:document.getElementById('sNote').value
-};
-
-sales.unshift(sale);
-localStorage.setItem('zarrinSales',JSON.stringify(sales));
-
-alert('فروش با شماره فاکتور '+invoice+' ذخیره شد.');
-showSaleHistory();
+function saveTransaction(kind){
+ let t={id:Date.now(),kind,date:today(),name:'',phone:'',type:'',weight:0,carat:18,price:0,total:0,note:''};
+ if(kind==='sale'||kind==='buy'){
+  const pre=kind==='sale'?'s':'b';
+  t.name=$(pre+'Name').value.trim();t.phone=$(pre+'Phone').value.trim();
+  t.type=$(pre+'Type').value;t.weight=Number($(pre+'Weight').value)||0;
+  t.carat=Number($(pre+'Carat').value)||18;t.price=Number($(pre+'Price').value)||0;
+  t.date=$(pre+'Date').value||today();
+  t.note=$(pre+'Note').value.trim();
+  if(!t.weight||!t.price){alert('وزن و قیمت را وارد کنید');return}
+  const base=t.weight*t.price*t.carat/18;
+  if(kind==='sale'){
+   t.wagePercent=Number($('sWage').value)||0;t.profitPercent=Number($('sProfit').value)||0;
+   t.wage=base*t.wagePercent/100;t.profit=base*t.profitPercent/100;
+   t.tax=Number($('sTax').value)||0;t.total=base+t.wage+t.profit+t.tax;
+  }else t.total=base;
+ }else if(kind==='molten'){
+  t.direction=$('mDirection').value;t.name=$('mName').value.trim();t.phone=$('mPhone').value.trim();
+  t.type='آب‌شده';t.weight=Number($('mWeight').value)||0;t.carat=Number($('mCarat').value)||18;
+  t.price=Number($('mPrice').value)||0;t.date=$('mDate').value||today();t.note=$('mNote').value.trim();
+  if(!t.weight||!t.price){alert('وزن و قیمت را وارد کنید');return}
+  t.total=t.weight*t.price*t.carat/18;
+ }else if(kind==='currency'){
+  t.direction=$('cDirection').value;t.type=$('cType').value;t.name=$('cName').value.trim();
+  t.phone=$('cPhone').value.trim();t.count=Number($('cCount').value)||0;
+  t.unit=Number($('cUnit').value)||1;t.price=Number($('cRate').value)||0;
+  t.date=$('cDate').value||today();t.note=$('cNote').value.trim();
+  if(!t.count||!t.price){alert('تعداد و نرخ را وارد کنید');return}
+  t.total=t.count*t.unit*t.price;
+ }
+ invoiceCounter++;t.invoice='ZR-'+String(invoiceCounter).padStart(5,'0');
+ transactions.unshift(t);saveAll();refresh();
+ alert('معامله ثبت شد. شماره فاکتور: '+t.invoice);
 }
-
-function showSaleHistory(){
-let sales=JSON.parse(localStorage.getItem('zarrinSales')||'[]');
-let box=document.getElementById('saleHistory');
-box.innerHTML='';
-
-if(sales.length===0){
-box.textContent='هنوز فروشی ثبت نشده است.';
-return;
+function saveCash(){
+ const amount=Number($('cashAmount').value)||0;
+ if(!amount){alert('مبلغ را وارد کنید');return}
+ cashEntries.unshift({id:Date.now(),direction:$('cashDirection').value,amount,note:$('cashNote').value,date:today()});
+ saveAll();$('cashAmount').value='';$('cashNote').value='';refresh();
+ alert('عملیات صندوق ثبت شد');
 }
-
-sales.forEach(s=>{
-let item=document.createElement('div');
-item.className='result';
-item.textContent=
-'فاکتور: '+s.invoice+
-' | مشتری: '+s.name+
-' | موبایل: '+s.phone+
-' | نوع: '+s.type+
-' | وزن: '+s.weight+' گرم'+
-' | مبلغ: '+Number(s.total).toLocaleString('fa-IR')+' تومان'+
-' | تاریخ: '+s.date+
-' | توضیحات: '+s.note;
-box.appendChild(item);
-});
+function globalSearch(){
+ const q=$('globalSearch').value.trim().toLowerCase();
+ if(!q){$('invoiceList').innerHTML='';return}
+ const found=transactions.filter(t=>[t.name,t.phone,t.invoice,t.type,t.note].join(' ').toLowerCase().includes(q));
+ $('invoiceList').innerHTML=found.length?found.map(transactionHTML).join(''):'موردی پیدا نشد';
+ $('invoices').classList.add('active');
+ document.querySelectorAll('.panel').forEach(p=>{if(p.id!=='invoices')p.classList.remove('active')});
 }
-
-document.addEventListener('DOMContentLoaded',function(){
-let date=document.getElementById('sDate');
-if(date&&!date.value){
-date.value=new Date().toISOString().slice(0,10);
+function transactionHTML(t){
+ const kindName=t.kind==='sale'?'فروش طلا':t.kind==='buy'?'خرید طلا':t.kind==='molten'?'آب‌شده':'ارز';
+ return `<div class="item"><b>${kindName} | ${t.invoice||''}</b><br>نام: ${t.name||'ثبت نشده'} | موبایل: ${t.phone||'ثبت نشده'}<br>نوع: ${t.type||''} | تاریخ: ${t.date}<br>${t.weight?'وزن: '+t.weight+' گرم | ':''}${t.count?'تعداد: '+t.count+' | ':''}مبلغ: <b>${money(t.total)} تومان</b><br>یادداشت: ${t.note||'—'}<div class="actions"><button class="light" onclick="printInvoice(${t.id})">چاپ فاکتور</button></div></div>`;
 }
-showSaleHistory();
-});
+function printInvoice(id){
+ const t=transactions.find(x=>x.id===id);if(!t)return;
+ const w=window.open('','_blank');if(!w){alert('اجازه بازشدن پنجره چاپ را بدهید');return}
+ w.document.write(`<html dir="rtl"><meta charset="utf-8"><title>فاکتور ${t.invoice}</title><body style="font-family:Tahoma;padding:25px"><h2>${settings.shopName||'زرین'}</h2><h3>فاکتور ${t.invoice}</h3><p>تاریخ: ${t.date}</p><p>نام: ${t.name||''}</p><p>موبایل: ${t.phone||''}</p><p>نوع معامله: ${t.type||''}</p><p>وزن: ${t.weight||''}</p><p>عیار: ${t.carat||''}</p><p>مبلغ: ${money(t.total)} تومان</p><p>توضیحات: ${t.note||''}</p><hr><p>امضا و مهر فروشگاه</p><script>window.print()<\/script></body></html>`);
+ w.document.close();
+}
+function showCustomers(){
+ const q=($('customerSearch').value||'').toLowerCase();
+ const map={};
+ transactions.forEach(t=>{if(t.name){if(!map[t.phone+'|'+t.name])map[t.phone+'|'+t.name]={name:t.name,phone:t.phone,count:0,total:0};map[t.phone+'|'+t.name].count++;map[t.phone+'|'+t.name].total+=t.total}});
+ const list=Object.values(map).filter(c=>(c.name+' '+c.phone).toLowerCase().includes(q));
+ $('customerList').innerHTML=list.length?list.map(c=>`<div class="item"><b>${c.name}</b><br>موبایل: ${c.phone||'ثبت نشده'}<br>تعداد معاملات: ${c.count} | مجموع مبالغ معاملات: ${money(c.total)} تومان</div>`).join(''):'هنوز مشتری ثبت نشده است';
+}
+function showInventory(){
+ let goldIn=0,goldOut=0;
+ transactions.forEach(t=>{
+  if(t.kind==='buy'||(t.kind==='molten'&&t.direction==='buy'))goldIn+=t.weight||0;
+  if(t.kind==='sale'||(t.kind==='molten'&&t.direction==='sale'))goldOut+=t.weight||0;
+ });
+ const currencies={};
+ transactions.filter(t=>t.kind==='currency').forEach(t=>{
+  const sign=t.direction==='buy'?1:-1;currencies[t.type]=(currencies[t.type]||0)+sign*t.count*t.unit;
+ });
+ $('inventoryList').innerHTML=`<div class="item">وزن خرید ثبت‌شده طلا: <b>${goldIn.toFixed(3)} گرم</b></div><div class="item">وزن فروش ثبت‌شده طلا: <b>${goldOut.toFixed(3)} گرم</b></div><div class="item">مانده محاسباتی طلا: <b>${(goldIn-goldOut).toFixed(3)} گرم</b></div>`+Object.entries(currencies).map(([k,v])=>`<div class="item">موجودی محاسباتی ${k}: <b>${v}</b></div>`).join('');
+}
+function showCash(){
+ let incoming=0,outgoing=0;
+ transactions.forEach(t=>{const income=(t.kind==='sale'||(t.kind==='molten'&&t.direction==='sale')||(t.kind==='currency'&&t.direction==='sale'));if(income)incoming+=t.total;else outgoing+=t.total});
+ cashEntries.forEach(c=>{if(c.direction==='in')incoming+=c.amount;else outgoing+=c.amount});
+ $('cashSummary').innerHTML=`دریافت‌های ثبت‌شده: ${money(incoming)} تومان<br>پرداخت‌های ثبت‌شده: ${money(outgoing)} تومان<br>مانده محاسباتی: <strong>${money(incoming-outgoing)} تومان</strong>`;
+ $('cashList').innerHTML=cashEntries.map(c=>`<div class="item">${c.direction==='in'?'دریافت':'پرداخت'}: ${money(c.amount)} تومان | ${c.date}<br>${c.note||''}</div>`).join('');
+}
+function showReports(){
+ const sales=transactions.filter(t=>t.kind==='sale').reduce((a,t)=>a+t.total,0);
+ const buys=transactions.filter(t=>t.kind==='buy').reduce((a,t)=>a+t.total,0);
+ const currency=transactions.filter(t=>t.kind==='currency').reduce((a,t)=>a+t.total,0);
+ const molten=transactions.filter(t=>t.kind==='molten').reduce((a,t)=>a+t.total,0);
+ $('reportContent').innerHTML=`مجموع فروش طلا: ${money(sales)} تومان<br>مجموع خرید طلا: ${money(buys)} تومان<br>مجموع معاملات آب‌شده: ${money(molten)} تومان<br>مجموع معاملات ارز: ${money(currency)} تومان<br><br>توجه: این ارقام جمع معاملات هستند و سود خالص حسابداری محسوب نمی‌شوند.`;
+}
+function refresh(){
+ $('homeCount').textContent=money(transactions.length);
+ $('homeSales').textContent=money(transactions.filter(t=>t.kind==='sale').reduce((a,t)=>a+t.total,0));
+ $('homeBuys').textContent=money(transactions.filter(t=>t.kind==='buy').reduce((a,t)=>a+t.total,0));
+ $('homeCustomers').textContent=money(new Set(transactions.filter(t=>t.name).map(t=>t.phone||t.name)).size);
+ $('invoiceList').innerHTML=transactions.map(transactionHTML).join('')||'هنوز فاکتوری ثبت نشده است';
+ $('ledgerContent').innerHTML=transactions.filter(t=>t.date===today()).map(transactionHTML).join('')||'امروز معامله‌ای ثبت نشده است';
+ showCustomers();showInventory();showCash();showReports();
+}
+function saveSettings(){
+ settings={shopName:$('shopName').value,shopPhone:$('shopPhone').value,defaultTax:$('defaultTax').value};
+ localStorage.setItem('zarrinSettings',JSON.stringify(settings));
+ localStorage.setItem('zarrinMarketGold',$('marketGold').value);
+ localStorage.setItem('zarrinMarketDollar',$('marketDollar').value);
+ alert('تنظیمات ذخیره شد');
+}
+function loadSettings(){
+ $('shopName').value=settings.shopName||'';
+ $('shopPhone').value=settings.shopPhone||'';
+ $('defaultTax').value=settings.defaultTax||0;
+ $('marketGold').value=localStorage.getItem('zarrinMarketGold')||'';
+ $('marketDollar').value=localStorage.getItem('zarrinMarketDollar')||'';
+}
+function exportData(){
+ const data={transactions,cashEntries,settings,invoiceCounter};
+ const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+ const url=URL.createObjectURL(blob),a=document.createElement('a');
+ a.href=url;a.download='zarrin-backup.json';a.click();URL.revokeObjectURL(url);
+}
+function importData(){
+ const file=$('backupFile').files[0];if(!file){alert('ابتدا فایل پشتیبان را انتخاب کنید');return}
+ const reader=new FileReader();
+ reader.onload=()=>{try{const d=JSON.parse(reader.result);if(!Array.isArray(d.transactions)||!Array.isArray(d.cashEntries))throw Error();transactions=d.transactions;cashEntries=d.cashEntries;settings=d.settings||{};invoiceCounter=d.invoiceCounter||0;saveAll();localStorage.setItem('zarrinSettings',JSON.stringify(settings));loadSettings();refresh();alert('بازیابی انجام شد')}catch(e){alert('فایل پشتیبان معتبر نیست')}};
+ reader.readAsText(file);
+}
+function setDates(){
+ ['sDate','bDate','mDate','cDate'].forEach(id=>$(id).value=today());
+}
+loadSettings();setDates();refresh();
+</script>
+</body>
+</html>
