@@ -176,7 +176,7 @@ function calculateGold(){
  const base=w*p*c/18,wage=base*wp/100,profit=(base+wage)*pp/100,tax=(wage+profit)*tp/100,total=base+wage+profit+tax;
  $('calcResult').innerHTML=`مبلغ پایه: ${money(base)} تومان<br>اجرت (${wp}%): ${money(wage)} تومان<br>سود (${pp}%): ${money(profit)} تومان<br>مالیات (${tp}%): ${money(tax)} تومان<br><strong>مبلغ نهایی: ${money(total)} تومان</strong><br>معادل وزن ۱۸ عیار: <strong>${(w*c/18).toFixed(4)} گرم</strong>`;
 }
-async function saveTransaction(kind){
+async async function saveTransaction(kind){
  let t={id:Date.now(),kind,date:today(),time:new Date().toLocaleTimeString('fa-IR'),name:'',phone:'',type:'',weight:0,carat:18,price:0,total:0,note:''};
  if(kind==='sale'||kind==='buy'){
   const pre=kind==='sale'?'s':'b';
