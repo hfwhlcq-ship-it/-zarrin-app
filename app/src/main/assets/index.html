@@ -150,7 +150,7 @@ hr{border:0;border-top:1px solid #555}
 
 <script>
 const $=id=>document.getElementById(id);
-function formatIranDate(value){if(!value||value==='—')return value||'—';const s=String(value).slice(0,10);if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(s))return String(value);const d=new Date(s+'T00:00:00Z');if(!Number.isFinite(d.getTime()))return String(value);return new Intl.DateTimeFormat('fa-IR-u-ca-persian-nu-arab',{year:'numeric',month:'2-digit',day:'2-digit',timeZone:'UTC'}).format(d)}
+function formatIranDate(value){if(!value||value==='—')return value||'—';const s=String(value).slice(0,10);if(!/^\d{4}-\d{2}-\d{2}$/.test(s))return String(value);const d=new Date(s+'T00:00:00Z');if(!Number.isFinite(d.getTime()))return String(value);return new Intl.DateTimeFormat('fa-IR-u-ca-persian-nu-arab',{year:'numeric',month:'2-digit',day:'2-digit',timeZone:'UTC'}).format(d)}
 const read=(key,def=[])=>{try{return JSON.parse(localStorage.getItem(key))||def}catch(e){return def}};
 const money=n=>(Number(n)||0).toLocaleString('fa-IR');
 const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
@@ -389,7 +389,7 @@ function importData(){
    if(!confirm('اطلاعات فعلی با اطلاعات فایل جایگزین شود؟ قبل از ادامه از اطلاعات فعلی نسخه پشتیبان بگیرید.'))return;
    const old={transactions,currencyOpenings,currencyMarketRates,goldOpening,moltenOpening,cashEntries,expenses,settings,invoiceCounter};
    try{
-    transactions=d.transactions;currencyOpenings=incomingCurrency;currencyMarketRates=incomingRates;goldOpening=d.goldOpening&&typeof d.goldOpening==='object'?d.goldOpening:null;moltenOpening=d.moltenOpening&&typeof d.moltenOpening==='object'?d.moltenOpening:null;cashEntries=incomingCash;expenses=incomingExpenses;settings=d.settings&&typeof d.settings==='object'?d.settings:{};invoiceCounter=Math.max(Number(d.invoiceCounter)||0,...transactions.map(t=>Number((String(t.invoice||'').match(/(\\d+)$/)||[])[1])||0));
+    transactions=d.transactions;currencyOpenings=incomingCurrency;currencyMarketRates=incomingRates;goldOpening=d.goldOpening&&typeof d.goldOpening==='object'?d.goldOpening:null;moltenOpening=d.moltenOpening&&typeof d.moltenOpening==='object'?d.moltenOpening:null;cashEntries=incomingCash;expenses=incomingExpenses;settings=d.settings&&typeof d.settings==='object'?d.settings:{};invoiceCounter=Math.max(Number(d.invoiceCounter)||0,...transactions.map(t=>Number((String(t.invoice||'').match(/(\d+)$/)||[])[1])||0));
     saveAll();localStorage.setItem('zarrinSettings',JSON.stringify(settings));
     if(d.market&&typeof d.market==='object'){$('marketGold').value=d.market.gold||'';$('marketDollar').value=d.market.dollar||'';$('marketCoin').value=d.market.coin||'';$('marketMolten').value=d.market.molten||'';localStorage.setItem('zarrinMarketGold',$('marketGold').value);localStorage.setItem('zarrinMarketDollar',$('marketDollar').value);localStorage.setItem('zarrinMarketCoin',$('marketCoin').value);localStorage.setItem('zarrinMarketMolten',$('marketMolten').value)}
     loadSettings();refresh();alert('بازیابی انجام شد')
