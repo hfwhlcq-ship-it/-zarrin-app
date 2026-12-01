@@ -209,7 +209,7 @@ function editExpense(id){
  const amountText=prompt('مبلغ هزینه به تومان:',String(e.amount||''));if(amountText===null)return;
  const amount=Number(amountText);if(!Number.isFinite(amount)||amount<=0){alert('مبلغ واردشده معتبر نیست');return}
  const date=prompt('تاریخ هزینه (YYYY-MM-DD):',e.date||today());if(date===null)return;
- if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(date)){alert('تاریخ باید به شکل سال-ماه-روز باشد');return}
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(date)){alert('تاریخ باید به شکل سال-ماه-روز باشد');return}
  const payer=prompt('نام پرداخت‌کننده:',e.payer||'');if(payer===null)return;
  const method=prompt('روش پرداخت (نقدی، کارت بانکی، انتقال بانکی، سایر):',e.method||'نقدی');if(method===null)return;
  const note=prompt('توضیحات:',e.note||'');if(note===null)return;
