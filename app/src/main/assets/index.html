@@ -101,7 +101,7 @@ hr{border:0;border-top:1px solid #555}
 
 <section id="sale" class="panel"><h2>ثبت فروش طلا</h2><div class="grid2">
 <div><label>نام خریدار</label><input id="sName" placeholder="نام مشتری"></div><div><label>شماره موبایل</label><input id="sPhone" type="tel" placeholder="09..."></div>
-<div><label>نوع کالا</label><select id="sType"><option>انگشتر</option><option>زنجیر</option><option>دستبند</option><option>النگو</option><option>گردنبند</option><option>سکه</option><option>طلای آب‌شده</option><option>سایر</option></select></div>
+<div><label>نوع کالا</label><select id="sType"><option>انگشتر</option><option>حلقه</option><option>زنجیر</option><option>النگو</option><option>دستبند</option><option>گردنبند</option><option>گوشواره</option><option>پلاک</option><option>پرسینگ</option><option>نیم‌ست</option><option>سرویس طلا</option><option>پابند</option><option>خلخال</option><option>سکه</option><option>نیم‌سکه</option><option>ربع‌سکه</option><option>طرح ربع</option><option>گوی</option><option>مدال</option><option>آویز</option><option>سایر</option></select></div><div><label>نوع کالای دلخواه (اختیاری)</label><input id="sCustomType" type="text" placeholder="اگر نوع کالا در فهرست نبود، اینجا بنویسید"></div>
 <div><label>وزن (گرم)</label><input id="sWeight" type="number" step="0.001"></div><div><label>عیار</label><input id="sCarat" type="number" value="18"></div>
 <div><label>قیمت هر گرم مبنا (تومان)</label><input id="sPrice" type="number"></div><div><label>اجرت (%)</label><input id="sWage" type="number" value="0"></div>
 <div><label>سود (%)</label><input id="sProfit" type="number" value="0"></div><div><label>مالیات (%)</label><input id="sTax" type="number" value="0"></div>
@@ -177,7 +177,7 @@ async function saveTransaction(kind){
  let t={id:Date.now(),kind,date:today(),time:new Date().toLocaleTimeString('fa-IR'),name:'',phone:'',type:'',weight:0,carat:18,price:0,total:0,note:''};
  if(kind==='sale'||kind==='buy'){
   const pre=kind==='sale'?'s':'b';
-  t.name=$(pre+'Name').value.trim();t.phone=$(pre+'Phone').value.trim();t.type=$(pre+'Type').value;t.weight=Number($(pre+'Weight').value)||0;t.carat=Number($(pre+'Carat').value)||18;
+  t.name=$(pre+'Name').value.trim();t.phone=$(pre+'Phone').value.trim();t.type=kind==='sale'?(($('sCustomType').value||'').trim()||$('sType').value):$(pre+'Type').value;t.weight=Number($(pre+'Weight').value)||0;t.carat=Number($(pre+'Carat').value)||18;
   t.price=Number($(pre+'Price').value)||Number($('marketGold').value)||0;t.date=$(pre+'Date').value||today();t.numberRate=Number($(pre+'NumberRate').value)||0;t.note=$(pre+'Note').value.trim();
   if(kind==='sale'){t.assayNo=$('sAssayNo').value||'';t.lab=$('sLab').value||'';t.assayCarat=Number($('sAssayCarat').value)||0;t.beforeWeight=Number($('sBeforeWeight').value)||0;t.afterWeight=Number($('sAfterWeight').value)||0;t.attachments=await readAttachments('sAttachments');}
   if(!t.weight||!t.price){alert('وزن و قیمت را وارد کنید');return}
