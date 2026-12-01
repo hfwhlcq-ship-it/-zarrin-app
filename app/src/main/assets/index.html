@@ -1,66 +1,114 @@
+
 <!DOCTYPE html>
 <html lang="fa" dir="rtl">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>زرین | مدیریت طلافروشی</title>
+<title>زرین</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;font-family:Tahoma,Arial;background:#f5f3ed;color:#292929}
-header{background:#182b28;color:white;padding:22px 18px}
-header h1{margin:0;color:#e5c46b;font-size:27px}
-header p{margin:8px 0 0;font-size:13px;color:#ddd}
+body{margin:0;background:#f4f3ef;color:#24332f;font-family:Tahoma,Arial,sans-serif}
+header{background:#193a32;color:#fff;padding:22px 18px;border-radius:0 0 22px 22px}
+header h1{margin:0;font-size:26px;color:#e4c36c}
+header p{margin:9px 0 0;font-size:13px;color:#ddd}
 main{padding:16px;max-width:650px;margin:auto}
-.welcome{font-size:18px;font-weight:bold;margin:8px 0 16px}
-.summary{background:white;border-radius:14px;padding:18px;margin-bottom:18px;box-shadow:0 2px 9px #0000000c}
-.summary small{color:#777}
-.amount{font-size:24px;color:#9b7729;font-weight:bold;margin-top:10px}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.item{background:white;border:1px solid #eee;border-radius:13px;padding:20px 10px;text-align:center;cursor:pointer;min-height:105px}
-.item b{display:block;margin-top:10px;font-size:15px}
-.item span{font-size:25px}
-.item:active{background:#f1ead8}
-footer{text-align:center;color:#888;font-size:12px;padding:25px}
-#section{display:none;background:white;padding:20px;border-radius:14px;margin-top:16px}
-button{background:#1d3932;color:white;border:0;border-radius:9px;padding:12px 20px;font-family:inherit;cursor:pointer}
+input,select,button{font-family:inherit}
+.search{width:100%;padding:14px;border:1px solid #ddd;border-radius:12px;font-size:14px;margin-bottom:16px}
+.prices{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.price{background:#fff;padding:16px;border-radius:14px;box-shadow:0 2px 8px #0000000a}
+.price small{color:#777}
+.price strong{display:block;margin-top:10px;font-size:18px;color:#b18a35}
+h3{font-size:16px;margin:22px 0 12px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+.item{background:#fff;border:0;border-radius:14px;padding:19px 8px;text-align:center;color:#24332f;font-size:14px;box-shadow:0 2px 8px #0000000a;cursor:pointer}
+.item span{display:block;font-size:24px;margin-bottom:10px}
+.panel{display:none;background:white;padding:17px;border-radius:15px;margin-top:15px}
+.panel input,.panel select{width:100%;padding:12px;margin:7px 0;border:1px solid #ddd;border-radius:9px;font-size:14px}
+.panel button{background:#193a32;color:white;border:0;padding:13px;border-radius:9px;width:100%;margin-top:10px}
+.result{background:#f4f0e5;padding:13px;border-radius:10px;margin-top:12px;line-height:2}
+.note{font-size:12px;color:#777;line-height:2;margin-top:20px}
 </style>
 </head>
 <body>
 <header>
 <h1>زرین</h1>
-<p>سامانه مدیریت طلافروشی و طلای آب‌شده</p>
+<p>سیستم مدیریت طلا و معاملات</p>
 </header>
 <main>
-<div class="welcome">خوش آمدید</div>
-<div class="summary">
-<small>موجودی صندوق</small>
-<div class="amount">۰ تومان</div>
+<input class="search" id="search" placeholder="جست‌وجوی مشتری، شماره فاکتور، کالا...">
+
+<div class="prices">
+<div class="price">
+<small>قیمت طلای ۱۸ عیار</small>
+<strong id="goldPrice">ثبت نشده</strong>
 </div>
+<div class="price">
+<small>قیمت دلار</small>
+<strong id="dollarPrice">ثبت نشده</strong>
+</div>
+</div>
+
+<h3>منوی اصلی</h3>
 <div class="grid">
-<div class="item" onclick="openSection('فروش طلا')"><span>💰</span><b>فروش طلا</b></div>
-<div class="item" onclick="openSection('خرید طلا')"><span>🪙</span><b>خرید طلا</b></div>
-<div class="item" onclick="openSection('معاملات آب‌شده')"><span>⚖️</span><b>معاملات آب‌شده</b></div>
-<div class="item" onclick="openSection('مشتریان')"><span>👥</span><b>مشتریان</b></div>
-<div class="item" onclick="openSection('موجودی طلا')"><span>📦</span><b>موجودی طلا</b></div>
-<div class="item" onclick="openSection('حسابداری')"><span>📊</span><b>حسابداری</b></div>
-<div class="item" onclick="openSection('گزارش‌ها')"><span>📑</span><b>گزارش‌ها</b></div>
-<div class="item" onclick="openSection('تنظیمات')"><span>⚙️</span><b>تنظیمات</b></div>
+<button class="item" onclick="show('sale')"><span>💍</span>فروش طلا</button>
+<button class="item" onclick="show('buy')"><span>🪙</span>خرید طلا</button>
+<button class="item" onclick="show('melt')"><span>⚖️</span>معاملات آب‌شده</button>
+<button class="item" onclick="show('currency')"><span>💵</span>ارز و دلار</button>
+<button class="item" onclick="show('calculator')"><span>🧮</span>ماشین‌حساب طلا</button>
+<button class="item" onclick="show('customers')"><span>👥</span>مشتریان</button>
+<button class="item" onclick="show('inventory')"><span>📦</span>موجودی</button>
+<button class="item" onclick="show('cash')"><span>💰</span>صندوق و حسابداری</button>
+<button class="item" onclick="show('invoices')"><span>🧾</span>فاکتورها</button>
+<button class="item" onclick="show('reports')"><span>📊</span>گزارش سود و زیان</button>
+<button class="item" onclick="show('ledger')"><span>📒</span>دفتر روزانه</button>
+<button class="item" onclick="show('settings')"><span>⚙️</span>تنظیمات</button>
 </div>
-<div id="section">
-<h3 id="sectionTitle"></h3>
-<p>این بخش در حال آماده‌سازی است.</p>
-<button onclick="closeSection()">بازگشت</button>
+
+<div id="sale" class="panel"><h3>فروش طلا</h3><p>فرم فروش را در مرحله بعد تکمیل می‌کنیم.</p></div>
+<div id="buy" class="panel"><h3>خرید طلا</h3><p>فرم خرید را در مرحله بعد تکمیل می‌کنیم.</p></div>
+<div id="melt" class="panel"><h3>معاملات آب‌شده</h3><p>بخش آب‌شده را در مرحله بعد تکمیل می‌کنیم.</p></div>
+<div id="currency" class="panel"><h3>ارز و دلار</h3><p>معاملات اسکناس را در مرحله بعد تکمیل می‌کنیم.</p></div>
+<div id="customers" class="panel"><h3>مشتریان</h3><p>پرونده مشتریان را در مرحله بعد تکمیل می‌کنیم.</p></div>
+<div id="inventory" class="panel"><h3>موجودی</h3><p>موجودی طلا و ارز را در مرحله بعد تکمیل می‌کنیم.</p></div>
+<div id="cash" class="panel"><h3>صندوق و حسابداری</h3><p>حسابداری را در مرحله بعد تکمیل می‌کنیم.</p></div>
+<div id="invoices" class="panel"><h3>فاکتورها</h3><p>سوابق فاکتورها را در مرحله بعد تکمیل می‌کنیم.</p></div>
+<div id="reports" class="panel"><h3>گزارش سود و زیان</h3><p>گزارش‌ها را در مرحله بعد تکمیل می‌کنیم.</p></div>
+<div id="ledger" class="panel"><h3>دفتر روزانه</h3><p>دفتر روزانه را در مرحله بعد تکمیل می‌کنیم.</p></div>
+<div id="settings" class="panel"><h3>تنظیمات</h3><p>تنظیمات برنامه را در مرحله بعد تکمیل می‌کنیم.</p></div>
+
+<div id="calculator" class="panel">
+<h3>ماشین‌حساب طلا</h3>
+<input id="weight" type="number" placeholder="وزن به گرم">
+<input id="gramPrice" type="number" placeholder="قیمت هر گرم">
+<input id="wage" type="number" placeholder="اجرت به تومان">
+<input id="profit" type="number" placeholder="سود به تومان">
+<input id="tax" type="number" placeholder="مالیات به تومان">
+<button onclick="calculate()">محاسبه قیمت نهایی</button>
+<div class="result" id="calcResult">نتیجه محاسبه اینجا نمایش داده می‌شود.</div>
 </div>
+<p class="note">زرین | مدیریت معاملات طلا و ارز</p>
 </main>
-<footer>زرین | نسخه اولیه برنامه</footer>
 <script>
-function openSection(name){
-document.getElementById('sectionTitle').innerText=name;
-document.getElementById('section').style.display='block';
-window.scrollTo(0,document.body.scrollHeight);
+function show(id){
+document.querySelectorAll('.panel').forEach(p=>p.style.display='none');
+document.getElementById(id).style.display='block';
+document.getElementById(id).scrollIntoView({behavior:'smooth'});
 }
-function closeSection(){
-document.getElementById('section').style.display='none';
+function calculate(){
+let w=Number(document.getElementById('weight').value);
+let p=Number(document.getElementById('gramPrice').value);
+let wage=Number(document.getElementById('wage').value);
+let profit=Number(document.getElementById('profit').value);
+let tax=Number(document.getElementById('tax').value);
+if(w<=0||p<=0){alert('وزن و قیمت هر گرم را وارد کنید');return;}
+let base=w*p;
+let total=base+wage+profit+tax;
+document.getElementById('calcResult').innerHTML=
+'اصل طلا: '+base.toLocaleString('fa-IR')+' تومان<br>'+
+'اجرت: '+wage.toLocaleString('fa-IR')+' تومان<br>'+
+'سود: '+profit.toLocaleString('fa-IR')+' تومان<br>'+
+'مالیات: '+tax.toLocaleString('fa-IR')+' تومان<br>'+
+'<b>قیمت نهایی: '+total.toLocaleString('fa-IR')+' تومان</b>';
 }
 </script>
 </body>
