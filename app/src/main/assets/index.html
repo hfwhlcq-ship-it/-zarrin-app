@@ -1319,6 +1319,7 @@ async function initializeAttachmentStorage(){
   attachmentStorageReady=true;
   try{await cleanupOrphanAttachments()}catch(cleanupError){alert('اطلاعات اصلی آماده است، اما پاک‌سازی فایل‌های پیوست بدون مرجع انجام نشد؛ این فایل‌ها حذف نشده‌اند.')}
  }catch(error){
+  transactions=oldTransactions;expenses=oldExpenses;
   attachmentStorageReady=false;
   try{await idbDeleteAttachments(created)}catch(cleanupError){}
   created.forEach(id=>{const url=attachmentURLCache.get(id);if(url&&url.startsWith('blob:'))URL.revokeObjectURL(url);attachmentURLCache.delete(id)});
@@ -1393,10 +1394,12 @@ function deactivateEmployeeAccount(id){
 async function initializeZarrinApp(){
  if(!securityBridge){const warning=document.createElement('div');warning.style.cssText='position:fixed;inset:0;z-index:100000;background:#090909;color:#f5d875;padding:30px;text-align:center';warning.textContent='برای حفاظت از اطلاعات مالی، زرین باید در نسخه اندروید نصب‌شده اجرا شود.';document.body.appendChild(warning);return}
  if(securityBridge.isAuthenticated()!=='true'){renderAuthenticationGate();return}
- document.addEventListener('click',()=>securityBridge.touchSession(),true);
- document.addEventListener('input',()=>securityBridge.touchSession(),true);
- document.addEventListener('keydown',()=>securityBridge.touchSession(),true);
- setInterval(()=>{if(securityBridge.isAuthenticated()!=='true')window.location.reload()},15000);
+ const checkNativeSession=()=>{if(securityBridge.isAuthenticated()!=='true')window.location.reload()};
+ document.addEventListener('click',()=>{securityBridge.touchSession();checkNativeSession()},true);
+ document.addEventListener('input',()=>{securityBridge.touchSession();checkNativeSession()},true);
+ document.addEventListener('keydown',()=>{securityBridge.touchSession();checkNativeSession()},true);
+ document.addEventListener('visibilitychange',checkNativeSession);
+ setInterval(checkNativeSession,5000);
  const gate=document.createElement('div');gate.id='zarrinStorageGate';gate.style.cssText='position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.92);color:#e6c56a;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;font-size:17px;font-weight:bold';gate.textContent='در حال بررسی و آماده‌سازی رمزگذاری‌شده اطلاعات و پیوست‌ها؛ لطفاً برنامه را نبندید.';document.body.appendChild(gate);
  try{
   await initializeAttachmentStorage();
