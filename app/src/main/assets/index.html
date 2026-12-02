@@ -423,7 +423,7 @@ function buildInvoicePrintDocument(t,invoiceSettings,mode='simple'){
 }
 function isSafeStoredInvoiceDocument(value){
  if(typeof value!=='string'||value.length<100||value.length>30*1024*1024)return false;
- return value.startsWith('<!doctype html>')&&value.includes('data-zarrin-invoice="v1"')&&!/<\\s*script|<\\s*iframe|<\\s*object|<\\s*embed|<\\s*form|\\son[a-z]+\\s*=|javascript:|src\\s*=\\s*["']https?:/i.test(value);
+ return value.startsWith('<!doctype html>')&&value.includes('data-zarrin-invoice="v1"')&&!/<\s*script|<\s*iframe|<\s*object|<\s*embed|<\s*form|\son[a-z]+\s*=|javascript:|src\s*=\s*["']https?:/i.test(value);
 }
 function createInvoicePrintSnapshots(transaction,invoiceSettings){
  const frozenData=JSON.parse(JSON.stringify(transaction));
@@ -681,8 +681,8 @@ function renderPrintableAttachments(list,stableReferences=false){
 function resolveInvoiceAttachmentPlaceholders(html,list){
  const items=Array.isArray(list)?list:[];
  return String(html||'')
-  .replace(/(<img\\b[^>]*?)\\sdata-zarrin-attachment-index="(\\d+)"([^>]*>)/g,(all,before,index,after)=>{const url=attachmentURL(items[Number(index)]);return url?before+' src="'+escapeHTML(url)+'"'+after:before+' alt="پیوست در دسترس نیست"'+after;})
-  .replace(/(<a\\b[^>]*?)\\sdata-zarrin-attachment-index="(\\d+)"([^>]*>)/g,(all,before,index,after)=>{const url=attachmentURL(items[Number(index)]);return url?before+' href="'+escapeHTML(url)+'"'+after:before+after;});
+  .replace(/(<img\b[^>]*?)\sdata-zarrin-attachment-index="(\d+)"([^>]*>)/g,(all,before,index,after)=>{const url=attachmentURL(items[Number(index)]);return url?before+' src="'+escapeHTML(url)+'"'+after:before+' alt="پیوست در دسترس نیست"'+after;})
+  .replace(/(<a\b[^>]*?)\sdata-zarrin-attachment-index="(\d+)"([^>]*>)/g,(all,before,index,after)=>{const url=attachmentURL(items[Number(index)]);return url?before+' href="'+escapeHTML(url)+'"'+after:before+after;});
 }
 function setDates(){['sDate','bDate','mDate','cDate','eDate','openingCurrencyDate','openingGoldDate','openingMoltenDate'].forEach(id=>$(id).value=today());if($('expenseFrom'))$('expenseFrom').value='';if($('expenseTo'))$('expenseTo').value='';syncJalaliDateInputs()}
 initJalaliDateInputs();
