@@ -416,19 +416,17 @@ function buildInvoicePrintDocument(t,invoiceSettings,mode='simple'){
  const bankRows=t.kind==='buy'?'<tr><th>کد ملی فروشنده</th><td>'+e(t.nationalId||'—')+'</td></tr><tr><th>شماره کارت</th><td>'+e(t.cardNumber||'—')+'</td></tr><tr><th>شماره شبا</th><td>'+e(t.sheba||'—')+'</td></tr>':'';
   const buyNumberRateRows=t.kind==='buy'?'<tr><th>نرخ شماره</th><td>'+money(t.numberRate||0)+'</td></tr>':'';
  const assayRows=t.kind==='molten'?'<tr><th>شماره انگ</th><td>'+e(t.assayNo||'—')+'</td></tr><tr><th>آزمایشگاه</th><td>'+e(t.lab||'—')+'</td></tr><tr><th>عیار اعلامی</th><td>'+e(t.assayCarat||'—')+'</td></tr><tr><th>وزن قبل/بعد ری‌گیری</th><td>'+e(t.beforeWeight||'—')+' / '+e(t.afterWeight||'—')+' گرم</td></tr>':'';
- const attachments=renderPrintableAttachments(t.attachments),simpleDetails=t.kind==='currency'?'مقدار: '+money((Number(t.count)||0)*(Number(t.unit)||1))+' واحد | نرخ: '+money(t.price)+' تومان':'وزن: '+e(t.weight)+' گرم | عیار: '+e(t.carat)+' | نرخ هر گرم: '+money(t.price)+' تومان',simpleBank=t.kind==='buy'?' | کد ملی: '+e(t.nationalId||'—')+' | کارت: '+e(t.cardNumber||'—')+' | شبا: '+e(t.sheba||'—'):'',simpleNumberRate=t.kind==='buy'?' | نرخ شماره: '+money(t.numberRate||0)+' تومان':'';
+ const attachments=renderPrintableAttachments(t.attachments,true),simpleDetails=t.kind==='currency'?'مقدار: '+money((Number(t.count)||0)*(Number(t.unit)||1))+' واحد | نرخ: '+money(t.price)+' تومان':'وزن: '+e(t.weight)+' گرم | عیار: '+e(t.carat)+' | نرخ هر گرم: '+money(t.price)+' تومان',simpleBank=t.kind==='buy'?' | کد ملی: '+e(t.nationalId||'—')+' | کارت: '+e(t.cardNumber||'—')+' | شبا: '+e(t.sheba||'—'):'',simpleNumberRate=t.kind==='buy'?' | نرخ شماره: '+money(t.numberRate||0)+' تومان':'';
  const simple='<h2>'+e(invoiceSettings.shopName||'زرین')+'</h2><h3>فاکتور '+e(t.invoice||'')+'</h3><p>'+e(kind)+' | '+e(formatIranDate(t.date))+' '+e(t.time||'')+'</p><p>طرف معامله: '+e(t.name||'')+' | موبایل: '+e(t.phone||'')+'</p><p>نوع: '+e(t.type||'')+' | '+simpleDetails+simpleNumberRate+simpleBank+'</p><section class="attachments-print"><h3>پیوست‌ها</h3>'+attachments+'</section><p>مبلغ کل: '+money(t.total)+' تومان</p><p>پرداخت‌شده: '+money(paid)+' تومان | مانده: '+money(remaining)+' تومان</p><p>توضیحات: '+e(t.note||'')+'</p><p>امضا: ........................</p>';
  const formal='<header><h1>'+e(invoiceSettings.shopName||'زرین')+'</h1><p>تلفن فروشگاه: '+e(invoiceSettings.shopPhone||'—')+'</p><h2>فاکتور '+e(t.invoice||'')+'</h2><b>'+e(kind)+'</b></header><table><tr><th>تاریخ و ساعت</th><td>'+e(formatIranDate(t.date))+' '+e(t.time||'')+'</td></tr><tr><th>طرف معامله</th><td>'+e(t.name||'—')+'</td></tr><tr><th>شماره تماس</th><td>'+e(t.phone||'—')+'</td></tr><tr><th>نوع کالا / ارز</th><td>'+e(t.type||'—')+'</td></tr>'+details+saleRows+buyNumberRateRows+bankRows+assayRows+'<tr><th>مبلغ کل</th><td><b>'+money(t.total)+' تومان</b></td></tr><tr><th>پرداخت‌شده</th><td>'+money(paid)+' تومان</td></tr><tr><th>مانده</th><td>'+money(remaining)+' تومان</td></tr><tr><th>یادداشت</th><td>'+e(t.note||'—')+'</td></tr><tr><th>نام پیوست‌ها</th><td>'+attachments+'</td></tr></table><h3>سوابق پرداخت</h3><table><tr><th>تاریخ</th><th>ساعت</th><th>مبلغ</th><th>توضیح</th></tr>'+paymentRows+'</table><div class="sign"><span>امضای طرف معامله: ................</span><span>مهر و امضای فروشگاه: ................</span></div>';
- return '<!doctype html><html dir="rtl" lang="fa" data-zarrin-invoice="v1"><meta charset="utf-8"><title>فاکتور '+e(t.invoice||'')+'</title><style>body{font-family:Tahoma,Arial;padding:24px;color:#111;font-size:12px}header{text-align:center;border-bottom:2px solid #222;padding-bottom:12px}h1{font-size:22px}h2{font-size:18px}table{width:100%;border-collapse:collapse;margin:14px 0}th,td{border:1px solid #555;padding:8px;text-align:right}th{width:30%;background:#eee}.attachments-print figure{margin:12px 0;page-break-inside:avoid}.print-attachment-image{display:block;max-width:100%;max-height:650px;object-fit:contain;margin:8px auto}.attachment-preview img{max-width:150px;max-height:120px;object-fit:contain;margin-top:6px;border:1px solid #777;border-radius:6px}.sign{display:flex;justify-content:space-between;margin-top:55px}@media print{body{padding:8mm}.attachments-print figure{page-break-inside:avoid}}</style><body>'+(mode==='formal'?formal:simple)+'</body></html>'
+ return '<!doctype html><html dir="rtl" lang="fa" data-zarrin-invoice="v1"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; img-src data: blob:; style-src \'unsafe-inline\'"><title>فاکتور '+e(t.invoice||'')+'</title><style>body{font-family:Tahoma,Arial;padding:24px;color:#111;font-size:12px}header{text-align:center;border-bottom:2px solid #222;padding-bottom:12px}h1{font-size:22px}h2{font-size:18px}table{width:100%;border-collapse:collapse;margin:14px 0}th,td{border:1px solid #555;padding:8px;text-align:right}th{width:30%;background:#eee}.attachments-print figure{margin:12px 0;page-break-inside:avoid}.print-attachment-image{display:block;max-width:100%;max-height:650px;object-fit:contain;margin:8px auto}.attachment-preview img{max-width:150px;max-height:120px;object-fit:contain;margin-top:6px;border:1px solid #777;border-radius:6px}.sign{display:flex;justify-content:space-between;margin-top:55px}@media print{body{padding:8mm}.attachments-print figure{page-break-inside:avoid}}</style><body>'+(mode==='formal'?formal:simple)+'</body></html>'
 }
 function isSafeStoredInvoiceDocument(value){
  if(typeof value!=='string'||value.length<100||value.length>30*1024*1024)return false;
  return value.startsWith('<!doctype html>')&&value.includes('data-zarrin-invoice="v1"')&&!/<\\s*script|<\\s*iframe|<\\s*object|<\\s*embed|<\\s*form|\\son[a-z]+\\s*=|javascript:|src\\s*=\\s*["']https?:/i.test(value);
 }
-async function createInvoicePrintSnapshots(transaction,invoiceSettings){
- const portableAttachments=await expandAttachmentListForBackup(transaction.attachments||[]);
+function createInvoicePrintSnapshots(transaction,invoiceSettings){
  const frozenData=JSON.parse(JSON.stringify(transaction));
- frozenData.attachments=portableAttachments;
  const frozenSettings=JSON.parse(JSON.stringify(invoiceSettings||{}));
  const simple=buildInvoicePrintDocument(frozenData,frozenSettings,'simple');
  const formal=buildInvoicePrintDocument(frozenData,frozenSettings,'formal');
@@ -440,15 +438,16 @@ function printInvoice(id,mode='simple'){
  const selectedMode=mode==='formal'?'formal':'simple';
  const snapshot=current.invoiceSnapshot;
  let html=snapshot&&snapshot.renderedDocuments&&isSafeStoredInvoiceDocument(snapshot.renderedDocuments[selectedMode])?snapshot.renderedDocuments[selectedMode]:'';
- const historicalData=snapshot&&snapshot.data?snapshot.data:current;
+ const historicalData=snapshot&&snapshot.data?{...snapshot.data,attachments:current.attachments||[]}:current;
  const historicalSettings=snapshot&&snapshot.settings?snapshot.settings:settings;
  if(!html){
   html=buildInvoicePrintDocument(historicalData,historicalSettings,selectedMode);
   html=html.replace('<body>','<body><div style="border:2px solid #a60;padding:10px;margin-bottom:14px;font-weight:bold">فاکتور قدیمی؛ نسخه چاپی دقیق زمان ثبت ذخیره نشده است و این نمایش از اطلاعات موجود بازسازی شده است.</div>');
  }
+ html=resolveInvoiceAttachmentPlaceholders(html,current.attachments||[]);
  const w=window.open('','_blank');if(!w){alert('اجازه بازشدن پنجره چاپ را بدهید');return}
- w.document.open();w.document.write(html);w.document.close();
  w.onload=()=>{try{w.focus();w.print()}catch(error){}};
+ w.document.open();w.document.write(html);w.document.close();
 }
 
 function showCustomerLedger(index){const c=customerLedgerData[index];if(!c)return;const rows=c.transactions.slice().sort((a,b)=>String(a.date||'').localeCompare(String(b.date||''))).map(t=>{const paid=paidAmountOf(t),remaining=Math.max(0,(Number(t.total)||0)-paid),kind=t.kind==='sale'?'فروش طلا':t.kind==='buy'?(String(t.type||'')==='آب‌شده'?'خرید آب‌شده':'خرید طلا'):t.kind==='molten'?(t.direction==='buy'?'خرید آب‌شده':'فروش آب‌شده'):(t.direction==='buy'?'خرید ارز':'فروش ارز'),history=Array.isArray(t.paymentHistory)&&t.paymentHistory.length?t.paymentHistory:[{amount:paid,date:t.date,time:t.time,note:'پرداخت ثبت‌شده'}];return '<div class="item"><b>'+escapeHTML(t.invoice||kind)+'</b> | '+escapeHTML(formatIranDate(t.date))+'<br>'+kind+' | مبلغ کل: '+money(t.total)+' تومان | پرداخت: '+money(paid)+' تومان | مانده: '+money(remaining)+' تومان'+history.filter(p=>Number(p.amount)>0).map(p=>'<br>↳ '+(isTransactionReceipt(t)?'دریافت':'پرداخت')+': '+money(p.amount)+' تومان | '+escapeHTML(formatIranDate(p.date||t.date||''))+' '+escapeHTML(p.time||'')).join('')+'</div>'}).join('');$('customerStatement').innerHTML='<div class="result"><b>گردش حساب: '+escapeHTML(c.name)+'</b><br>شماره تماس: '+escapeHTML(c.phone||'—')+'<br>'+rows+'<button class="light" onclick="$(\'customerStatement\').innerHTML=\'\'">بستن گردش حساب</button></div>'}
@@ -670,7 +669,21 @@ async function importData(){
  reader.readAsText(file);
 }
 function renderAttachmentLinks(list){if(!Array.isArray(list)||!list.length)return '<span class="small">پیوستی ثبت نشده است.</span>';return list.map((a,i)=>{const data=attachmentURL(a),name=escapeHTML(a.name||('پیوست '+(i+1)));if(!data.startsWith('data:image/')&&!data.startsWith('data:application/pdf'))return '<div class="small">'+name+' (فایل قابل بازکردن نیست)</div>';const link='<a href="'+escapeHTML(data)+'" target="_blank" rel="noopener">'+name+' — بازکردن فایل</a>';return a.type&&a.type.startsWith('image/')?'<div class="attachment-preview">'+link+'<br><a href="'+escapeHTML(data)+'" target="_blank" rel="noopener"><img src="'+escapeHTML(data)+'" alt="'+name+'" loading="lazy"></a></div>':'<div class="attachment-preview">'+link+' <span class="small">(PDF)</span></div>'}).join('')}
-function renderPrintableAttachments(list){if(!Array.isArray(list)||!list.length)return '<p>پیوستی ثبت نشده است.</p>';return list.map((a,i)=>{const data=attachmentURL(a),name=escapeHTML(a.name||('پیوست '+(i+1)));if(data.startsWith('data:image/'))return '<figure><figcaption>'+name+'</figcaption><img class="print-attachment-image" src="'+escapeHTML(data)+'" alt="'+name+'"></figure>';if(data.startsWith('data:application/pdf'))return '<p>'+name+' — فایل PDF همراه فاکتور ذخیره شده است؛ برای مشاهده و چاپ جداگانه، <a href="'+escapeHTML(data)+'" target="_blank" rel="noopener">بازکردن PDF</a>.</p>';return '<p>'+name+' (فایل قابل نمایش نیست)</p>'}).join('')}
+function renderPrintableAttachments(list,stableReferences=false){
+ if(!Array.isArray(list)||!list.length)return '<p>پیوستی ثبت نشده است.</p>';
+ return list.map((a,i)=>{
+  const data=stableReferences?'':attachmentURL(a),name=escapeHTML(a.name||('پیوست '+(i+1))),marker=stableReferences?' data-zarrin-attachment-index="'+i+'"':'';
+  if((stableReferences&&String(a.type||'').startsWith('image/'))||data.startsWith('data:image/')||data.startsWith('blob:')&&String(a.type||'').startsWith('image/'))return '<figure><figcaption>'+name+'</figcaption><img class="print-attachment-image"'+marker+(data?' src="'+escapeHTML(data)+'"':'')+' alt="'+name+'"></figure>';
+  if((stableReferences&&String(a.type||'')==='application/pdf')||data.startsWith('data:application/pdf')||data.startsWith('blob:')&&String(a.type||'')==='application/pdf')return '<p>'+name+' — فایل PDF همراه فاکتور ذخیره شده است؛ برای مشاهده و چاپ جداگانه، <a'+marker+(data?' href="'+escapeHTML(data)+'"':'')+' target="_blank" rel="noopener">بازکردن PDF</a>.</p>';
+  return '<p>'+name+' (فایل قابل نمایش نیست)</p>';
+ }).join('');
+}
+function resolveInvoiceAttachmentPlaceholders(html,list){
+ const items=Array.isArray(list)?list:[];
+ return String(html||'')
+  .replace(/(<img\\b[^>]*?)\\sdata-zarrin-attachment-index="(\\d+)"([^>]*>)/g,(all,before,index,after)=>{const url=attachmentURL(items[Number(index)]);return url?before+' src="'+escapeHTML(url)+'"'+after:before+' alt="پیوست در دسترس نیست"'+after;})
+  .replace(/(<a\\b[^>]*?)\\sdata-zarrin-attachment-index="(\\d+)"([^>]*>)/g,(all,before,index,after)=>{const url=attachmentURL(items[Number(index)]);return url?before+' href="'+escapeHTML(url)+'"'+after:before+after;});
+}
 function setDates(){['sDate','bDate','mDate','cDate','eDate','openingCurrencyDate','openingGoldDate','openingMoltenDate'].forEach(id=>$(id).value=today());if($('expenseFrom'))$('expenseFrom').value='';if($('expenseTo'))$('expenseTo').value='';syncJalaliDateInputs()}
 initJalaliDateInputs();
 async function readAttachments(id){
