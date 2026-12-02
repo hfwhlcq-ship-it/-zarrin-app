@@ -509,6 +509,7 @@ function printInvoice(id,mode='simple'){
   html=buildInvoicePrintDocument(historicalData,historicalSettings,selectedMode);
   html=html.replace('<body>','<body><div style="border:2px solid #a60;padding:10px;margin-bottom:14px;font-weight:bold">فاکتور قدیمی؛ نسخه چاپی دقیق زمان ثبت ذخیره نشده است و این نمایش از اطلاعات موجود بازسازی شده است.</div>');
  }
+ if(isVoidedRecord(current))html=html.replace('<body>','<body><div style="border:3px solid #b00020;background:#fff0f0;color:#8b0018;padding:12px;margin-bottom:16px;font-weight:bold;text-align:center">این فاکتور باطل شده است. علت: '+escapeHTML(current.voidReason||current.lastVoidReason||'ثبت نشده')+' | تاریخ ابطال: '+escapeHTML(formatIranDate(String(current.voidedAt||current.lastVoidedAt||'').slice(0,10)))+'</div>');
  html=resolveInvoiceAttachmentPlaceholders(html,current.attachments||[]);
  const w=window.open('','_blank');if(!w){alert('اجازه بازشدن پنجره چاپ را بدهید');return}
  w.onload=()=>{try{w.focus();w.print()}catch(error){}};
