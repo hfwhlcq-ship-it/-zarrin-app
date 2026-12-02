@@ -65,7 +65,7 @@ hr{border:0;border-top:1px solid #555}
 </style>
 </head>
 <body>
-<header><div class="brand-mark">💎</div><h1>زرین</h1><small>مدیریت هوشمند طلافروشی</small><div id="zarrinClock"></div></header>
+<header><div class="brand-mark">💎</div><h1>زرین</h1><small>مدیریت هوشمند طلافروشی</small><div id="zarrinClock"></div><button type="button" class="light" onclick="logoutZarrin()" style="margin-top:8px;padding:7px 12px;font-size:12px">خروج از حساب</button></header>
 <div class="container">
 <div class="price"><strong>📈 قیمت بازار تهران (به‌روزرسانی دوره‌ای)</strong><div class="prices">
 <div class="price"><strong>طلای ۱۸ عیار (هر گرم)</strong><input id="marketGold" type="number" placeholder="قیمت به تومان"></div>
@@ -1375,6 +1375,7 @@ function renderAuthenticationGate(){
  });
  pin.addEventListener('keydown',e=>{if(e.key==='Enter')submit.click()});
 }
+function logoutZarrin(){if(securityBridge&&securityBridge.logout)securityBridge.logout();window.location.reload()}
 function isManagerSession(){return !!(securityBridge&&securityBridge.isManager&&securityBridge.isManager()==='true')}
 function renderEmployeeList(){
  const box=$('employeeList');if(!box||!isManagerSession())return;
