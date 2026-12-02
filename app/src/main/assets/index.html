@@ -669,7 +669,7 @@ async function migrateAttachmentList(list,createdIds){
  if(!Array.isArray(list))return list;
  const output=[];let totalBytes=0;
  for(const item of list){
-  if(!item||typeof item!=='object'){output.push(item);continue}
+  if(!item||typeof item!=='object')throw Error('ساختار یکی از پیوست‌ها نامعتبر است');
   if(typeof item.data==='string'&&item.data.startsWith('data:')){
    const blob=dataURLToBlob(item.data);totalBytes=validateAttachmentBlob(blob,totalBytes,item.name);const id=attachmentId();
    await idbPutAttachment({id,blob,name:item.name||'',type:item.type||blob.type||'',storedSize:blob.size,createdAt:new Date().toISOString()});createdIds.push(id);
