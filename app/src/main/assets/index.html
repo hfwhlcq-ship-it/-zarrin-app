@@ -1417,7 +1417,8 @@ async function initializeZarrinApp(){
  const gate=document.createElement('div');gate.id='zarrinStorageGate';gate.style.cssText='position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.92);color:#e6c56a;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;font-size:17px;font-weight:bold';gate.textContent='در حال بررسی و آماده‌سازی رمزگذاری‌شده اطلاعات و پیوست‌ها؛ لطفاً برنامه را نبندید.';document.body.appendChild(gate);
  try{
   await initializeAttachmentStorage();
-  if(localStorage.getItem('zarrinState')!==null||localStorage.getItem('zarrinSettings')!==null)saveAll();
+  const legacyCoreKeys=['zarrinState','zarrinTransactions','zarrinCurrencyOpenings','zarrinCurrencyMarketRates','zarrinGoldOpening','zarrinMoltenOpening','zarrinCash','zarrinStockCounts','zarrinStockAdjustments','zarrinExpenses','zarrinSettings','zarrinInvoiceCounter'];
+  if(legacyCoreKeys.some(key=>localStorage.getItem(key)!==null))saveAll();
  }catch(error){alert('هشدار مهم حافظه یا رمزگذاری اطلاعات: '+(error&&error.message?error.message:'خطای نامشخص')+'. اطلاعات قبلی حذف نشده‌اند؛ تا رفع مشکل، ثبت معامله جدید انجام ندهید.')}
  finally{if(gate.parentNode)gate.parentNode.removeChild(gate)}
  loadSettings();initInvoiceSearchInputs();setDates();refresh();calcSale();calculateBuy();calculateGold();calculateMolten();calcCurrency();initMarketFeed();
