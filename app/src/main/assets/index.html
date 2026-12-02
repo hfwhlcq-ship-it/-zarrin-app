@@ -425,7 +425,7 @@ function restoreFinancialRecord(record,eventLabel){
  if(!confirm('این سند دوباره فعال شود و در محاسبات مالی قرار بگیرد؟'))return false;
  const before={voidedAt:record.voidedAt||null,voidReason:record.voidReason||null};
  record.lastVoidedAt=record.voidedAt||record.lastVoidedAt||null;record.lastVoidReason=record.voidReason||record.lastVoidReason||'';
- record.voidedAt=null;record.voidReason='';record.restoredAt=new Date().toISOString();record.restoreReason=reason.trim();
+ record.voidedAt=null;record.voided=false;record.voidReason='';record.restoredAt=new Date().toISOString();record.restoreReason=reason.trim();
  auditEvent(record,'بازگردانی '+eventLabel,reason,before,{voidedAt:null,restoredAt:record.restoredAt,restoreReason:record.restoreReason});
  saveAll();refresh();alert('سند با موفقیت بازگردانی شد و در محاسبات فعال قرار گرفت.');return true;
 }
