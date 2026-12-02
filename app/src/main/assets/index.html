@@ -144,7 +144,11 @@ hr{border:0;border-top:1px solid #555}
 <section id="reports" class="panel"><h2>گزارش معاملات</h2><div class="grid2"><div><label>از تاریخ</label><input id="reportFrom" type="hidden" data-iso-date><div class="jalali-date-wrap"><input id="reportFrom__fa" type="text" inputmode="numeric" autocomplete="off" placeholder="سال/ماه/روز شمسی" aria-label="تاریخ شمسی"><button type="button" class="jalali-date-toggle" onclick="toggleJalaliCalendar('reportFrom')">📅</button><div id="reportFrom__calendar" class="jalali-calendar hidden"></div></div></div><div><label>تا تاریخ</label><input id="reportTo" type="hidden" data-iso-date><div class="jalali-date-wrap"><input id="reportTo__fa" type="text" inputmode="numeric" autocomplete="off" placeholder="سال/ماه/روز شمسی" aria-label="تاریخ شمسی"><button type="button" class="jalali-date-toggle" onclick="toggleJalaliCalendar('reportTo')">📅</button><div id="reportTo__calendar" class="jalali-calendar hidden"></div></div></div></div><button class="primary" onclick="showReports()">نمایش گزارش این بازه</button><div id="reportContent" class="result"></div><p class="small">سود تحقق‌یافته بر اساس میانگین موزون بهای تمام‌شده محاسبه می‌شود؛ مالیات فروش جزو سود نیست. ارزش بازار موجودی با سود قطعی فروش تفاوت دارد.</p></section>
 <section id="ledger" class="panel"><h2>دفتر روزانه</h2><div id="ledgerContent"></div></section>
 <section id="audit" class="panel"><h2>دفتر سوابق تغییرات</h2><p class="small">این دفتر تغییرات و ابطال‌های ثبت‌شده را از سوابق هر سند جمع‌آوری می‌کند. تا پیش از پیاده‌سازی ورود کارکنان، نام ثبت‌کننده «کاربر برنامه» است.</p><div id="auditLogList"></div></section>
-<section id="settings" class="panel"><h2>تنظیمات برنامه</h2><label>نام فروشگاه</label><input id="shopName" placeholder="نام طلافروشی"><label>شماره تماس فروشگاه</label><input id="shopPhone"><label>درصد مالیات پیش‌فرض</label><input id="defaultTax" type="number" value="0"><button class="primary" onclick="saveSettings()">ذخیره تنظیمات</button><hr><h3>پشتیبان اطلاعات</h3><button class="light" onclick="exportData()">دریافت فایل پشتیبان</button><label>بازیابی فایل پشتیبان</label><input type="file" id="backupFile" accept=".json"><button class="light" onclick="importData()">بازیابی اطلاعات</button><p class="small">اطلاعات در حافظه همین مرورگر ذخیره می‌شود. فایل پشتیبان JSON شامل معاملات، پرداخت‌ها، هزینه‌ها، موجودی‌ها، سوابق و پیوست‌هاست؛ آن را به‌صورت منظم خارج از گوشی و در دو محل امن نگهداری کنید. بازیابی، اطلاعات فعلی را با اطلاعات فایل جایگزین می‌کند.</p><hr><h3>حساب‌های کاربری</h3>
+<section id="settings" class="panel"><h2>تنظیمات برنامه</h2><label>نام فروشگاه</label><input id="shopName" placeholder="نام طلافروشی"><label>شماره تماس فروشگاه</label><input id="shopPhone"><label>درصد مالیات پیش‌فرض</label><input id="defaultTax" type="number" value="0"><button class="primary" onclick="saveSettings()">ذخیره تنظیمات</button><hr><h3>پشتیبان اطلاعات رمزگذاری‌شده</h3><label>رمز عبور پشتیبان (حداقل ۱۲ نویسه؛ در جای امن نگهداری کنید)</label><input id="backupPassphrase" type="password" autocomplete="new-password" placeholder="رمز عبور قوی"><label>تکرار رمز عبور پشتیبان</label><input id="backupPassphraseConfirm" type="password" autocomplete="new-password" placeholder="تکرار رمز عبور"><button class="light" onclick="exportData()">دریافت پشتیبان رمزگذاری‌شده</button><hr><label>رمز عبور فایل پشتیبان برای بازیابی</label><input id="backupImportPassphrase" type="password" autocomplete="current-password" placeholder="رمز همان فایل پشتیبان"><label>انتخاب فایل پشتیبان</label><input type="file" id="backupFile" accept=".json"><button class="light" onclick="importData()">بازیابی اطلاعات</button><p class="small">فایل خروجی رمزگذاری‌شده است و بدون رمز قابل خواندن نیست. رمز پشتیبان در برنامه ذخیره نمی‌شود؛ اگر آن را گم کنید، بازیابی آن فایل ممکن نیست. نسخه‌های قدیمی و رمزگذاری‌نشده نیز فقط با تأیید هشدار قابل بازیابی هستند.</p><hr><h3>حساب‌های کاربری</h3>
+<div class="notice-card">ورود مدیر و کارمند با PIN امن انجام می‌شود. رمز PIN در برنامه به‌صورت متن ساده نگهداری نمی‌شود. مدیر می‌تواند حساب کارمند بسازد یا دسترسی او را غیرفعال کند.</div>
+<div class="grid2"><div><label>نام کارمند جدید</label><input id="newEmployeeName" maxlength="60" placeholder="نام و نام خانوادگی"></div><div><label>رمز ورود کارمند (۶ تا ۱۲ رقم)</label><input id="newEmployeePin" type="password" inputmode="numeric" maxlength="12" autocomplete="new-password"></div></div>
+<button class="primary" onclick="addEmployeeFromSettings()">افزودن کارمند</button><div id="employeeList"></div>
+<hr><h3>حساب‌های کاربری</h3>
 <div class="notice-card">ورود مدیر و کارمند با PIN امن انجام می‌شود. رمز PIN در برنامه به‌صورت متن ساده نگهداری نمی‌شود. مدیر می‌تواند حساب کارمند بسازد یا دسترسی او را غیرفعال کند.</div>
 <div class="grid2"><div><label>نام کارمند جدید</label><input id="newEmployeeName" maxlength="60" placeholder="نام و نام خانوادگی"></div><div><label>رمز ورود کارمند (۶ تا ۱۲ رقم)</label><input id="newEmployeePin" type="password" inputmode="numeric" maxlength="12" autocomplete="new-password"></div></div>
 <button class="primary" onclick="addEmployeeFromSettings()">افزودن کارمند</button><div id="employeeList"></div>
@@ -275,6 +279,27 @@ function activeTransactions(list=transactions){return list.filter(t=>t&&!isVoide
 function activeExpenses(list=expenses){return list.filter(e=>e&&!isVoidedRecord(e))}
 function activeCashEntries(list=cashEntries){return list.filter(c=>c&&!isVoidedRecord(c))}
 function currentActor(){try{const s=JSON.parse(securityBridge.getSessionInfo());return s&&s.authenticated?s.name+' ('+(s.role==='manager'?'مدیر':'کارمند')+')':'نامشخص'}catch(e){return 'نامشخص'}}
+function backupBytesToBase64(bytes){let binary='';for(let i=0;i<bytes.length;i+=0x8000)binary+=String.fromCharCode(...bytes.subarray(i,i+0x8000));return btoa(binary)}
+function backupBase64ToBytes(value){const binary=atob(value),bytes=new Uint8Array(binary.length);for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);return bytes}
+async function deriveBackupCryptoKey(password,salt){
+ if(!window.crypto||!crypto.subtle)throw Error('رمزگذاری امن در این نسخه WebView در دسترس نیست؛ فایل پشتیبان ساخته نشد');
+ const material=await crypto.subtle.importKey('raw',new TextEncoder().encode(password),'PBKDF2',false,['deriveKey']);
+ return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:310000,hash:'SHA-256'},material,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+}
+async function encryptBackupText(plainText,password){
+ const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12)),key=await deriveBackupCryptoKey(password,salt);
+ const encrypted=await crypto.subtle.encrypt({name:'AES-GCM',iv,tagLength:128},key,new TextEncoder().encode(plainText));
+ return JSON.stringify({format:'ZARRIN-ENCRYPTED-BACKUP',backupVersion:13,kdf:'PBKDF2-SHA256',iterations:310000,cipher:'AES-256-GCM',salt:backupBytesToBase64(salt),iv:backupBytesToBase64(iv),ciphertext:backupBytesToBase64(new Uint8Array(encrypted))});
+}
+async function decryptBackupText(envelope,password){
+ if(!envelope||envelope.format!=='ZARRIN-ENCRYPTED-BACKUP'||envelope.kdf!=='PBKDF2-SHA256'||envelope.cipher!=='AES-256-GCM'||Number(envelope.iterations)!==310000)throw Error('ساختار یا الگوریتم فایل پشتیبان رمزگذاری‌شده معتبر نیست');
+ try{
+  const salt=backupBase64ToBytes(envelope.salt),iv=backupBase64ToBytes(envelope.iv),ciphertext=backupBase64ToBytes(envelope.ciphertext);
+  if(salt.length!==16||iv.length!==12||ciphertext.length<16)throw Error('طول داده رمزگذاری‌شده معتبر نیست');
+  const key=await deriveBackupCryptoKey(password,salt),plain=await crypto.subtle.decrypt({name:'AES-GCM',iv,tagLength:128},key,ciphertext);
+  return new TextDecoder().decode(plain);
+ }catch(error){throw Error('رمز پشتیبان اشتباه است یا فایل دستکاری/خراب شده است')}
+}
 function auditEvent(record,event,reason,before,after){if(!Array.isArray(record.auditHistory))record.auditHistory=[];record.auditHistory.push({id:Date.now(),event,reason:String(reason||'').trim(),at:new Date().toISOString(),actor:currentActor(),before:before==null?null:JSON.parse(JSON.stringify(before)),after:after==null?null:JSON.parse(JSON.stringify(after))})}
 function recordedPaymentTotal(record,fallback){
  const history=Array.isArray(record&&record.paymentHistory)?record.paymentHistory:[];
@@ -940,8 +965,12 @@ async function exportData(){
   const txSnapshot=JSON.parse(JSON.stringify(transactions)),expenseSnapshot=JSON.parse(JSON.stringify(expenses));
   for(const t of txSnapshot)if(Array.isArray(t.attachments))t.attachments=await expandAttachmentListForBackup(t.attachments);
   for(const e of expenseSnapshot)if(Array.isArray(e.receipt))e.receipt=await expandAttachmentListForBackup(e.receipt);
+  const passphrase=$('backupPassphrase').value,confirmation=$('backupPassphraseConfirm').value;
+  if(passphrase.length<12){alert('رمز پشتیبان باید حداقل ۱۲ نویسه داشته باشد');return}
+  if(passphrase!==confirmation){alert('تکرار رمز عبور با رمز اصلی یکسان نیست');return}
   const data={backupVersion:12,createdAt:new Date().toISOString(),transactions:txSnapshot,currencyOpenings,currencyMarketRates,goldOpening,moltenOpening,cashEntries,stockCounts,stockAdjustments,expenses:expenseSnapshot,settings,invoiceCounter,market:{gold:$('marketGold').value||'',dollar:$('marketDollar').value||'',coin:$('marketCoin').value||'',molten:$('marketMolten').value||''}};
-  const content=JSON.stringify(data,null,2),blob=new Blob([content],{type:'application/json'});
+  const content=JSON.stringify(data,null,2),encryptedContent=await encryptBackupText(content,passphrase),blob=new Blob([encryptedContent],{type:'application/json'});
+  $('backupPassphrase').value='';$('backupPassphraseConfirm').value='';
   if(blob.size>150*1024*1024)throw Error('حجم نسخه پشتیبان بیش از ۱۵۰ مگابایت است؛ پشتیبان‌گیری را به بخش‌های کوچک‌تر تقسیم کنید');
   const filename='zarrin-backup-'+today()+'.json';
   if(window.ZarrinBackupBridge&&typeof window.ZarrinBackupBridge.beginBackup==='function'){
@@ -978,7 +1007,15 @@ async function importData(){
  reader.onload=async()=>{
   const createdIds=[];let committed=false,oldAttachmentIds=[];
   try{
-   const d=JSON.parse(reader.result),version=Number(d&&d.backupVersion||1);
+   let parsed=JSON.parse(String(reader.result||''));
+   if(parsed&&parsed.format==='ZARRIN-ENCRYPTED-BACKUP'){
+    const passphrase=$('backupImportPassphrase').value;
+    if(!passphrase){alert('رمز عبور فایل پشتیبان را وارد کنید');return}
+    const plain=await decryptBackupText(parsed,passphrase);$('backupImportPassphrase').value='';parsed=JSON.parse(plain);
+   }else{
+    if(!confirm('این فایل پشتیبان قدیمی و رمزگذاری‌نشده است. فقط اگر منبع فایل را می‌شناسید و به آن اعتماد دارید ادامه دهید.'))return;
+   }
+   const d=parsed,version=Number(d&&d.backupVersion||1);
    if(!d||!Array.isArray(d.transactions)||version>12||version<1)throw Error('نسخه یا ساختار پشتیبان معتبر نیست');
    const incomingCash=Array.isArray(d.cashEntries)?d.cashEntries:[],incomingStockCounts=Array.isArray(d.stockCounts)?d.stockCounts:[],incomingStockAdjustments=Array.isArray(d.stockAdjustments)?d.stockAdjustments:[],incomingExpenses=Array.isArray(d.expenses)?d.expenses:[],incomingCurrency=Array.isArray(d.currencyOpenings)?d.currencyOpenings:[],incomingRates=d.currencyMarketRates&&typeof d.currencyMarketRates==='object'&&!Array.isArray(d.currencyMarketRates)?d.currencyMarketRates:{};
    if(!d.transactions.every(t=>t&&typeof t==='object'&&typeof t.kind==='string'&&Number.isFinite(Number(t.total||0))&&(!t.date||isValidISODate(t.date))&&(t.attachments==null||Array.isArray(t.attachments))))throw Error('فاکتور نامعتبر یا فهرست پیوست نامعتبر است');
@@ -1023,7 +1060,7 @@ async function importData(){
    cashEntries=incomingCash;stockCounts=incomingStockCounts;stockAdjustments=incomingStockAdjustments;expenses=preparedExpenses;settings=d.settings&&typeof d.settings==='object'?d.settings:{};
    invoiceCounter=Math.max(Number(d.invoiceCounter)||0,...transactions.map(t=>Number((String(t.invoice||'').match(/(\d+)$/)||[])[1])||0));
    try{
-    saveAll(true);localStorage.setItem('zarrinSettings',JSON.stringify(settings));
+    saveAll(true);localStorage.removeItem('zarrinSettings');
     const importedMarket=d.market&&typeof d.market==='object'?d.market:{};
     $('marketGold').value=importedMarket.gold||'';$('marketDollar').value=importedMarket.dollar||'';$('marketCoin').value=importedMarket.coin||'';$('marketMolten').value=importedMarket.molten||'';
     localStorage.setItem('zarrinMarketGold',$('marketGold').value);localStorage.setItem('zarrinMarketDollar',$('marketDollar').value);localStorage.setItem('zarrinMarketCoin',$('marketCoin').value);localStorage.setItem('zarrinMarketMolten',$('marketMolten').value);
@@ -1140,7 +1177,16 @@ function idbPutAttachment(record){
 function idbGetAttachment(id){
  return new Promise((resolve,reject)=>{
   const tx=attachmentDB.transaction(['files'],'readonly'),request=tx.objectStore('files').get(id);
-  request.onsuccess=()=>resolve(request.result||null);request.onerror=()=>reject(request.error||Error('خواندن پیوست ناموفق بود'));
+  request.onsuccess=async()=>{
+   const record=request.result;if(!record){resolve(null);return}
+   if(!record.encrypted){resolve({...record,encrypted:false});return}
+   try{
+    const cipherText=await record.blob.text(),plain=securityBridge.decryptLocalData(cipherText);
+    if(typeof plain!=='string'||plain.startsWith('ERROR:')||!plain.startsWith('data:'))throw Error('رمزگشایی پیوست ناموفق بود');
+    resolve({...record,blob:dataURLToBlob(plain),encrypted:true});
+   }catch(error){reject(error)}
+  };
+  request.onerror=()=>reject(request.error||Error('خواندن پیوست ناموفق بود'));
  });
 }
 function idbGetAllAttachments(){
@@ -1167,6 +1213,11 @@ function attachmentURL(item){
  if(typeof item.data==='string'&&item.data)return item.data;
  return item.attachmentId?attachmentURLCache.get(item.attachmentId)||'':'';
 }
+async function encryptedAttachmentRecord(id,plainBlob,name){
+ const dataURL=await blobToDataURL(plainBlob),cipher=securityBridge.encryptLocalData(dataURL);
+ if(typeof cipher!=='string'||!cipher.startsWith('ZARRIN1:'))throw Error('رمزگذاری پیوست ناموفق بود: '+(name||''));
+ return {id,blob:new Blob([cipher],{type:'text/plain'}),name:name||'',type:plainBlob.type,storedSize:plainBlob.size,encrypted:true,createdAt:new Date().toISOString()};
+}
 async function migrateAttachmentList(list,createdIds){
  if(!Array.isArray(list))return list;
  const output=[];let totalBytes=0;
@@ -1174,26 +1225,34 @@ async function migrateAttachmentList(list,createdIds){
   if(!item||typeof item!=='object')throw Error('ساختار یکی از پیوست‌ها نامعتبر است');
   if(typeof item.data==='string'&&item.data.startsWith('data:')){
    const blob=dataURLToBlob(item.data);totalBytes=validateAttachmentBlob(blob,totalBytes,item.name);const id=attachmentId();
-   await idbPutAttachment({id,blob,name:item.name||'',type:blob.type,storedSize:blob.size,createdAt:new Date().toISOString()});createdIds.push(id);
+   await idbPutAttachment(await encryptedAttachmentRecord(id,blob,item.name));createdIds.push(id);
    const saved=await idbGetAttachment(id);
-   if(!saved||!saved.blob||saved.blob.size!==blob.size)throw Error('بررسی صحت پیوست پس از انتقال ناموفق بود: '+(item.name||id));
+   if(!saved||!saved.blob||saved.blob.size!==blob.size||!saved.encrypted)throw Error('بررسی صحت پیوست پس از رمزگذاری ناموفق بود: '+(item.name||id));
    cacheAttachmentURL(id,saved.blob);
-   const descriptor={...item,type:blob.type,attachmentId:id,storedSize:blob.size};delete descriptor.data;output.push(descriptor);
+   const descriptor={...item,type:blob.type,attachmentId:id,storedSize:blob.size,encryptedAtRest:true};delete descriptor.data;output.push(descriptor);
   }else if(item.data){
    throw Error('اطلاعات فایل پیوست معتبر نیست: '+(item.name||''));
   }else if(item.attachmentId){
    const saved=await idbGetAttachment(item.attachmentId);
    if(!saved||!saved.blob)throw Error('پیوست ثبت‌شده در حافظه پیدا نشد: '+(item.name||item.attachmentId));
    totalBytes=validateAttachmentBlob(saved.blob,totalBytes,item.name);
+   if(!saved.encrypted){
+    const original={...saved},encryptedRecord=await encryptedAttachmentRecord(item.attachmentId,saved.blob,item.name);
+    try{
+     await idbPutAttachment(encryptedRecord);
+     const verified=await idbGetAttachment(item.attachmentId);
+     if(!verified||!verified.encrypted||!verified.blob||verified.blob.size!==saved.blob.size)throw Error('تأیید رمزگذاری پیوست ناموفق بود');
+    }catch(error){try{await idbPutAttachment(original)}catch(restoreError){}throw error}
+   }
    if(!attachmentURLCache.has(item.attachmentId))cacheAttachmentURL(item.attachmentId,saved.blob);
-   const descriptor={...item};delete descriptor.data;output.push(descriptor);
+   const descriptor={...item,encryptedAtRest:true};delete descriptor.data;output.push(descriptor);
   }else throw Error('اطلاعات پیوست ناقص است: '+(item.name||''));
  }
  return output;
 }
 async function persistAttachmentList(list){
  if(!Array.isArray(list)||!list.length)return [];
- if(!attachmentStorageReady||!attachmentDB)throw Error('حافظه امن پیوست‌ها آماده نیست؛ معامله ثبت نشد');
+ if(!attachmentStorageReady||!attachmentDB)throw Error('حافظه رمزگذاری‌شده پیوست‌ها آماده نیست؛ معامله ثبت نشد');
  const created=[];
  try{
   const result=[];let totalBytes=0;
@@ -1201,11 +1260,11 @@ async function persistAttachmentList(list){
    if(item&&item.attachmentId&&!item.data){result.push(item);continue}
    if(!item||typeof item.data!=='string'||!item.data.startsWith('data:'))throw Error('اطلاعات یکی از پیوست‌ها معتبر نیست');
    const blob=dataURLToBlob(item.data);totalBytes=validateAttachmentBlob(blob,totalBytes,item.name);const id=attachmentId();
-   await idbPutAttachment({id,blob,name:item.name||'',type:item.type||blob.type||'',storedSize:blob.size,createdAt:new Date().toISOString()});created.push(id);
+   await idbPutAttachment(await encryptedAttachmentRecord(id,blob,item.name));created.push(id);
    const saved=await idbGetAttachment(id);
-   if(!saved||!saved.blob||saved.blob.size!==blob.size)throw Error('تأیید ذخیره پیوست ناموفق بود: '+(item.name||'فایل'));
+   if(!saved||!saved.blob||saved.blob.size!==blob.size||!saved.encrypted)throw Error('تأیید رمزگذاری پیوست ناموفق بود: '+(item.name||'فایل'));
    cacheAttachmentURL(id,saved.blob);
-   const descriptor={...item,type:blob.type,attachmentId:id,storedSize:blob.size};delete descriptor.data;result.push(descriptor);
+   const descriptor={...item,type:blob.type,attachmentId:id,storedSize:blob.size,encryptedAtRest:true};delete descriptor.data;result.push(descriptor);
   }
   return result;
  }catch(error){
@@ -1240,7 +1299,7 @@ async function initializeAttachmentStorage(){
    if(t.attachments!=null&&!Array.isArray(t.attachments))throw Error('ساختار پیوست‌های یکی از معاملات نامعتبر است');
    if(Array.isArray(t.attachments)){
     next.attachments=await migrateAttachmentList(t.attachments,created);
-    if(t.attachments.some(a=>a&&a.data))changed=true;
+    if(t.attachments.some(a=>a&&(a.data||!a.encryptedAtRest)))changed=true;
    }
    nextTransactions.push(next);
   }
@@ -1250,7 +1309,7 @@ async function initializeAttachmentStorage(){
    if(e.receipt!=null&&!Array.isArray(e.receipt))throw Error('ساختار رسید یکی از هزینه‌ها نامعتبر است');
    if(Array.isArray(e.receipt)){
     next.receipt=await migrateAttachmentList(e.receipt,created);
-    if(e.receipt.some(a=>a&&a.data))changed=true;
+    if(e.receipt.some(a=>a&&(a.data||!a.encryptedAtRest)))changed=true;
    }
    nextExpenses.push(next);
   }
