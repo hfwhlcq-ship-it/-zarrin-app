@@ -164,6 +164,11 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public synchronized String isManager() {
+            return String.valueOf(managerSession());
+        }
+
+        @JavascriptInterface
         public synchronized String getSessionInfo() {
             try {
                 if (!sessionValid()) return new JSONObject().put("authenticated", false).toString();
