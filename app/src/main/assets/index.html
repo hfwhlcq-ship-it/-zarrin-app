@@ -314,6 +314,7 @@ async function saveTransaction(kind){
  try{
   if(Array.isArray(t.attachments)&&t.attachments.length){t.attachments=await persistAttachmentList(t.attachments);createdIds=attachmentIdsFrom(t.attachments)}
   invoiceCounter++;invoiceCounterAdvanced=true;t.invoice='ZR-'+String(invoiceCounter).padStart(5,'0');
+  auditEvent(t,'ثبت فاکتور','ثبت اولیه',null,{invoice:t.invoice,kind:t.kind,date:t.date,time:t.time,total:t.total,paidAmount:t.paidAmount,remainingAmount:t.remainingAmount});
   t.invoiceSnapshot=createInvoicePrintSnapshots(t,settings||{});
   transactions.unshift(t);
   try{saveAll()}catch(error){transactions=transactions.filter(x=>x!==t);if(createdIds.length){try{await idbDeleteAttachments(createdIds)}catch(ignore){}forgetAttachmentIds(createdIds)}throw error}
@@ -322,7 +323,14 @@ async function saveTransaction(kind){
  if(kind==='molten'&&$('mAttachments'))$('mAttachments').value='';
  $(paymentInput).value='';({sale:calcSale,buy:calculateBuy,molten:calculateMolten,currency:calcCurrency})[kind]();refresh();alert('معامله ثبت شد. شماره فاکتور: '+t.invoice);
 }
-function saveCash(){const amount=Number($('cashAmount').value)||0;if(!(amount>0)){alert('مبلغ باید بیشتر از صفر باشد');return}cashEntries.unshift({id:Date.now(),direction:$('cashDirection').value,amount,note:$('cashNote').value.trim(),date:today(),time:new Date().toLocaleTimeString('fa-IR')});saveAll();$('cashAmount').value='';$('cashNote').value='';refresh();alert('عملیات صندوق ثبت شد')}
+function saveCash(){
+ const amount=Number($('cashAmount').value)||0,direction=$('cashDirection').value;
+ if(!(amount>0)||!Number.isFinite(amount)){alert('مبلغ باید بیشتر از صفر باشد');return}
+ if(!['in','out'].includes(direction)){alert('نوع عملیات صندوق معتبر نیست');return}
+ const entry={id:Date.now(),direction,amount,note:$('cashNote').value.trim(),date:today(),time:new Date().toLocaleTimeString('fa-IR')};
+ auditEvent(entry,'ثبت سند صندوق','ثبت اولیه',null,{direction,amount,note:entry.note,date:entry.date,time:entry.time});
+ cashEntries.unshift(entry);saveAll();$('cashAmount').value='';$('cashNote').value='';refresh();alert('عملیات صندوق ثبت شد')
+}
 function editCashEntry(id){const c=cashEntries.find(x=>x.id===id);if(!c)return;const direction=prompt('نوع سند (in=دریافت / out=پرداخت):',c.direction);if(direction===null)return;if(!['in','out'].includes(direction.trim())){alert('نوع سند معتبر نیست');return}const amountText=prompt('مبلغ سند به تومان:',String(c.amount));if(amountText===null)return;const amount=Number(amountText);if(!Number.isFinite(amount)||amount<=0){alert('مبلغ باید بیشتر از صفر باشد');return}const date=askJalaliDate('تاریخ سند',c.date||today());if(date===null)return;const note=prompt('شرح سند:',c.note||'');if(note===null)return;const reason=prompt('علت اصلاح سند صندوق (الزامی):','');if(reason===null)return;if(!reason.trim()){alert('علت اصلاح را وارد کنید');return}if(!confirm('تغییرات سند صندوق ذخیره شود؟'))return;const before=JSON.parse(JSON.stringify(c)),next={direction:direction.trim(),amount,date,note:note.trim()},history=Array.isArray(c.revisionHistory)?c.revisionHistory.slice():[];history.push({id:Date.now(),editedAt:new Date().toISOString(),reason:reason.trim(),before,after:{...before,...next}});Object.assign(c,next,{revisionHistory:history,editedAt:new Date().toISOString()});auditEvent(c,'ویرایش سند صندوق',reason,before,{...before,...next});saveAll();refresh();alert('سند صندوق ویرایش شد')}
 function deleteCashEntry(id){
  const c=cashEntries.find(x=>x.id===id);if(!c||isVoidedRecord(c))return;
@@ -592,7 +600,7 @@ function saveGoldOpening(){
  const before=goldOpening?JSON.parse(JSON.stringify(goldOpening)):null,history=goldOpening&&Array.isArray(goldOpening.revisionHistory)?goldOpening.revisionHistory.slice():[];
  if(before)history.push({id:Date.now(),editedAt:new Date().toISOString(),reason,before,after:{quantity,unitCost,date}});
  goldOpening={quantity,unitCost,date,revisionHistory:history,updatedAt:new Date().toISOString()};
- if(before)auditEvent(goldOpening,'اصلاح موجودی اولیه طلا',reason,before,{quantity,unitCost,date});
+ if(before)auditEvent(goldOpening,'اصلاح موجودی اولیه طلا',reason,before,{quantity,unitCost,date});else auditEvent(goldOpening,'ثبت موجودی اولیه طلا','ثبت اولیه',null,{quantity,unitCost,date});
  saveAll();$('openingGoldQty').value='';$('openingGoldCost').value='';showInventory();alert('موجودی اولیه طلا ذخیره شد')
 }function deleteGoldOpening(){
  if(!goldOpening||isVoidedRecord(goldOpening))return;
@@ -607,7 +615,7 @@ function saveGoldOpening(){
  const before=moltenOpening?JSON.parse(JSON.stringify(moltenOpening)):null,history=moltenOpening&&Array.isArray(moltenOpening.revisionHistory)?moltenOpening.revisionHistory.slice():[];
  if(before)history.push({id:Date.now(),editedAt:new Date().toISOString(),reason,before,after:{quantity,unitCost,date}});
  moltenOpening={quantity,unitCost,date,revisionHistory:history,updatedAt:new Date().toISOString()};
- if(before)auditEvent(moltenOpening,'اصلاح موجودی اولیه آب‌شده',reason,before,{quantity,unitCost,date});
+ if(before)auditEvent(moltenOpening,'اصلاح موجودی اولیه آب‌شده',reason,before,{quantity,unitCost,date});else auditEvent(moltenOpening,'ثبت موجودی اولیه آب‌شده','ثبت اولیه',null,{quantity,unitCost,date});
  saveAll();$('openingMoltenQty').value='';$('openingMoltenCost').value='';showInventory();alert('موجودی اولیه آب‌شده ذخیره شد')
 }function deleteMoltenOpening(){
  if(!moltenOpening||isVoidedRecord(moltenOpening))return;
@@ -625,7 +633,7 @@ function saveGoldOpening(){
   const previous=currencyOpenings[old],before=JSON.parse(JSON.stringify(previous)),history=Array.isArray(previous.revisionHistory)?previous.revisionHistory.slice():[];
   history.push({id:Date.now(),editedAt:new Date().toISOString(),reason:reason.trim(),before,after:{type,quantity,unitCost,date}});
   item.revisionHistory=history;currencyOpenings[old]=item;auditEvent(item,'اصلاح موجودی اولیه ارز',reason,before,{type,quantity,unitCost,date})
- }else currencyOpenings.push(item);
+ }else{currencyOpenings.push(item);auditEvent(item,'ثبت موجودی اولیه ارز','ثبت اولیه',null,{type,quantity,unitCost,date})}
  saveAll();$('openingCurrencyType').value='';$('openingCurrencyQty').value='';$('openingCurrencyCost').value='';showInventory();alert('موجودی اولیه ارز ذخیره شد')
 }function deleteCurrencyOpeningAt(index){
  const item=currencyOpenings[index];if(!item||isVoidedRecord(item))return;
