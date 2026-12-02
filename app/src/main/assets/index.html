@@ -654,23 +654,53 @@ function showCustomers(){
 }
 function calculateCurrencyLedger(list=transactions,asOfDate=''){
  const openings=currencyOpenings.filter(o=>o&&!isVoidedRecord(o)&&String(o.type||'').trim()&&(!asOfDate||!o.date||String(o.date)<=asOfDate));
- const ordered=list.filter(t=>t&&!isVoidedRecord(t)&&t.kind==='currency'&&(!asOfDate||String(t.date||'')<=asOfDate)).slice().sort((a,b)=>String(a.date||'').localeCompare(String(b.date||''))||(Number(a.id)||0)-(Number(b.id)||0));
+ const ordered=list.filter(t=>t&&!isVoidedRecord(t)&&t.kind==='currency'&&(!asOfDate||String(t.date||'')<=asOfDate)).map(record=>({record,sortId:Number(record.id)||0,adjustment:false}));
+ stockAdjustments.filter(a=>a&&!isVoidedRecord(a)&&a.domain==='currency'&&Number(a.quantityDelta)!==0&&(!asOfDate||String(a.date||'')<=asOfDate)).forEach(record=>ordered.push({record,sortId:Number(record.id)||0,adjustment:true}));
+ ordered.sort((a,b)=>String(a.record.date||'').localeCompare(String(b.record.date||''))||a.sortId-b.sortId);
  const byType={},salesById=new Map();
- openings.forEach(o=>{const type=String(o.type).trim();const q=Math.max(0,Number(o.quantity)||0),cost=Math.max(0,Number(o.unitCost)||0);byType[type]={type,stock:q,stockCost:q*cost,buyQty:0,sellQty:0,buyAmount:0,sellAmount:0,realizedProfit:0,uncostedQty:0,uncostedSalesAmount:0,openingQty:q,openingCost:cost,openingDate:o.date||''}});
- ordered.forEach(t=>{const type=String(t.type||'سایر').trim()||'سایر',opening=openings.find(o=>String(o.type||'').trim()===type);if(opening&&opening.date&&String(t.date||'')<opening.date)return;const q=Math.max(0,(Number(t.count)||0)*(Number(t.unit)||1)),amount=Math.max(0,Number(t.total)||q*(Number(t.price)||0));if(!byType[type])byType[type]={type,stock:0,stockCost:0,buyQty:0,sellQty:0,buyAmount:0,sellAmount:0,realizedProfit:0,uncostedQty:0,uncostedSalesAmount:0};const c=byType[type];if(t.direction==='buy'){c.stock+=q;c.stockCost+=amount;c.buyQty+=q;c.buyAmount+=amount}else if(t.direction==='sale'){const knownQty=Math.min(q,c.stock),unknownQty=Math.max(0,q-knownQty),avg=c.stock>0?c.stockCost/c.stock:0,knownRevenue=q>0?amount*(knownQty/q):0,unknownRevenue=Math.max(0,amount-knownRevenue),cost=knownQty*avg,profit=knownRevenue-cost;c.stock-=knownQty;c.stockCost=Math.max(0,c.stockCost-cost);c.sellQty+=q;c.sellAmount+=amount;c.realizedProfit+=profit;c.uncostedQty+=unknownQty;c.uncostedSalesAmount+=unknownRevenue;salesById.set(t.id,{profit,knownQty,unknownQty,knownRevenue,unknownRevenue,cost,averageCost:avg})}});
+ openings.forEach(o=>{const type=String(o.type).trim();const q=Math.max(0,Number(o.quantity)||0),cost=Math.max(0,Number(o.unitCost)||0);byType[type]={type,stock:q,stockCost:q*cost,buyQty:0,sellQty:0,buyAmount:0,sellAmount:0,realizedProfit:0,adjustmentLoss:0,uncostedQty:0,uncostedSalesAmount:0,openingQty:q,openingCost:cost,openingDate:o.date||''}});
+ ordered.forEach(event=>{
+  const t=event.record,type=String(event.adjustment?t.type||'':t.type||'سایر').trim()||'سایر',opening=openings.find(o=>String(o.type||'').trim()===type);
+  if(opening&&opening.date&&String(t.date||'')<opening.date)return;
+  if(!byType[type])byType[type]={type,stock:0,stockCost:0,buyQty:0,sellQty:0,buyAmount:0,sellAmount:0,realizedProfit:0,adjustmentLoss:0,uncostedQty:0,uncostedSalesAmount:0};
+  const c=byType[type];
+  if(event.adjustment){
+   const delta=Number(t.quantityDelta)||0;
+   if(delta>0){c.stock+=delta;c.stockCost+=delta*(Number(t.unitCost)||0)}
+   else{const removed=Math.min(c.stock,Math.abs(delta)),avg=c.stock>0?c.stockCost/c.stock:0,cost=removed*avg;c.stock-=removed;c.stockCost=Math.max(0,c.stockCost-cost);c.adjustmentLoss+=cost;c.realizedProfit-=cost}
+   return;
+  }
+  const q=Math.max(0,(Number(t.count)||0)*(Number(t.unit)||1)),amount=Math.max(0,Number(t.total)||q*(Number(t.price)||0));
+  if(t.direction==='buy'){c.stock+=q;c.stockCost+=amount;c.buyQty+=q;c.buyAmount+=amount}
+  else if(t.direction==='sale'){const knownQty=Math.min(q,c.stock),unknownQty=Math.max(0,q-knownQty),avg=c.stock>0?c.stockCost/c.stock:0,knownRevenue=q>0?amount*(knownQty/q):0,unknownRevenue=Math.max(0,amount-knownRevenue),cost=knownQty*avg,profit=knownRevenue-cost;c.stock-=knownQty;c.stockCost=Math.max(0,c.stockCost-cost);c.sellQty+=q;c.sellAmount+=amount;c.realizedProfit+=profit;c.uncostedQty+=unknownQty;c.uncostedSalesAmount+=unknownRevenue;salesById.set(t.id,{profit,knownQty,unknownQty,knownRevenue,unknownRevenue,cost,averageCost:avg})}
+ });
  Object.values(byType).forEach(c=>{c.averageCost=c.stock>0?c.stockCost/c.stock:0});return {byType,salesById}
 }
 function calculateGoldLedger(list=transactions,asOfDate=''){
  const build=(domain,opening)=>{
   const belongs=t=>domain==='gold'?(t.kind==='sale'||(t.kind==='buy'&&String(t.type||'')!=='آب‌شده')):(t.kind==='molten'||(t.kind==='buy'&&String(t.type||'')==='آب‌شده'));
   const active=opening&&!isVoidedRecord(opening)&&Number(opening.quantity)>=0&&(!asOfDate||!opening.date||String(opening.date)<=asOfDate)?opening:null;
-  const ordered=list.filter(t=>t&&!isVoidedRecord(t)&&belongs(t)&&(!asOfDate||String(t.date||'')<=asOfDate)).slice().sort((a,b)=>String(a.date||'').localeCompare(String(b.date||''))||(Number(a.id)||0)-(Number(b.id)||0));
-  let stock=active?Math.max(0,Number(active.quantity)||0):0,stockCost=active?stock*Math.max(0,Number(active.unitCost)||0):0,buyQty=0,sellQty=0,buyCost=0,realizedProfit=0,uncostedQty=0;const salesById=new Map();
-  ordered.forEach(t=>{if(active&&active.date&&String(t.date||'')<active.date)return;const qty=Math.max(0,(Number(t.weight)||0)*(Number(t.carat)||18)/18),amount=Math.max(0,Number(t.total)||0),isBuy=t.kind==='buy'?(domain==='gold'?String(t.type||'')!=='آب‌شده':String(t.type||'')==='آب‌شده'):t.direction==='buy',isSale=t.kind==='molten'?t.direction==='sale':t.kind==='sale';if(isBuy){stock+=qty;stockCost+=amount;buyQty+=qty;buyCost+=amount}else if(isSale){const knownQty=Math.min(qty,stock),unknown=Math.max(0,qty-knownQty),avg=stock>0?stockCost/stock:0,base=Number(t.weight||0)*Number(t.price||0)*Number(t.carat||18)/18,revenue=domain==='gold'?base+(Number(t.wage)||0)+(Number(t.profit)||0):amount,knownRevenue=qty>0?revenue*(knownQty/qty):0,cost=knownQty*avg,profit=knownRevenue-cost;stock-=knownQty;stockCost=Math.max(0,stockCost-cost);sellQty+=qty;realizedProfit+=profit;uncostedQty+=unknown;salesById.set(t.id,{profit,knownQty,unknownQty:unknown,cost,averageCost:avg,revenue,uncostedRevenue:qty>0?revenue*(unknown/qty):0})}});
-  return {stock,stockCost,averageCost:stock>0?stockCost/stock:0,buyQty,sellQty,buyCost,realizedProfit,uncostedQty,salesById,opening:active}
+  const events=list.filter(t=>t&&!isVoidedRecord(t)&&belongs(t)&&(!asOfDate||String(t.date||'')<=asOfDate)).map(record=>({record,sortId:Number(record.id)||0,adjustment:false}));
+  stockAdjustments.filter(a=>a&&!isVoidedRecord(a)&&a.domain===domain&&Number(a.quantityDelta)!==0&&(!asOfDate||String(a.date||'')<=asOfDate)).forEach(record=>events.push({record,sortId:Number(record.id)||0,adjustment:true}));
+  events.sort((a,b)=>String(a.record.date||'').localeCompare(String(b.record.date||''))||a.sortId-b.sortId);
+  let stock=active?Math.max(0,Number(active.quantity)||0):0,stockCost=active?stock*Math.max(0,Number(active.unitCost)||0):0,buyQty=0,sellQty=0,buyCost=0,realizedProfit=0,uncostedQty=0,adjustmentLoss=0;const salesById=new Map();
+  events.forEach(event=>{
+   const t=event.record;
+   if(active&&active.date&&String(t.date||'')<active.date)return;
+   if(event.adjustment){
+    const delta=Number(t.quantityDelta)||0;
+    if(delta>0){stock+=delta;stockCost+=delta*(Number(t.unitCost)||0)}
+    else{const removed=Math.min(stock,Math.abs(delta)),avg=stock>0?stockCost/stock:0,cost=removed*avg;stock-=removed;stockCost=Math.max(0,stockCost-cost);adjustmentLoss+=cost}
+    return;
+   }
+   const qty=Math.max(0,(Number(t.weight)||0)*(Number(t.carat)||18)/18),amount=Math.max(0,Number(t.total)||0),isBuy=t.kind==='buy'?(domain==='gold'?String(t.type||'')!=='آب‌شده':String(t.type||'')==='آب‌شده'):t.direction==='buy',isSale=t.kind==='molten'?t.direction==='sale':t.kind==='sale';
+   if(isBuy){stock+=qty;stockCost+=amount;buyQty+=qty;buyCost+=amount}
+   else if(isSale){const knownQty=Math.min(qty,stock),unknown=Math.max(0,qty-knownQty),avg=stock>0?stockCost/stock:0,base=Number(t.weight||0)*Number(t.price||0)*Number(t.carat||18)/18,revenue=domain==='gold'?base+(Number(t.wage)||0)+(Number(t.profit)||0)+(Number(t.tax)||0):amount,knownRevenue=qty>0?revenue*(knownQty/qty):0,cost=knownQty*avg,profit=knownRevenue-cost;stock-=knownQty;stockCost=Math.max(0,stockCost-cost);sellQty+=qty;realizedProfit+=profit;uncostedQty+=unknown;salesById.set(t.id,{profit,knownQty,unknownQty:unknown,cost,averageCost:avg,revenue,uncostedRevenue:qty>0?revenue*(unknown/qty):0})}
+  });
+  return {stock,stockCost,averageCost:stock>0?stockCost/stock:0,buyQty,sellQty,buyCost,realizedProfit:realizedProfit-adjustmentLoss,adjustmentLoss,uncostedQty,salesById,opening:active}
  };
  const gold=build('gold',goldOpening),molten=build('molten',moltenOpening),salesById=new Map([...gold.salesById,...molten.salesById]);
- return {gold,molten,stock:gold.stock+molten.stock,stockCost:gold.stockCost+molten.stockCost,averageCost:gold.stock+molten.stock>0?(gold.stockCost+molten.stockCost)/(gold.stock+molten.stock):0,buyQty:gold.buyQty+molten.buyQty,sellQty:gold.sellQty+molten.sellQty,buyCost:gold.buyCost+molten.buyCost,realizedProfit:gold.realizedProfit+molten.realizedProfit,uncostedQty:gold.uncostedQty+molten.uncostedQty,salesById}
+ return {gold,molten,stock:gold.stock+molten.stock,stockCost:gold.stockCost+molten.stockCost,averageCost:gold.stock+molten.stock>0?(gold.stockCost+molten.stockCost)/(gold.stock+molten.stock):0,buyQty:gold.buyQty+molten.buyQty,sellQty:gold.sellQty+molten.sellQty,buyCost:gold.buyCost+molten.buyCost,realizedProfit:gold.realizedProfit+molten.realizedProfit,adjustmentLoss:gold.adjustmentLoss+molten.adjustmentLoss,uncostedQty:gold.uncostedQty+molten.uncostedQty,salesById}
 }
 function saveGoldOpening(){
  const quantity=Number($('openingGoldQty').value),unitCost=Number($('openingGoldCost').value),date=$('openingGoldDate').value;
