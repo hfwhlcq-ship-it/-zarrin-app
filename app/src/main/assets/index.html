@@ -423,7 +423,42 @@ function renderAttachmentLinks(list){if(!Array.isArray(list)||!list.length)retur
 function renderPrintableAttachments(list){if(!Array.isArray(list)||!list.length)return '<p>پیوستی ثبت نشده است.</p>';return list.map((a,i)=>{const data=typeof a.data==='string'?a.data:'',name=escapeHTML(a.name||('پیوست '+(i+1)));if(data.startsWith('data:image/'))return '<figure><figcaption>'+name+'</figcaption><img class="print-attachment-image" src="'+escapeHTML(data)+'" alt="'+name+'"></figure>';if(data.startsWith('data:application/pdf'))return '<p>'+name+' — فایل PDF همراه فاکتور ذخیره شده است؛ برای مشاهده و چاپ جداگانه، <a href="'+escapeHTML(data)+'" target="_blank" rel="noopener">بازکردن PDF</a>.</p>';return '<p>'+name+' (فایل قابل نمایش نیست)</p>'}).join('')}
 function setDates(){['sDate','bDate','mDate','cDate','eDate','openingCurrencyDate','openingGoldDate','openingMoltenDate'].forEach(id=>$(id).value=today());if($('expenseFrom'))$('expenseFrom').value='';if($('expenseTo'))$('expenseTo').value='';syncJalaliDateInputs()}
 initJalaliDateInputs();
-async function readAttachments(id){const files=Array.from($(id).files||[]);return Promise.all(files.map(file=>new Promise(resolve=>{const r=new FileReader();r.onload=()=>resolve({name:file.name,type:file.type,data:r.result});r.onerror=()=>resolve({name:file.name,type:file.type,error:'read-failed'});r.readAsDataURL(file)})))}
+async async function readAttachments(id){
+ const files=Array.from($(id).files||[]),result=[];let totalBytes=0;
+ for(const file of files){
+  const type=(file.type||'').toLowerCase();
+  if(!(['image/jpeg','image/png','image/webp','application/pdf'].includes(type))){alert('فقط تصویر JPG/PNG/WEBP و فایل PDF قابل پیوست است: '+file.name);throw Error('نوع پیوست پشتیبانی نمی‌شود')}
+  if(file.size>20*1024*1024){alert('حجم فایل بیش از ۲۰ مگابایت است: '+file.name);throw Error('فایل بیش از حد بزرگ است')}
+  let data=file;
+  if(type==='application/pdf'){
+   if(file.size>5*1024*1024){alert('حجم هر فایل PDF حداکثر ۵ مگابایت است: '+file.name);throw Error('PDF بزرگ است')}
+  }else{
+   data=await compressAttachmentImage(file);
+   if(data.size>2*1024*1024){alert('حجم تصویر پس از فشرده‌سازی هنوز زیاد است؛ تصویر کم‌حجم‌تری انتخاب کنید: '+file.name);throw Error('تصویر قابل فشرده‌سازی کافی نیست')}
+  }
+  totalBytes+=data.size;
+  if(totalBytes>8*1024*1024){alert('مجموع پیوست‌های هر معامله نباید بیشتر از ۸ مگابایت باشد');throw Error('مجموع پیوست‌ها بیش از حد بزرگ است')}
+  const url=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(Error('خواندن فایل ناموفق بود'));reader.readAsDataURL(data)});
+  result.push({name:file.name,type:data.type||type,data:url,originalSize:file.size,storedSize:data.size,compressed:type!=='application/pdf'&&data.size<file.size});
+ }
+ return result;
+}
+function compressAttachmentImage(file){
+ return new Promise((resolve,reject)=>{
+  const reader=new FileReader();reader.onerror=()=>reject(Error('خواندن تصویر ناموفق بود'));
+  reader.onload=()=>{
+   const img=new Image();img.onerror=()=>reject(Error('بازکردن تصویر ناموفق بود'));
+   img.onload=()=>{
+    const scale=Math.min(1,1600/Math.max(img.width,img.height)),canvas=document.createElement('canvas');
+    canvas.width=Math.max(1,Math.round(img.width*scale));canvas.height=Math.max(1,Math.round(img.height*scale));
+    const ctx=canvas.getContext('2d');if(!ctx){reject(Error('فشرده‌سازی تصویر در این دستگاه پشتیبانی نمی‌شود'));return}
+    ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);
+    let quality=.78;const encode=()=>canvas.toBlob(blob=>{if(!blob){reject(Error('فشرده‌سازی تصویر ناموفق بود'));return}if(blob.size>2*1024*1024&&quality>.48){quality-=.1;encode();return}resolve(new File([blob],file.name.replace(/\.[^.]+$/,'')+'.jpg',{type:'image/jpeg',lastModified:Date.now()}))},'image/jpeg',quality);
+    encode();
+   };img.src=reader.result;
+  };reader.readAsDataURL(file);
+ });
+}
 
 ['sWeight','sCarat','sPrice','sWage','sProfit','sTax','sNumberRate'].forEach(id=>$(id).addEventListener('input',calcSale));
 ['bWeight','bCarat','bPrice','marketGold'].forEach(id=>$(id).addEventListener('input',calculateBuy));
