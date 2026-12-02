@@ -928,7 +928,7 @@ function refresh(){
 const MARKET_FEED_URL='https://raw.githubusercontent.com/iran-market/iran-market.github.io/main/data/popular.json';
 const MARKET_CACHE_KEY='zarrinMarketFeedCache';
 const MARKET_SYMBOLS={dollar:'USD_IRR_FREE',gold:'GOLD_18K_IRR',coin:'COIN_EMAMI_IRR'};
-function marketDateLabel(value){if(!value)return 'زمان نامشخص';const d=new Date(value);return Number.isNaN(d.getTime())?'زمان نامشخص':d.toLocaleString('fa-IR')}
+function marketDateLabel(value){if(!value)return 'زمان نامشخص';const d=new Date(value);return Number.isNaN(d.getTime())?'زمان نامشخص':d.toLocaleString('fa-IR',{timeZone:'Asia/Tehran'})}
 function readMarketCache(){try{const v=JSON.parse(localStorage.getItem(MARKET_CACHE_KEY)||'null');return v&&v.quotes&&typeof v.quotes==='object'?v:null}catch(e){return null}}
 function applyMarketCache(cache){if(!cache||!cache.quotes)return;[['gold','marketGold'],['coin','marketCoin'],['dollar','marketDollar']].forEach(([key,id])=>{const q=cache.quotes[key];if(q&&Number.isFinite(Number(q.price))&&Number(q.price)>0)$(id).value=String(Math.round(Number(q.price)))})}
 function marketFeedStatus(message){const el=$('marketUpdated');if(el)el.textContent=message}
