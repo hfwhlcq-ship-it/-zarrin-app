@@ -91,12 +91,11 @@ hr{border:0;border-top:1px solid #555}
 <button onclick="show('invoices',this)"><span class="mi">🧾</span>فاکتورها</button>
 <button onclick="show('reports',this)"><span class="mi">📊</span>گزارش‌ها</button>
 <button onclick="show('ledger',this)"><span class="mi">📒</span>دفتر روزانه</button>
-<button onclick="show('invoices',this)"><span class="mi">🛠️</span>سفارش ساخت و تعمیرات</button>
-<button onclick="show('cashbox',this)"><span class="mi">🤝</span>امانات</button>
 <button onclick="show('settings',this)"><span class="mi">⚙️</span>تنظیمات</button>
-<button onclick="show('settings',this)"><span class="mi">🛡️</span>امنیت</button>
+<button onclick="show('audit',this)"><span class="mi">🧾</span>سوابق تغییرات</button>
+<button onclick="show('settings',this)"><span class="mi">🛡️</span>وضعیت امنیت</button>
 </div>
-<div class="bottom-nav"><button onclick="show('customers',null)"><span>👤</span><span>پروفایل</span></button><button onclick="show('ledger',null)"><span>🔔</span><span>اعلان‌ها</span></button><button onclick="show('home',null)"><span>⌂</span><span>منو</span></button><button onclick="show('settings',null)"><span>☁️</span><span>پشتیبانی</span></button><button onclick="show('home',null)"><span>↪</span><span>خروج</span></button></div>
+<div class="bottom-nav"><button onclick="show('customers',null)"><span>👤</span><span>پروفایل</span></button><button onclick="show('ledger',null)"><span>🔔</span><span>اعلان‌ها</span></button><button onclick="show('home',null)"><span>⌂</span><span>منو</span></button><button onclick="show('settings',null)"><span>⚙️</span><span>تنظیمات</span></button><button onclick="show('home',null)"><span>⌂</span><span>خانه</span></button></div>
 
 <section id="home" class="panel active"><h2>صفحه اصلی زرین</h2><p>به نرم‌افزار مدیریت طلافروشی زرین خوش آمدید.</p><div class="result">
 <div>تعداد کل معاملات: <strong id="homeCount">۰</strong></div><div>مجموع فروش ثبت‌شده: <strong id="homeSales">۰</strong> تومان</div><div>مجموع خرید ثبت‌شده: <strong id="homeBuys">۰</strong> تومان</div><div>تعداد مشتریان: <strong id="homeCustomers">۰</strong></div></div><p class="small">برای شروع، یکی از بخش‌های پایین صفحه را انتخاب کنید.</p></section>
@@ -144,6 +143,7 @@ hr{border:0;border-top:1px solid #555}
 <section id="invoices" class="panel"><h2>فاکتورها و سوابق معاملات</h2><div class="grid2"><div><label>شماره فاکتور</label><input id="invoiceSearchNo" placeholder="مثلاً ZR-00025"></div><div><label>نام طرف معامله</label><input id="invoiceSearchName" placeholder="نام خریدار یا فروشنده"></div><div><label>شماره موبایل</label><input id="invoiceSearchPhone" inputmode="tel" placeholder="شماره تماس"></div><div><label>نوع کالا / ارز</label><input id="invoiceSearchType" placeholder="مثلاً آب‌شده یا دلار"></div><div><label>از تاریخ شمسی</label><input id="invoiceSearchFrom" inputmode="numeric" placeholder="۱۴۰۵/۰۶/۰۱"></div><div><label>تا تاریخ شمسی</label><input id="invoiceSearchTo" inputmode="numeric" placeholder="۱۴۰۵/۰۹/۳۰"></div><div><label>حداقل مبلغ (تومان)</label><input id="invoiceSearchMin" type="number" min="0"></div><div><label>حداکثر مبلغ (تومان)</label><input id="invoiceSearchMax" type="number" min="0"></div></div><div class="actions"><button class="primary" onclick="searchHistoricalInvoices()">جست‌وجوی فاکتورها</button><button class="light" onclick="clearHistoricalInvoiceSearch()">پاک‌کردن فیلترها</button></div><div id="invoiceSearchSummary" class="small"></div><div id="invoiceList"></div></section>
 <section id="reports" class="panel"><h2>گزارش معاملات</h2><div class="grid2"><div><label>از تاریخ</label><input id="reportFrom" type="hidden" data-iso-date><div class="jalali-date-wrap"><input id="reportFrom__fa" type="text" inputmode="numeric" autocomplete="off" placeholder="سال/ماه/روز شمسی" aria-label="تاریخ شمسی"><button type="button" class="jalali-date-toggle" onclick="toggleJalaliCalendar('reportFrom')">📅</button><div id="reportFrom__calendar" class="jalali-calendar hidden"></div></div></div><div><label>تا تاریخ</label><input id="reportTo" type="hidden" data-iso-date><div class="jalali-date-wrap"><input id="reportTo__fa" type="text" inputmode="numeric" autocomplete="off" placeholder="سال/ماه/روز شمسی" aria-label="تاریخ شمسی"><button type="button" class="jalali-date-toggle" onclick="toggleJalaliCalendar('reportTo')">📅</button><div id="reportTo__calendar" class="jalali-calendar hidden"></div></div></div></div><button class="primary" onclick="showReports()">نمایش گزارش این بازه</button><div id="reportContent" class="result"></div><p class="small">سود تحقق‌یافته بر اساس میانگین موزون بهای تمام‌شده محاسبه می‌شود؛ مالیات فروش جزو سود نیست. ارزش بازار موجودی با سود قطعی فروش تفاوت دارد.</p></section>
 <section id="ledger" class="panel"><h2>دفتر روزانه</h2><div id="ledgerContent"></div></section>
+<section id="audit" class="panel"><h2>دفتر سوابق تغییرات</h2><p class="small">این دفتر تغییرات و ابطال‌های ثبت‌شده را از سوابق هر سند جمع‌آوری می‌کند. تا پیش از پیاده‌سازی ورود کارکنان، نام ثبت‌کننده «کاربر برنامه» است.</p><div id="auditLogList"></div></section>
 <section id="settings" class="panel"><h2>تنظیمات برنامه</h2><label>نام فروشگاه</label><input id="shopName" placeholder="نام طلافروشی"><label>شماره تماس فروشگاه</label><input id="shopPhone"><label>درصد مالیات پیش‌فرض</label><input id="defaultTax" type="number" value="0"><button class="primary" onclick="saveSettings()">ذخیره تنظیمات</button><hr><h3>پشتیبان اطلاعات</h3><button class="light" onclick="exportData()">دریافت فایل پشتیبان</button><label>بازیابی فایل پشتیبان</label><input type="file" id="backupFile" accept=".json"><button class="light" onclick="importData()">بازیابی اطلاعات</button><p class="small">اطلاعات در حافظه همین مرورگر ذخیره می‌شود. فایل پشتیبان JSON شامل معاملات، پرداخت‌ها، هزینه‌ها، موجودی‌ها، سوابق و پیوست‌هاست؛ آن را به‌صورت منظم خارج از گوشی و در دو محل امن نگهداری کنید. بازیابی، اطلاعات فعلی را با اطلاعات فایل جایگزین می‌کند.</p><hr><h3>وضعیت امنیت و دسترسی</h3><div class="notice-card"><b>هشدار: این نسخه هنوز برای استفاده چندکاربره و تولید نهایی ایمن‌سازی نشده است.</b><br>ورود با نام کاربری و رمز، نقش مدیر و کارمند، محدودیت دسترسی، رمزگذاری پایگاه داده و ثبت نام واقعی کارمند در سوابق هنوز پیاده‌سازی نشده‌اند. فعلاً سوابق تغییرات با عنوان «کاربر برنامه» ثبت می‌شوند و داده‌های محلی مرورگر به‌تنهایی رمزگذاری‌شده نیستند. تا تکمیل این موارد، از دستگاه قفل‌شده استفاده کنید، فایل پشتیبان را رمزگذاری‌شده و خارج از گوشی نگهداری کنید و این نسخه را تنها محل نگهداری اسناد مالی قرار ندهید.</div></section>
 </div>
 <footer>زرین - نسخه آزمایشی اصلاح‌شده</footer>
@@ -861,7 +861,25 @@ function showReports(){const from=$('reportFrom').value,to=$('reportTo').value;i
 function isSaleTransaction(t){return !isVoidedRecord(t)&&(t.kind==='sale'||((t.kind==='molten'||t.kind==='currency')&&t.direction==='sale'))}
 function isBuyTransaction(t){return !isVoidedRecord(t)&&(t.kind==='buy'||((t.kind==='molten'||t.kind==='currency')&&t.direction==='buy'))}
 function sumTransactionTotals(list){return list.reduce((sum,t)=>sum+(Number(t.total)||0),0)}
+function showAuditLog(){
+ const sources=[];
+ const add=(kind,record,label)=>{if(!record||typeof record!=='object')return;const history=Array.isArray(record.auditHistory)?record.auditHistory:[];history.forEach(e=>sources.push({kind,label,recordId:record.invoice||record.reference||record.id,event:e.event||'تغییر',reason:e.reason||'',at:e.at||'',actor:e.actor||'کاربر برنامه',before:e.before,after:e.after}));const revisions=Array.isArray(record.revisionHistory)?record.revisionHistory:[];revisions.forEach(e=>sources.push({kind,label,recordId:record.invoice||record.reference||record.id,event:'اصلاح سابقه‌دار',reason:e.reason||'',at:e.editedAt||'',actor:'کاربر برنامه',before:e.before,after:e.after}))};
+ transactions.forEach(t=>add('فاکتور',t,t.kind==='sale'?'فروش':t.kind==='buy'?'خرید':t.kind==='currency'?'ارز':'آب‌شده'));
+ expenses.forEach(e=>add('هزینه',e,e.category||'هزینه'));
+ cashEntries.forEach(c=>add('صندوق',c,'سند دستی صندوق'));
+ stockCounts.forEach(c=>add('شمارش',c,c.domain==='currency'?'شمارش ارز':c.domain==='molten'?'شمارش آب‌شده':'شمارش طلا'));
+ stockAdjustments.forEach(a=>add('تعدیل موجودی',a,a.domain==='currency'?'تعدیل ارز':a.domain==='molten'?'تعدیل آب‌شده':'تعدیل طلا'));
+ currencyOpenings.forEach(o=>add('موجودی اولیه ارز',o,o.type));
+ if(goldOpening)add('موجودی اولیه طلا',goldOpening,'طلای ساخته‌شده');
+ if(moltenOpening)add('موجودی اولیه آب‌شده',moltenOpening,'آب‌شده');
+ Object.entries(currencyMarketRates).forEach(([type,r])=>add('نرخ ارز',r,type));
+ if(settings)add('تنظیمات',settings,'تنظیمات فروشگاه');
+ sources.sort((a,b)=>String(b.at).localeCompare(String(a.at)));
+ const rows=sources.slice(0,500).map(e=>'<div class="item"><b>'+escapeHTML(e.event)+'</b> | '+escapeHTML(e.kind)+' — '+escapeHTML(e.label)+'<br>شناسه سند: '+escapeHTML(String(e.recordId||'—'))+'<br>زمان: '+escapeHTML(e.at?new Date(e.at).toLocaleString('fa-IR'):'نامشخص')+' | ثبت‌کننده: '+escapeHTML(e.actor)+'<br>علت: '+escapeHTML(e.reason||'—')+'<details><summary>مشاهده مقادیر قبل و بعد</summary><pre style="white-space:pre-wrap;overflow-wrap:anywhere">'+escapeHTML(JSON.stringify({before:e.before,after:e.after},null,2))+'</pre></details></div>').join('');
+ $('auditLogList').innerHTML='<p class="small">تعداد رویدادهای ثبت‌شده: '+money(sources.length)+' | نمایش حداکثر ۵۰۰ رویداد اخیر</p>'+(rows||'<p class="small">هنوز رویدادی ثبت نشده است.</p>');
+}
 function refresh(){
+ if($('auditLogList'))showAuditLog();
  const todays=activeTransactions().filter(t=>t.date===today());
  $('dashSales').textContent=money(sumTransactionTotals(todays.filter(isSaleTransaction)))+' تومان';
  $('dashBuys').textContent=money(sumTransactionTotals(todays.filter(isBuyTransaction)))+' تومان';
