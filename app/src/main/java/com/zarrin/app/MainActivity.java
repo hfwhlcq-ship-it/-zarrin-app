@@ -188,6 +188,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public synchronized String setupManager(String name, String pin) {
             try {
+                pin = normalizePin(pin);
                 String cleanName = name == null ? "" : name.trim();
                 if (cleanName.isEmpty() || cleanName.length() > 60 || !validPin(pin)) {
                     return authResult(false, "نام مدیر و رمز ۶ تا ۱۲ رقمی معتبر وارد کنید");
@@ -207,6 +208,11 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public synchronized String authenticate(String pin) {
             try {
+                pin = normalizePin(pin);
+                android.content.SharedPreferences prefs = getSharedPreferences(AUTH_PREFS, MODE_PRIVATE);
+                long now = System.currentTimeMillis(), lockUntil = prefs.getLong("lock_until", 0L);
+                if (lockUntil > now) return authResult(false, "به‌دلیل چند تلاش ناموفق، ورود موقتاً قفل است. چند ثانیه دیگر تلاش کنید.");
+                if (lockUntil > 0L) prefs.edit().remove("lock_until").putInt("failed_attempts", 0).apply();
                 if (!validPin(pin)) return authResult(false, "رمز معتبر نیست");
                 JSONArray users = loadUsers();
                 for (int i = 0; i < users.length(); i++) {
@@ -216,9 +222,19 @@ public class MainActivity extends Activity {
                     byte[] expected = Base64.decode(user.getString("hash"), Base64.NO_WRAP);
                     byte[] actual = derivePin(pin, salt);
                     if (MessageDigest.isEqual(expected, actual)) {
+                        prefs.edit().remove("failed_attempts").remove("lock_until").remove("lockout_strikes").apply();
                         setSession(user);
                         return authResult(true, "ورود موفق");
                     }
+                }
+                int attempts = prefs.getInt("failed_attempts", 0) + 1;
+                if (attempts >= 5) {
+                    int strikes = prefs.getInt("lockout_strikes", 0) + 1;
+                    long delay = strikes >= 3 ? 300000L : 30000L;
+                    prefs.edit().putInt("failed_attempts", 0).putInt("lockout_strikes", strikes)
+                            .putLong("lock_until", now + delay).apply();
+                } else {
+                    prefs.edit().putInt("failed_attempts", attempts).apply();
                 }
                 return authResult(false, "رمز ورود اشتباه است");
             } catch (Exception error) {
@@ -230,6 +246,7 @@ public class MainActivity extends Activity {
         public synchronized String addEmployee(String name, String pin) {
             try {
                 if (!managerSession()) return authResult(false, "فقط مدیر اجازه افزودن کارمند دارد");
+                pin = normalizePin(pin);
                 String cleanName = name == null ? "" : name.trim();
                 if (cleanName.isEmpty() || cleanName.length() > 60 || !validPin(pin)) {
                     return authResult(false, "نام و رمز ۶ تا ۱۲ رقمی معتبر وارد کنید");
@@ -310,6 +327,18 @@ public class MainActivity extends Activity {
             }
         }
 
+        private String normalizePin(String pin) {
+            if (pin == null) return "";
+            StringBuilder normalized = new StringBuilder();
+            for (int i = 0; i < pin.length(); i++) {
+                char ch = pin.charAt(i);
+                if (ch >= '\\u06F0' && ch <= '\\u06F9') ch = (char) ('0' + ch - '\\u06F0');
+                else if (ch >= '\\u0660' && ch <= '\\u0669') ch = (char) ('0' + ch - '\\u0660');
+                normalized.append(ch);
+            }
+            return normalized.toString();
+        }
+
         private boolean validPin(String pin) {
             return pin != null && pin.matches("[0-9]{6,12}");
         }
@@ -353,7 +382,7 @@ public class MainActivity extends Activity {
         private byte[] derivePin(String pin, byte[] salt) throws Exception {
             PBEKeySpec spec = new PBEKeySpec(pin.toCharArray(), salt, PIN_ITERATIONS, 256);
             try {
-                return SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
+                return SecretKeyFactory.getInstance("PBKDF2WithHmacSHA1")
                         .generateSecret(spec).getEncoded();
             } finally {
                 spec.clearPassword();
