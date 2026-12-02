@@ -249,13 +249,17 @@ function saveAll(allowStorageRecovery=false){
  const payload=JSON.stringify(values),encrypted=securityBridge.encryptLocalData(payload);
  if(typeof encrypted!=='string'||!encrypted.startsWith('ZARRIN1:')){restoreCommittedCoreState();throw Error('رمزگذاری و ذخیره اطلاعات ناموفق بود؛ نسخه قبلی حفظ شد')}
  const previousEncrypted=localStorage.getItem('zarrinStateEncrypted');
+ const legacyKeys=['zarrinState','zarrinTransactions','zarrinCurrencyOpenings','zarrinCurrencyMarketRates','zarrinGoldOpening','zarrinMoltenOpening','zarrinCash','zarrinStockCounts','zarrinStockAdjustments','zarrinExpenses','zarrinSettings','zarrinInvoiceCounter'];
+ const previousLegacy={};legacyKeys.forEach(key=>previousLegacy[key]=localStorage.getItem(key));
  try{
   localStorage.setItem('zarrinStateEncrypted',encrypted);
-  const legacyKeys=['zarrinState','zarrinTransactions','zarrinCurrencyOpenings','zarrinCurrencyMarketRates','zarrinGoldOpening','zarrinMoltenOpening','zarrinCash','zarrinStockCounts','zarrinStockAdjustments','zarrinExpenses','zarrinSettings','zarrinInvoiceCounter'];
   legacyKeys.forEach(key=>localStorage.removeItem(key));
-  if(localStorage.getItem('zarrinState')!==null||localStorage.getItem('zarrinSettings')!==null)throw Error('پاک‌سازی نسخه قدیمی کامل نشد');
+  if(legacyKeys.some(key=>localStorage.getItem(key)!==null))throw Error('پاک‌سازی نسخه قدیمی کامل نشد');
  }catch(error){
-  try{if(previousEncrypted===null)localStorage.removeItem('zarrinStateEncrypted');else localStorage.setItem('zarrinStateEncrypted',previousEncrypted)}catch(ignore){}
+  try{
+   if(previousEncrypted===null)localStorage.removeItem('zarrinStateEncrypted');else localStorage.setItem('zarrinStateEncrypted',previousEncrypted);
+   legacyKeys.forEach(key=>{if(previousLegacy[key]===null)localStorage.removeItem(key);else localStorage.setItem(key,previousLegacy[key])});
+  }catch(ignore){}
   restoreCommittedCoreState();
   alert('ذخیره امن انجام نشد؛ نسخه قبلی حفظ شد. '+(error&&error.message?error.message:''));
   throw error;
@@ -940,7 +944,14 @@ function saveSettings(){
  if(changed&&(before.shopName||before.shopPhone||before.defaultTax!=null)){reason=prompt('علت تغییر تنظیمات فروشگاه (الزامی):','');if(reason===null)return;if(!reason.trim()){alert('علت تغییر تنظیمات الزامی است');return}reason=reason.trim()}
  const history=Array.isArray(before.auditHistory)?before.auditHistory.slice():[];
  settings={...next,auditHistory:history};if(changed)auditEvent(settings,'تغییر تنظیمات فروشگاه',reason,before,next);
- try{saveAll();localStorage.setItem('zarrinMarketGold',$('marketGold').value);localStorage.setItem('zarrinMarketDollar',$('marketDollar').value);localStorage.setItem('zarrinMarketCoin',$('marketCoin').value);localStorage.setItem('zarrinMarketMolten',$('marketMolten').value)}catch(error){settings=before;alert('ذخیره تنظیمات امن انجام نشد؛ اطلاعات قبلی حفظ شد.');return}
+ const marketKeys=['zarrinMarketGold','zarrinMarketDollar','zarrinMarketCoin','zarrinMarketMolten'],marketBefore={};marketKeys.forEach(k=>marketBefore[k]=localStorage.getItem(k));
+ try{
+  localStorage.setItem('zarrinMarketGold',$('marketGold').value);localStorage.setItem('zarrinMarketDollar',$('marketDollar').value);localStorage.setItem('zarrinMarketCoin',$('marketCoin').value);localStorage.setItem('zarrinMarketMolten',$('marketMolten').value);
+  saveAll();
+ }catch(error){
+  settings=before;marketKeys.forEach(k=>{try{if(marketBefore[k]===null)localStorage.removeItem(k);else localStorage.setItem(k,marketBefore[k])}catch(ignore){}});
+  alert('ذخیره تنظیمات امن انجام نشد؛ اطلاعات قبلی حفظ شد.');return
+ }
  alert('تنظیمات ذخیره شد')
 }
 function loadSettings(){$('shopName').value=settings.shopName||'';$('shopPhone').value=settings.shopPhone||'';$('defaultTax').value=settings.defaultTax||0;$('marketGold').value=localStorage.getItem('zarrinMarketGold')||'';$('marketDollar').value=localStorage.getItem('zarrinMarketDollar')||'';$('marketCoin').value=localStorage.getItem('zarrinMarketCoin')||'';$('marketMolten').value=localStorage.getItem('zarrinMarketMolten')||'';if(securityBridge&&securityBridge.isManager()==='true')renderEmployeeList()}
