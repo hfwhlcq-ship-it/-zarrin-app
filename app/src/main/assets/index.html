@@ -204,8 +204,16 @@ function updateClock(){const d=new Date();$('zarrinClock').textContent='تاری
 updateClock();setInterval(updateClock,1000);
 
 function show(id,btn){document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));$(id).classList.add('active');document.querySelectorAll('#menu button').forEach(b=>b.classList.remove('active'));if(btn)btn.classList.add('active');refresh()}
+function restoreCommittedCoreState(){
+ const get=(key,fallback)=>{
+  if(consolidatedState&&!consolidatedStateError&&Object.prototype.hasOwnProperty.call(consolidatedState,key))return consolidatedState[key]??fallback;
+  try{const raw=localStorage.getItem(key);return raw===null?fallback:JSON.parse(raw)??fallback}catch(error){return fallback}
+ };
+ transactions=get('zarrinTransactions',[]);currencyOpenings=get('zarrinCurrencyOpenings',[]);currencyMarketRates=get('zarrinCurrencyMarketRates',{});
+ goldOpening=get('zarrinGoldOpening',null);moltenOpening=get('zarrinMoltenOpening',null);cashEntries=get('zarrinCash',[]);expenses=get('zarrinExpenses',[]);invoiceCounter=Number(get('zarrinInvoiceCounter',0))||0;
+}
 function saveAll(allowStorageRecovery=false){
- if(storageReadErrors.length&&!allowStorageRecovery){alert('به دلیل خطای خواندن اطلاعات قبلی، ذخیره جدید متوقف شد تا داده خراب روی اطلاعات سالم نوشته نشود. ابتدا از نسخه پشتیبان سالم بازیابی کنید.');throw Error('خطای خواندن داده‌های ذخیره‌شده: '+storageReadErrors.join(', '))}
+ if(storageReadErrors.length&&!allowStorageRecovery){restoreCommittedCoreState();alert('به دلیل خطای خواندن اطلاعات قبلی، ذخیره جدید متوقف شد تا داده خراب روی اطلاعات سالم نوشته نشود. ابتدا از نسخه پشتیبان سالم بازیابی کنید.');throw Error('خطای خواندن داده‌های ذخیره‌شده: '+storageReadErrors.join(', '))}
  const values={
   zarrinTransactions:transactions,
   zarrinCurrencyOpenings:currencyOpenings,
