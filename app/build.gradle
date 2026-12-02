@@ -7,6 +7,11 @@ android {
     namespace 'com.zarrin.app'
     compileSdk 35
 
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+
     defaultConfig {
         applicationId 'com.zarrin.app'
         minSdk 23
