@@ -293,14 +293,14 @@ async function saveTransaction(kind){
  }
  const paymentInput={sale:'sPaidAmount',buy:'bPaidAmount',molten:'mPaidAmount',currency:'cPaidAmount'}[kind];
  if(!applyTransactionPayment(t,paymentInput))return;
- let createdIds=[];
+ let createdIds=[],invoiceCounterAdvanced=false;
  try{
   if(Array.isArray(t.attachments)&&t.attachments.length){t.attachments=await persistAttachmentList(t.attachments);createdIds=attachmentIdsFrom(t.attachments)}
-  invoiceCounter++;t.invoice='ZR-'+String(invoiceCounter).padStart(5,'0');
-  t.invoiceSnapshot=await createInvoicePrintSnapshots(t,settings||{});
+  invoiceCounter++;invoiceCounterAdvanced=true;t.invoice='ZR-'+String(invoiceCounter).padStart(5,'0');
+  t.invoiceSnapshot=createInvoicePrintSnapshots(t,settings||{});
   transactions.unshift(t);
   try{saveAll()}catch(error){transactions=transactions.filter(x=>x!==t);if(createdIds.length){try{await idbDeleteAttachments(createdIds)}catch(ignore){}forgetAttachmentIds(createdIds)}throw error}
- }catch(error){alert('معامله ثبت نشد و اطلاعات قبلی حفظ شد. خطا در ذخیره پیوست یا اطلاعات: '+(error&&error.message?error.message:'خطای نامشخص'));return}
+ }catch(error){if(invoiceCounterAdvanced)invoiceCounter=Math.max(0,invoiceCounter-1);if(createdIds.length){try{await idbDeleteAttachments(createdIds)}catch(ignore){}forgetAttachmentIds(createdIds)}alert('معامله ثبت نشد و اطلاعات قبلی حفظ شد. خطا در ذخیره پیوست یا اطلاعات: '+(error&&error.message?error.message:'خطای نامشخص'));return}
  if(kind==='sale'&&$('sAttachments'))$('sAttachments').value='';
  if(kind==='molten'&&$('mAttachments'))$('mAttachments').value='';
  $(paymentInput).value='';({sale:calcSale,buy:calculateBuy,molten:calculateMolten,currency:calcCurrency})[kind]();refresh();alert('معامله ثبت شد. شماره فاکتور: '+t.invoice);
