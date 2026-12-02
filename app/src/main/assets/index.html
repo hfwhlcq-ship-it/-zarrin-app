@@ -1397,13 +1397,25 @@ function addEmployeeFromSettings(){
  if(!isManagerSession()){alert('فقط مدیر اجازه افزودن کارمند دارد');return}
  const name=$('newEmployeeName').value.trim(),pin=$('newEmployeePin').value;
  let result={};try{result=JSON.parse(securityBridge.addEmployee(name,pin)||'{}')}catch(e){}
- alert(result.message||'افزودن کارمند انجام نشد');
- if(result.ok){$('newEmployeeName').value='';$('newEmployeePin').value='';renderEmployeeList()}
+ if(result.ok){
+  const before=null,after={name,role:'کارمند',active:true};
+  auditEvent(settings,'افزودن حساب کارمند','ایجاد حساب کارمند',before,after);
+  try{saveAll();$('newEmployeeName').value='';$('newEmployeePin').value='';alert(result.message||'کارمند اضافه شد')}
+  catch(error){alert('حساب کارمند ایجاد شد، اما ثبت رویداد آن در سوابق ذخیره نشد؛ فوراً نسخه پشتیبان و وضعیت ذخیره را بررسی کنید.')}
+  renderEmployeeList();
+ }else alert(result.message||'افزودن کارمند انجام نشد');
 }
 function deactivateEmployeeAccount(id){
  if(!isManagerSession()||!confirm('دسترسی این کارمند غیرفعال شود؟ سوابق قبلی او حفظ می‌شود.'))return;
  let result={};try{result=JSON.parse(securityBridge.deactivateEmployee(id)||'{}')}catch(e){}
- alert(result.message||'عملیات انجام نشد');renderEmployeeList();
+ if(result.ok){
+  let employee={name:'کارمند'};
+  try{employee=JSON.parse(securityBridge.listEmployees()||'[]').find(x=>x.id===id)||employee}catch(e){}
+  auditEvent(settings,'غیرفعال‌کردن حساب کارمند','غیرفعال‌سازی دسترسی کارمند', {name:employee.name,active:true},{name:employee.name,active:false});
+  try{saveAll();alert(result.message||'دسترسی غیرفعال شد')}
+  catch(error){alert('دسترسی غیرفعال شد، اما ثبت رویداد آن در سوابق ذخیره نشد؛ فوراً وضعیت ذخیره را بررسی کنید.')}
+ }else alert(result.message||'عملیات انجام نشد');
+ renderEmployeeList();
 }
 async function initializeZarrinApp(){
  if(!securityBridge){const warning=document.createElement('div');warning.style.cssText='position:fixed;inset:0;z-index:100000;background:#090909;color:#f5d875;padding:30px;text-align:center';warning.textContent='برای حفاظت از اطلاعات مالی، زرین باید در نسخه اندروید نصب‌شده اجرا شود.';document.body.appendChild(warning);return}
