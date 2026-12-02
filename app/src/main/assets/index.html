@@ -454,7 +454,7 @@ function saveSettings(){settings={shopName:$('shopName').value,shopPhone:$('shop
 function loadSettings(){$('shopName').value=settings.shopName||'';$('shopPhone').value=settings.shopPhone||'';$('defaultTax').value=settings.defaultTax||0;$('marketGold').value=localStorage.getItem('zarrinMarketGold')||'';$('marketDollar').value=localStorage.getItem('zarrinMarketDollar')||'';$('marketCoin').value=localStorage.getItem('zarrinMarketCoin')||'';$('marketMolten').value=localStorage.getItem('zarrinMarketMolten')||''}
 async function expandAttachmentListForBackup(list){
  if(!Array.isArray(list))return list;
- const output=[];let totalBytes=0;
+ const output=[];
  for(const item of list){
   if(!item||typeof item!=='object'){output.push(item);continue}
   let data=typeof item.data==='string'&&item.data?item.data:'';
@@ -634,7 +634,7 @@ function attachmentURL(item){
 }
 async function migrateAttachmentList(list,createdIds){
  if(!Array.isArray(list))return list;
- const output=[];
+ const output=[];let totalBytes=0;
  for(const item of list){
   if(!item||typeof item!=='object'){output.push(item);continue}
   if(typeof item.data==='string'&&item.data.startsWith('data:')){
@@ -649,6 +649,7 @@ async function migrateAttachmentList(list,createdIds){
   }else if(item.attachmentId){
    const saved=await idbGetAttachment(item.attachmentId);
    if(!saved||!saved.blob)throw Error('پیوست ثبت‌شده در حافظه پیدا نشد: '+(item.name||item.attachmentId));
+   totalBytes=validateAttachmentBlob(saved.blob,totalBytes,item.name);
    if(!attachmentURLCache.has(item.attachmentId))cacheAttachmentURL(item.attachmentId,saved.blob);
    const descriptor={...item};delete descriptor.data;output.push(descriptor);
   }else if(item.name||item.type){throw Error('اطلاعات پیوست ناقص است: '+(item.name||''))}else output.push(item);
