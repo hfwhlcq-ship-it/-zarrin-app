@@ -478,6 +478,7 @@ async function expandAttachmentListForBackup(list){
   if(!item||typeof item!=='object')throw Error('ساختار یکی از پیوست‌ها نامعتبر است');
   let data=typeof item.data==='string'&&item.data?item.data:'';
   if(!data&&item.attachmentId){const saved=await idbGetAttachment(item.attachmentId);if(!saved||!saved.blob)throw Error('پیوست برای پشتیبان‌گیری پیدا نشد: '+(item.name||item.attachmentId));data=await blobToDataURL(saved.blob)}
+  if(!data)throw Error('یکی از پیوست‌ها داده قابل پشتیبان‌گیری ندارد: '+(item.name||''));
   const portable={...item};delete portable.attachmentId;portable.data=data;output.push(portable);
  }
  return output;
