@@ -486,7 +486,7 @@ async function exportData(){
  }catch(error){alert('پشتیبان‌گیری کامل نشد؛ فایل ناقص ساخته نشد. علت: '+(error&&error.message?error.message:'خطای نامشخص'))}
 }
 async function importData(){
- const file=$('backupFile').files[0];if(!file){alert('ابتدا فایل پشتیبان را انتخاب کنید');return}
+ const file=$('backupFile').files[0];if(!file){alert('ابتدا فایل پشتیبان را انتخاب کنید');return}if(file.size>160*1024*1024){alert('حجم فایل پشتیبان بیش از ۱۶۰ مگابایت است؛ فایل کوچک‌تری انتخاب کنید');return}
  const reader=new FileReader();
  reader.onload=async()=>{
   const createdIds=[];let committed=false,oldAttachmentIds=[];
@@ -494,9 +494,9 @@ async function importData(){
    const d=JSON.parse(reader.result),version=Number(d&&d.backupVersion||1);
    if(!d||!Array.isArray(d.transactions)||version>8||version<1)throw Error('نسخه یا ساختار پشتیبان معتبر نیست');
    const incomingCash=Array.isArray(d.cashEntries)?d.cashEntries:[],incomingExpenses=Array.isArray(d.expenses)?d.expenses:[],incomingCurrency=Array.isArray(d.currencyOpenings)?d.currencyOpenings:[],incomingRates=d.currencyMarketRates&&typeof d.currencyMarketRates==='object'&&!Array.isArray(d.currencyMarketRates)?d.currencyMarketRates:{};
-   if(!d.transactions.every(t=>t&&typeof t==='object'&&typeof t.kind==='string'&&Number.isFinite(Number(t.total||0))&&(!t.date||isValidISODate(t.date))))throw Error('فاکتور نامعتبر');
+   if(!d.transactions.every(t=>t&&typeof t==='object'&&typeof t.kind==='string'&&Number.isFinite(Number(t.total||0))&&(!t.date||isValidISODate(t.date))&&(t.attachments==null||Array.isArray(t.attachments))))throw Error('فاکتور نامعتبر یا فهرست پیوست نامعتبر است');
    if(!incomingCash.every(c=>c&&typeof c==='object'&&['in','out'].includes(c.direction)&&Number.isFinite(Number(c.amount))&&Number(c.amount)>0&&(!c.date||isValidISODate(c.date))))throw Error('سند صندوق نامعتبر');
-   if(!incomingExpenses.every(e=>e&&typeof e==='object'&&Number.isFinite(Number(e.amount))&&Number(e.amount)>0&&(!e.date||isValidISODate(e.date))&&(!e.dueDate||isValidISODate(e.dueDate))))throw Error('هزینه نامعتبر');
+   if(!incomingExpenses.every(e=>e&&typeof e==='object'&&Number.isFinite(Number(e.amount))&&Number(e.amount)>0&&(!e.date||isValidISODate(e.date))&&(!e.dueDate||isValidISODate(e.dueDate))&&(e.receipt==null||Array.isArray(e.receipt))))throw Error('هزینه یا فهرست رسید نامعتبر است');
    if(!incomingCurrency.every(o=>o&&typeof o.type==='string'&&o.type.trim()&&Number.isFinite(Number(o.quantity))&&Number(o.quantity)>=0&&Number.isFinite(Number(o.unitCost))&&Number(o.unitCost)>=0&&(!o.date||isValidISODate(o.date))))throw Error('موجودی ارز نامعتبر');
    if(!Object.entries(incomingRates).every(([k,v])=>k.trim()&&v&&Number.isFinite(Number(v.rate))&&Number(v.rate)>0))throw Error('نرخ بازار ارز نامعتبر');
    if(d.goldOpening!=null&&!(typeof d.goldOpening==='object'&&Number.isFinite(Number(d.goldOpening.quantity))&&Number(d.goldOpening.quantity)>=0&&Number.isFinite(Number(d.goldOpening.unitCost))&&Number(d.goldOpening.unitCost)>=0&&(!d.goldOpening.date||isValidISODate(d.goldOpening.date))))throw Error('موجودی اولیه طلا نامعتبر');
@@ -547,6 +547,7 @@ async function importData(){
     try{consolidatedState=restoredStateRaw===null?null:JSON.parse(restoredStateRaw);consolidatedStateError=false}catch(ignore){consolidatedState=null;consolidatedStateError=true}
     storageReadErrors.splice(0,storageReadErrors.length,...oldReadErrors);
     extraKeys.forEach(k=>{try{if(oldExtra[k]===null)localStorage.removeItem(k);else localStorage.setItem(k,oldExtra[k])}catch(ignore){}});
+    $('marketGold').value=oldExtra.zarrinMarketGold||'';$('marketDollar').value=oldExtra.zarrinMarketDollar||'';$('marketCoin').value=oldExtra.zarrinMarketCoin||'';$('marketMolten').value=oldExtra.zarrinMarketMolten||'';
     throw writeError;
    }
    const retained=new Set([...transactions.flatMap(t=>attachmentIdsFrom(t.attachments)),...expenses.flatMap(e=>attachmentIdsFrom(e.receipt))]);
