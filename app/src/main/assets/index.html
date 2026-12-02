@@ -975,7 +975,7 @@ async function exportData(){
   const filename='zarrin-backup-'+today()+'.json';
   if(window.ZarrinBackupBridge&&typeof window.ZarrinBackupBridge.beginBackup==='function'){
    if(window.__zarrinBackupContent)throw Error('یک عملیات پشتیبان‌گیری دیگر هنوز در حال انجام است');
-   window.__zarrinBackupContent=content;
+   window.__zarrinBackupContent=encryptedContent;
    window.onZarrinBackupReady=function(ready){
     if(!ready){window.__zarrinBackupContent=null;alert('انتخاب محل ذخیره انجام نشد یا لغو شد؛ اطلاعات برنامه تغییر نکرد.');return}
     const source=window.__zarrinBackupContent||'';let position=0;
@@ -1034,7 +1034,7 @@ async function importData(){
    if(hasIncomingAttachments&&!attachmentDB)throw Error('حافظه پیوست‌ها در این دستگاه در دسترس نیست؛ فایل پشتیبان دست‌نخورده باقی ماند و بازیابی متوقف شد');
    const old={transactions,currencyOpenings,currencyMarketRates,goldOpening,moltenOpening,cashEntries,stockCounts,stockAdjustments,expenses,settings,invoiceCounter};
    oldAttachmentIds=[...new Set([...transactions.flatMap(t=>attachmentIdsFrom(t.attachments)),...expenses.flatMap(e=>attachmentIdsFrom(e.receipt))])];
-   const oldStateRaw=localStorage.getItem('zarrinState'),oldReadErrors=storageReadErrors.slice();
+   const oldStateRaw=localStorage.getItem('zarrinState'),oldEncryptedState=localStorage.getItem('zarrinStateEncrypted'),oldReadErrors=storageReadErrors.slice();
    const extraKeys=['zarrinTransactions','zarrinCurrencyOpenings','zarrinCurrencyMarketRates','zarrinGoldOpening','zarrinMoltenOpening','zarrinCash','zarrinStockCounts','zarrinStockAdjustments','zarrinExpenses','zarrinInvoiceCounter','zarrinSettings','zarrinMarketGold','zarrinMarketDollar','zarrinMarketCoin','zarrinMarketMolten'],oldExtra={};extraKeys.forEach(k=>oldExtra[k]=localStorage.getItem(k));
    const incomingTransactions=[];
    for(const t of d.transactions){
@@ -1069,6 +1069,7 @@ async function importData(){
     transactions=old.transactions;currencyOpenings=old.currencyOpenings;currencyMarketRates=old.currencyMarketRates;goldOpening=old.goldOpening;moltenOpening=old.moltenOpening;cashEntries=old.cashEntries;stockCounts=old.stockCounts;stockAdjustments=old.stockAdjustments;expenses=old.expenses;settings=old.settings;invoiceCounter=old.invoiceCounter;
     try{
      if(oldStateRaw===null)localStorage.removeItem('zarrinState');else localStorage.setItem('zarrinState',oldStateRaw);
+     if(oldEncryptedState===null)localStorage.removeItem('zarrinStateEncrypted');else localStorage.setItem('zarrinStateEncrypted',oldEncryptedState);
     }catch(ignore){}
     const restoredStateRaw=oldStateRaw;
     try{consolidatedState=restoredStateRaw===null?null:JSON.parse(restoredStateRaw);consolidatedStateError=false}catch(ignore){consolidatedState=null;consolidatedStateError=true}
@@ -1397,6 +1398,7 @@ async function initializeZarrinApp(){
  document.addEventListener('click',()=>securityBridge.touchSession(),true);
  document.addEventListener('input',()=>securityBridge.touchSession(),true);
  document.addEventListener('keydown',()=>securityBridge.touchSession(),true);
+ setInterval(()=>{if(securityBridge.isAuthenticated()!=='true')window.location.reload()},15000);
  const gate=document.createElement('div');gate.id='zarrinStorageGate';gate.style.cssText='position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.92);color:#e6c56a;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;font-size:17px;font-weight:bold';gate.textContent='در حال بررسی و آماده‌سازی رمزگذاری‌شده اطلاعات و پیوست‌ها؛ لطفاً برنامه را نبندید.';document.body.appendChild(gate);
  try{
   await initializeAttachmentStorage();
