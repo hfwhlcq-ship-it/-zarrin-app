@@ -328,7 +328,7 @@ function showExpenses(){const now=today(),month=now.slice(0,7),from=$('expenseFr
 function clearExpenseFilter(){$('expenseFrom').value='';$('expenseTo').value='';showExpenses()}
 
 function normalizeSearchText(value){
- return String(value==null?'':value).replace(/[۰-۹]/g,c=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(c)).replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[\\u200c\\s]+/g,' ').trim().toLowerCase();
+ return String(value==null?'':value).replace(/[۰-۹]/g,c=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(c)).replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[\u200c\s]+/g,' ').trim().toLowerCase();
 }
 function invoiceSearchVersions(t){
  const versions=[t];
@@ -339,7 +339,7 @@ function invoiceSearchVersions(t){
 function invoiceSearchMatches(t,filters){
  return invoiceSearchVersions(t).some(v=>{
   const invoice=normalizeSearchText(v.invoice||t.invoice),name=normalizeSearchText(v.name),phone=normalizeSearchText(v.phone),type=normalizeSearchText(v.type),note=normalizeSearchText(v.note),date=String(v.date||'').slice(0,10),total=Number(v.total)||0;
-  const phoneDigits=phone.replace(/[^0-9]/g,''),phoneQuery=filters.phone.replace(/[^0-9]/g,'');
+  const phoneDigits=phone.replace(/[^0-9]/g,''),phoneQuery=normalizeSearchText(filters.phone).replace(/[^0-9]/g,'');
   return (!filters.no||invoice.includes(filters.no))
    &&(!filters.name||name.includes(filters.name))
    &&(!filters.phone||phone.includes(filters.phone)||!!phoneQuery&&phoneDigits.includes(phoneQuery))
