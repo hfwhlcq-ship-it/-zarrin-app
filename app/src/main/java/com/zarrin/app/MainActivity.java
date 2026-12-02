@@ -186,6 +186,11 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public synchronized void logout() {
+            clearSession();
+        }
+
+        @JavascriptInterface
         public synchronized String setupManager(String name, String pin) {
             try {
                 pin = normalizePin(pin);
@@ -253,6 +258,14 @@ public class MainActivity extends Activity {
                 }
                 JSONArray users = loadUsers();
                 if (users.length() >= 21) return authResult(false, "حداکثر ۲۰ کارمند قابل تعریف است");
+                for (int i = 0; i < users.length(); i++) {
+                    JSONObject existing = users.getJSONObject(i);
+                    byte[] salt = Base64.decode(existing.getString("salt"), Base64.NO_WRAP);
+                    byte[] expected = Base64.decode(existing.getString("hash"), Base64.NO_WRAP);
+                    if (MessageDigest.isEqual(expected, derivePin(pin, salt))) {
+                        return authResult(false, "این رمز قبلاً برای حساب دیگری استفاده شده است؛ رمز متفاوتی انتخاب کنید");
+                    }
+                }
                 JSONObject user = createUser(cleanName, pin, "employee");
                 users.put(user);
                 saveUsers(users);
