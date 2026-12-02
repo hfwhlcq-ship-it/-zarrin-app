@@ -279,7 +279,8 @@ function isVoidedRecord(record){return !!(record&&(record.voidedAt||record.voide
 function activeTransactions(list=transactions){return list.filter(t=>t&&!isVoidedRecord(t))}
 function activeExpenses(list=expenses){return list.filter(e=>e&&!isVoidedRecord(e))}
 function activeCashEntries(list=cashEntries){return list.filter(c=>c&&!isVoidedRecord(c))}
-function currentActor(){try{const s=JSON.parse(securityBridge.getSessionInfo());return s&&s.authenticated?s.name+' ('+(s.role==='manager'?'مدیر':'کارمند')+')':'نامشخص'}catch(e){return 'نامشخص'}}
+function currentActorInfo(){try{const s=JSON.parse(securityBridge.getSessionInfo());return s&&s.authenticated?s:{id:'',name:'نامشخص',role:''}}catch(e){return {id:'',name:'نامشخص',role:''}}}
+function currentActor(){const s=currentActorInfo();return s.name+' ('+(s.role==='manager'?'مدیر':'کارمند')+')'}
 function backupBytesToBase64(bytes){let binary='';for(let i=0;i<bytes.length;i+=0x8000)binary+=String.fromCharCode(...bytes.subarray(i,i+0x8000));return btoa(binary)}
 function backupBase64ToBytes(value){const binary=atob(value),bytes=new Uint8Array(binary.length);for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);return bytes}
 async function deriveBackupCryptoKey(password,salt){
@@ -301,7 +302,7 @@ async function decryptBackupText(envelope,password){
   return new TextDecoder().decode(plain);
  }catch(error){throw Error('رمز پشتیبان اشتباه است یا فایل دستکاری/خراب شده است')}
 }
-function auditEvent(record,event,reason,before,after){if(!Array.isArray(record.auditHistory))record.auditHistory=[];record.auditHistory.push({id:Date.now(),event,reason:String(reason||'').trim(),at:new Date().toISOString(),actor:currentActor(),before:before==null?null:JSON.parse(JSON.stringify(before)),after:after==null?null:JSON.parse(JSON.stringify(after))})}
+function auditEvent(record,event,reason,before,after){if(!Array.isArray(record.auditHistory))record.auditHistory=[];const actor=currentActorInfo();record.auditHistory.push({id:Date.now(),event,reason:String(reason||'').trim(),at:new Date().toISOString(),actor:currentActor(),actorId:actor.id,actorName:actor.name,actorRole:actor.role,before:before==null?null:JSON.parse(JSON.stringify(before)),after:after==null?null:JSON.parse(JSON.stringify(after))})}
 function recordedPaymentTotal(record,fallback){
  const history=Array.isArray(record&&record.paymentHistory)?record.paymentHistory:[];
  if(history.length)return history.reduce((sum,p)=>{const amount=Number(p&&p.amount);return sum+(Number.isFinite(amount)&&amount>0?amount:0)},0);
