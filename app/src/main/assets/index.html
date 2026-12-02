@@ -955,7 +955,7 @@ function saveSettings(){
  }
  alert('تنظیمات ذخیره شد')
 }
-function loadSettings(){$('shopName').value=settings.shopName||'';$('shopPhone').value=settings.shopPhone||'';$('defaultTax').value=settings.defaultTax||0;$('marketGold').value=localStorage.getItem('zarrinMarketGold')||'';$('marketDollar').value=localStorage.getItem('zarrinMarketDollar')||'';$('marketCoin').value=localStorage.getItem('zarrinMarketCoin')||'';$('marketMolten').value=localStorage.getItem('zarrinMarketMolten')||'';if(securityBridge&&securityBridge.isManager()==='true')renderEmployeeList()}
+function loadSettings(){const configuredTax=Number(settings.defaultTax),taxValue=Number.isFinite(configuredTax)&&configuredTax>=0&&configuredTax<=100?String(configuredTax):'0';$('shopName').value=settings.shopName||'';$('shopPhone').value=settings.shopPhone||'';$('defaultTax').value=taxValue;$('sTax').value=taxValue;$('calcTax').value=taxValue;$('marketGold').value=localStorage.getItem('zarrinMarketGold')||'';$('marketDollar').value=localStorage.getItem('zarrinMarketDollar')||'';$('marketCoin').value=localStorage.getItem('zarrinMarketCoin')||'';$('marketMolten').value=localStorage.getItem('zarrinMarketMolten')||'';if(securityBridge&&securityBridge.isManager()==='true')renderEmployeeList()}
 async function expandAttachmentListForBackup(list){
  if(!Array.isArray(list))return list;
  const output=[];
