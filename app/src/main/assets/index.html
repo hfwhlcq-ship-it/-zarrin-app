@@ -1176,6 +1176,9 @@ function dataURLToBlob(value){
 function blobToDataURL(blob){
  return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(Error('خواندن پیوست از حافظه ناموفق بود'));reader.readAsDataURL(blob)});
 }
+function blobToText(blob){
+ return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result||''));reader.onerror=()=>reject(Error('خواندن داده رمزگذاری‌شده پیوست ناموفق بود'));reader.readAsText(blob,'UTF-8')});
+}
 function idbPutAttachment(record){
  return new Promise((resolve,reject)=>{
   const tx=attachmentDB.transaction(['files'],'readwrite');
@@ -1190,7 +1193,7 @@ function idbGetAttachment(id){
    const record=request.result;if(!record){resolve(null);return}
    if(!record.encrypted){resolve({...record,encrypted:false});return}
    try{
-    const cipherText=await record.blob.text(),plain=securityBridge.decryptLocalData(cipherText);
+    const cipherText=await blobToText(record.blob),plain=securityBridge.decryptLocalData(cipherText);
     if(typeof plain!=='string'||plain.startsWith('ERROR:')||!plain.startsWith('data:'))throw Error('رمزگشایی پیوست ناموفق بود');
     resolve({...record,blob:dataURLToBlob(plain),encrypted:true});
    }catch(error){reject(error)}
