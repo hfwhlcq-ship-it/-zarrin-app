@@ -479,7 +479,7 @@ async function importData(){
  const file=$('backupFile').files[0];if(!file){alert('ابتدا فایل پشتیبان را انتخاب کنید');return}
  const reader=new FileReader();
  reader.onload=async()=>{
-  const createdIds=[];
+  const createdIds=[];let committed=false,oldAttachmentIds=[];
   try{
    const d=JSON.parse(reader.result),version=Number(d&&d.backupVersion||1);
    if(!d||!Array.isArray(d.transactions)||version>8||version<1)throw Error('نسخه یا ساختار پشتیبان معتبر نیست');
@@ -496,6 +496,7 @@ async function importData(){
    if(!confirm('اطلاعات فعلی با اطلاعات فایل جایگزین شود؟ قبل از ادامه از اطلاعات فعلی نسخه پشتیبان بگیرید.'))return;
    if(!attachmentStorageReady)throw Error('حافظه پیوست‌ها آماده نیست؛ بازیابی برای جلوگیری از ناقص‌شدن اطلاعات متوقف شد');
    const old={transactions,currencyOpenings,currencyMarketRates,goldOpening,moltenOpening,cashEntries,expenses,settings,invoiceCounter};
+   oldAttachmentIds=[...new Set([...transactions.flatMap(t=>attachmentIdsFrom(t.attachments)),...expenses.flatMap(e=>attachmentIdsFrom(e.receipt))])];
    const extraKeys=['zarrinSettings','zarrinMarketGold','zarrinMarketDollar','zarrinMarketCoin','zarrinMarketMolten'],oldExtra={};extraKeys.forEach(k=>oldExtra[k]=localStorage.getItem(k));
    const incomingTransactions=[];
    for(const t of d.transactions){
@@ -523,17 +524,20 @@ async function importData(){
    try{
     saveAll();localStorage.setItem('zarrinSettings',JSON.stringify(settings));
     if(d.market&&typeof d.market==='object'){$('marketGold').value=d.market.gold||'';$('marketDollar').value=d.market.dollar||'';$('marketCoin').value=d.market.coin||'';$('marketMolten').value=d.market.molten||'';localStorage.setItem('zarrinMarketGold',$('marketGold').value);localStorage.setItem('zarrinMarketDollar',$('marketDollar').value);localStorage.setItem('zarrinMarketCoin',$('marketCoin').value);localStorage.setItem('zarrinMarketMolten',$('marketMolten').value)}
+    committed=true;
    }catch(writeError){
     transactions=old.transactions;currencyOpenings=old.currencyOpenings;currencyMarketRates=old.currencyMarketRates;goldOpening=old.goldOpening;moltenOpening=old.moltenOpening;cashEntries=old.cashEntries;expenses=old.expenses;settings=old.settings;invoiceCounter=old.invoiceCounter;
     try{saveAll()}catch(ignore){}
     extraKeys.forEach(k=>{try{if(oldExtra[k]===null)localStorage.removeItem(k);else localStorage.setItem(k,oldExtra[k])}catch(ignore){}});
     throw writeError;
    }
+   const retained=new Set([...transactions.flatMap(t=>attachmentIdsFrom(t.attachments)),...expenses.flatMap(e=>attachmentIdsFrom(e.receipt))]);
+   const staleIds=oldAttachmentIds.filter(id=>!retained.has(id));
+   if(staleIds.length){try{await idbDeleteAttachments(staleIds);forgetAttachmentIds(staleIds)}catch(cleanupError){alert('اطلاعات بازیابی شد، اما پاک‌سازی فایل‌های پیوست قدیمی کامل نشد.')}}
    loadSettings();refresh();alert('بازیابی کامل شد؛ معاملات و پیوست‌ها بازیابی شدند.');
   }catch(error){
-   if(createdIds.length){try{await idbDeleteAttachments(createdIds)}catch(ignore){}}
-   createdIds.forEach(id=>{const url=attachmentURLCache.get(id);if(url&&url.startsWith('blob:'))URL.revokeObjectURL(url);attachmentURLCache.delete(id)});
-   alert('بازیابی انجام نشد؛ اطلاعات قبلی حفظ شد. علت: '+(error&&error.message?error.message:'ساختار فایل نامعتبر است'));
+   if(!committed&&createdIds.length){try{await idbDeleteAttachments(createdIds)}catch(ignore){}forgetAttachmentIds(createdIds)}
+   alert((committed?'اطلاعات بازیابی و ذخیره شده‌اند، اما تازه‌سازی صفحه با خطا روبه‌رو شد. ':'بازیابی انجام نشد؛ اطلاعات قبلی حفظ شد. ')+(error&&error.message?error.message:'ساختار فایل نامعتبر است'));
   }
  };
  reader.onerror=()=>alert('خواندن فایل پشتیبان ناموفق بود؛ اطلاعات فعلی تغییر نکردند');
@@ -639,10 +643,10 @@ async function migrateAttachmentList(list,createdIds){
   if(!item||typeof item!=='object'){output.push(item);continue}
   if(typeof item.data==='string'&&item.data.startsWith('data:')){
    const blob=dataURLToBlob(item.data);totalBytes=validateAttachmentBlob(blob,totalBytes,item.name);const id=attachmentId();
-   await idbPutAttachment({id,blob,name:item.name||'',type:item.type||blob.type||'',storedSize:blob.size,createdAt:new Date().toISOString()});
+   await idbPutAttachment({id,blob,name:item.name||'',type:item.type||blob.type||'',storedSize:blob.size,createdAt:new Date().toISOString()});createdIds.push(id);
    const saved=await idbGetAttachment(id);
    if(!saved||!saved.blob||saved.blob.size!==blob.size)throw Error('بررسی صحت پیوست پس از انتقال ناموفق بود: '+(item.name||id));
-   createdIds.push(id);cacheAttachmentURL(id,saved.blob);
+   cacheAttachmentURL(id,saved.blob);
    const descriptor={...item,attachmentId:id,storedSize:blob.size};delete descriptor.data;output.push(descriptor);
   }else if(item.data){
    throw Error('اطلاعات فایل پیوست معتبر نیست: '+(item.name||''));
@@ -666,10 +670,10 @@ async function persistAttachmentList(list){
    if(item&&item.attachmentId&&!item.data){result.push(item);continue}
    if(!item||typeof item.data!=='string'||!item.data.startsWith('data:'))throw Error('اطلاعات یکی از پیوست‌ها معتبر نیست');
    const blob=dataURLToBlob(item.data);totalBytes=validateAttachmentBlob(blob,totalBytes,item.name);const id=attachmentId();
-   await idbPutAttachment({id,blob,name:item.name||'',type:item.type||blob.type||'',storedSize:blob.size,createdAt:new Date().toISOString()});
+   await idbPutAttachment({id,blob,name:item.name||'',type:item.type||blob.type||'',storedSize:blob.size,createdAt:new Date().toISOString()});created.push(id);
    const saved=await idbGetAttachment(id);
    if(!saved||!saved.blob||saved.blob.size!==blob.size)throw Error('تأیید ذخیره پیوست ناموفق بود: '+(item.name||'فایل'));
-   created.push(id);cacheAttachmentURL(id,saved.blob);
+   cacheAttachmentURL(id,saved.blob);
    const descriptor={...item,attachmentId:id,storedSize:blob.size};delete descriptor.data;result.push(descriptor);
   }
   return result;
