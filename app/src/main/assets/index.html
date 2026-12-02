@@ -423,7 +423,7 @@ function renderAttachmentLinks(list){if(!Array.isArray(list)||!list.length)retur
 function renderPrintableAttachments(list){if(!Array.isArray(list)||!list.length)return '<p>پیوستی ثبت نشده است.</p>';return list.map((a,i)=>{const data=typeof a.data==='string'?a.data:'',name=escapeHTML(a.name||('پیوست '+(i+1)));if(data.startsWith('data:image/'))return '<figure><figcaption>'+name+'</figcaption><img class="print-attachment-image" src="'+escapeHTML(data)+'" alt="'+name+'"></figure>';if(data.startsWith('data:application/pdf'))return '<p>'+name+' — فایل PDF همراه فاکتور ذخیره شده است؛ برای مشاهده و چاپ جداگانه، <a href="'+escapeHTML(data)+'" target="_blank" rel="noopener">بازکردن PDF</a>.</p>';return '<p>'+name+' (فایل قابل نمایش نیست)</p>'}).join('')}
 function setDates(){['sDate','bDate','mDate','cDate','eDate','openingCurrencyDate','openingGoldDate','openingMoltenDate'].forEach(id=>$(id).value=today());if($('expenseFrom'))$('expenseFrom').value='';if($('expenseTo'))$('expenseTo').value='';syncJalaliDateInputs()}
 initJalaliDateInputs();
-async async function readAttachments(id){
+async function readAttachments(id){
  const files=Array.from($(id).files||[]),result=[];let totalBytes=0;
  for(const file of files){
   const type=(file.type||'').toLowerCase();
