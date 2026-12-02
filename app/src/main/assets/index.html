@@ -330,12 +330,12 @@ function deleteCashEntry(id){
  if(!confirm('سند صندوق باطل شود؟ سابقه آن حفظ خواهد شد.'))return;
  const before={voidedAt:c.voidedAt||null,voidReason:c.voidReason||null};c.voidedAt=new Date().toISOString();c.voidReason=reason.trim();auditEvent(c,'ابطال سند صندوق',reason,before,{voidedAt:c.voidedAt,voidReason:c.voidReason});saveAll();refresh();alert('سند صندوق باطل شد و از جمع صندوق خارج شد.')
 }async function saveExpense(){
- const amountRaw=$('eAmount').value.trim().replace(/[۰-۹]/g,c=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(c)).replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/[,،٬\\s]/g,'');
+ const amountRaw=$('eAmount').value.trim().replace(/[۰-۹]/g,c=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(c)).replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/[,،٬\s]/g,'');
  const amount=Number(amountRaw),date=$('eDate').value||today(),dueDate=$('eDueDate').value||'';
  if(!Number.isFinite(amount)||amount<=0){alert('مبلغ هزینه باید بیشتر از صفر باشد');return}
  if(!isValidISODate(date)||dueDate&&!isValidISODate(dueDate)){alert('تاریخ هزینه یا سررسید معتبر نیست');return}
  if(dueDate&&dueDate<date){alert('تاریخ سررسید نمی‌تواند قبل از تاریخ هزینه باشد');return}
- const paidRaw=$('ePaidAmount').value.trim().replace(/[۰-۹]/g,c=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(c)).replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/[,،٬\\s]/g,'');
+ const paidRaw=$('ePaidAmount').value.trim().replace(/[۰-۹]/g,c=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(c)).replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/[,،٬\s]/g,'');
  const paid=paidRaw===''?amount:Number(paidRaw);
  if(!Number.isFinite(paid)||paid<0||paid>amount){alert('مبلغ پرداخت‌شده باید بین صفر و مبلغ کل هزینه باشد');return}
  const category=($('eCustomCategory').value||'').trim()||$('eCategory').value||'سایر';
@@ -398,7 +398,7 @@ function searchHistoricalInvoices(){
  if(fromText&&!from){alert('تاریخ شروع شمسی معتبر نیست؛ نمونه: ۱۴۰۵/۰۶/۰۱');return}
  if(toText&&!to){alert('تاریخ پایان شمسی معتبر نیست؛ نمونه: ۱۴۰۵/۰۹/۳۰');return}
  if(from&&to&&from>to){alert('تاریخ شروع نباید بعد از تاریخ پایان باشد');return}
- const parseAmount=id=>{const raw=val(id).replace(/[۰-۹]/g,c=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(c)).replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/[,،٬\\s]/g,'');return raw===''?null:Number(raw)};
+ const parseAmount=id=>{const raw=val(id).replace(/[۰-۹]/g,c=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(c)).replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/[,،٬\s]/g,'');return raw===''?null:Number(raw)};
  const min=parseAmount('invoiceSearchMin'),max=parseAmount('invoiceSearchMax');
  if((min!==null&&(!Number.isFinite(min)||min<0))||(max!==null&&(!Number.isFinite(max)||max<0))){alert('مبلغ فیلتر معتبر نیست');return}
  if(min!==null&&max!==null&&min>max){alert('حداقل مبلغ نباید از حداکثر بیشتر باشد');return}
