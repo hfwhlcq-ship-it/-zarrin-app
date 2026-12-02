@@ -657,6 +657,13 @@ function idbGetAttachment(id){
   request.onsuccess=()=>resolve(request.result||null);request.onerror=()=>reject(request.error||Error('خواندن پیوست ناموفق بود'));
  });
 }
+function idbGetAllAttachments(){
+ return new Promise((resolve,reject)=>{
+  const tx=attachmentDB.transaction(['files'],'readonly'),request=tx.objectStore('files').getAll();
+  request.onsuccess=()=>resolve(Array.isArray(request.result)?request.result:[]);
+  request.onerror=()=>reject(request.error||Error('فهرست پیوست‌ها خوانده نشد'));
+ });
+}
 function idbDeleteAttachments(ids){
  if(!attachmentDB||!ids.length)return Promise.resolve();
  return new Promise((resolve,reject)=>{
@@ -727,6 +734,14 @@ function attachmentIdsFrom(list){
 function forgetAttachmentIds(ids){
  ids.forEach(id=>{const url=attachmentURLCache.get(id);if(url&&url.startsWith('blob:'))URL.revokeObjectURL(url);attachmentURLCache.delete(id)});
 }
+async function cleanupOrphanAttachments(){
+ if(!attachmentDB)return 0;
+ const referenced=new Set([...transactions.flatMap(t=>attachmentIdsFrom(t.attachments)),...expenses.flatMap(e=>attachmentIdsFrom(e.receipt))]);
+ const all=await idbGetAllAttachments(),orphans=all.filter(record=>record&&record.id&&!referenced.has(record.id)).map(record=>record.id);
+ if(orphans.length){await idbDeleteAttachments(orphans);forgetAttachmentIds(orphans)}
+ return orphans.length;
+}
+
 async function initializeAttachmentStorage(){
  await openAttachmentDB();
  if(storageReadErrors.length){attachmentStorageReady=true;throw Error('ساختار بخشی از اطلاعات قبلی قابل خواندن نیست؛ برای جلوگیری از بازنویسی داده‌ها، عملیات ذخیره متوقف شد. با نسخه پشتیبان سالم بازیابی کنید')}
@@ -759,6 +774,7 @@ async function initializeAttachmentStorage(){
   if(changed){transactions=nextTransactions;expenses=nextExpenses}
   if(changed||!consolidatedState)saveAll();
   attachmentStorageReady=true;
+  try{await cleanupOrphanAttachments()}catch(cleanupError){alert('اطلاعات اصلی آماده است، اما پاک‌سازی فایل‌های پیوست بدون مرجع انجام نشد؛ این فایل‌ها حذف نشده‌اند.')}
  }catch(error){
   attachmentStorageReady=false;
   try{await idbDeleteAttachments(created)}catch(cleanupError){}
