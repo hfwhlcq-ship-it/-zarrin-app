@@ -189,6 +189,16 @@ let cashEntries=read('zarrinCash');
 let expenses=read('zarrinExpenses');
 let settings=read('zarrinSettings',{});
 let invoiceCounter=Number(read('zarrinInvoiceCounter',localStorage.getItem('zarrinInvoiceCounter')||0))||0;
+function markStorageReadError(key){if(!storageReadErrors.includes(key))storageReadErrors.push(key)}
+if(!Array.isArray(transactions)){markStorageReadError('zarrinTransactions');transactions=[]}
+if(!Array.isArray(currencyOpenings)){markStorageReadError('zarrinCurrencyOpenings');currencyOpenings=[]}
+if(!currencyMarketRates||typeof currencyMarketRates!=='object'||Array.isArray(currencyMarketRates)){markStorageReadError('zarrinCurrencyMarketRates');currencyMarketRates={}}
+if(goldOpening!==null&&(!goldOpening||typeof goldOpening!=='object'||Array.isArray(goldOpening))){markStorageReadError('zarrinGoldOpening');goldOpening=null}
+if(moltenOpening!==null&&(!moltenOpening||typeof moltenOpening!=='object'||Array.isArray(moltenOpening))){markStorageReadError('zarrinMoltenOpening');moltenOpening=null}
+if(!Array.isArray(cashEntries)){markStorageReadError('zarrinCash');cashEntries=[]}
+if(!Array.isArray(expenses)){markStorageReadError('zarrinExpenses');expenses=[]}
+if(!settings||typeof settings!=='object'||Array.isArray(settings)){markStorageReadError('zarrinSettings');settings={}}
+if(!Number.isFinite(invoiceCounter)||invoiceCounter<0){markStorageReadError('zarrinInvoiceCounter');invoiceCounter=0}
 
 function updateClock(){const d=new Date();$('zarrinClock').textContent='تاریخ: '+new Intl.DateTimeFormat('fa-IR-u-ca-persian-nu-arab',{year:'numeric',month:'2-digit',day:'2-digit'}).format(d)+' | ساعت: '+d.toLocaleTimeString('fa-IR')}
 updateClock();setInterval(updateClock,1000);
@@ -465,7 +475,7 @@ async function expandAttachmentListForBackup(list){
  if(!Array.isArray(list))return list;
  const output=[];
  for(const item of list){
-  if(!item||typeof item!=='object'){output.push(item);continue}
+  if(!item||typeof item!=='object')throw Error('ساختار یکی از پیوست‌ها نامعتبر است');
   let data=typeof item.data==='string'&&item.data?item.data:'';
   if(!data&&item.attachmentId){const saved=await idbGetAttachment(item.attachmentId);if(!saved||!saved.blob)throw Error('پیوست برای پشتیبان‌گیری پیدا نشد: '+(item.name||item.attachmentId));data=await blobToDataURL(saved.blob)}
   const portable={...item};delete portable.attachmentId;portable.data=data;output.push(portable);
@@ -675,7 +685,7 @@ async function migrateAttachmentList(list,createdIds){
    totalBytes=validateAttachmentBlob(saved.blob,totalBytes,item.name);
    if(!attachmentURLCache.has(item.attachmentId))cacheAttachmentURL(item.attachmentId,saved.blob);
    const descriptor={...item};delete descriptor.data;output.push(descriptor);
-  }else if(item.name||item.type){throw Error('اطلاعات پیوست ناقص است: '+(item.name||''))}else output.push(item);
+  }else throw Error('اطلاعات پیوست ناقص است: '+(item.name||''));
  }
  return output;
 }
@@ -717,6 +727,7 @@ async function initializeAttachmentStorage(){
   const nextTransactions=[];
   for(const t of transactions){
    const next={...t};
+   if(t.attachments!=null&&!Array.isArray(t.attachments))throw Error('ساختار پیوست‌های یکی از معاملات نامعتبر است');
    if(Array.isArray(t.attachments)){
     next.attachments=await migrateAttachmentList(t.attachments,created);
     if(t.attachments.some(a=>a&&a.data))changed=true;
@@ -726,6 +737,7 @@ async function initializeAttachmentStorage(){
   const nextExpenses=[];
   for(const e of expenses){
    const next={...e};
+   if(e.receipt!=null&&!Array.isArray(e.receipt))throw Error('ساختار رسید یکی از هزینه‌ها نامعتبر است');
    if(Array.isArray(e.receipt)){
     next.receipt=await migrateAttachmentList(e.receipt,created);
     if(e.receipt.some(a=>a&&a.data))changed=true;
