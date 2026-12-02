@@ -245,27 +245,56 @@ async function saveTransaction(kind){
  let t={id:Date.now(),kind,date:today(),time:new Date().toLocaleTimeString('fa-IR'),name:'',phone:'',type:'',weight:0,carat:18,price:0,total:0,note:''};
  if(kind==='sale'||kind==='buy'){
   const pre=kind==='sale'?'s':'b';
-  t.name=$(pre+'Name').value.trim();t.phone=$(pre+'Phone').value.trim();if(kind==='buy'){t.nationalId=$('bNationalId').value.trim();t.cardNumber=$('bCardNumber').value.trim();t.sheba=$('bSheba').value.trim();t.buyExtra=$('bBuyExtra').value.trim();}t.type=kind==='sale'?(($('sCustomType').value||'').trim()||$('sType').value):$(pre+'Type').value;t.weight=Number($(pre+'Weight').value)||0;t.carat=Number($(pre+'Carat').value)||18;
+  t.name=$(pre+'Name').value.trim();t.phone=$(pre+'Phone').value.trim();
+  if(kind==='buy'){t.nationalId=$('bNationalId').value.trim();t.cardNumber=$('bCardNumber').value.trim();t.sheba=$('bSheba').value.trim();t.buyExtra=$('bBuyExtra').value.trim()}
+  t.type=kind==='sale'?(($('sCustomType').value||'').trim()||$('sType').value):$(pre+'Type').value;
+  t.weight=Number($(pre+'Weight').value)||0;t.carat=Number($(pre+'Carat').value)||18;
   t.price=Number($(pre+'Price').value)||Number($('marketGold').value)||0;t.date=$(pre+'Date').value||today();t.numberRate=Number($(pre+'NumberRate').value)||0;t.note=$(pre+'Note').value.trim();
-  if(kind==='sale'){t.attachments=await safeReadAttachments('sAttachments');if(t.attachments===null)return;t.attachments=await persistAttachmentList(t.attachments);}
+  if(kind==='sale'){t.attachments=await safeReadAttachments('sAttachments');if(t.attachments===null)return}
   if(!(t.weight>0)||!(t.price>0)||!(t.carat>0)){alert('وزن، عیار و قیمت باید بیشتر از صفر باشند');return}
   const base=t.weight*t.price*t.carat/18;
   if(kind==='sale'){t.wagePercent=Number($('sWage').value)||0;t.profitPercent=Number($('sProfit').value)||0;t.taxPercent=Number($('sTax').value)||0;t.wage=base*t.wagePercent/100;t.profit=(base+t.wage)*t.profitPercent/100;t.tax=(t.wage+t.profit)*t.taxPercent/100;t.total=base+t.wage+t.profit+t.tax}
   else t.total=base;
  }else if(kind==='molten'){
-  t.direction=$('mDirection').value;t.name=$('mName').value.trim();t.phone=$('mPhone').value.trim();t.type='آب‌شده';t.weight=Number($('mWeight').value)||0;t.carat=Number($('mCarat').value)||18;t.price=Number($('mPrice').value)||Number($('marketGold').value)||0;t.date=$('mDate').value||today();t.note=$('mNote').value.trim();t.attachments=await safeReadAttachments('mAttachments');if(t.attachments===null)return;t.attachments=await persistAttachmentList(t.attachments);t.assayNo=$('mAssayNo').value.trim();t.lab=$('mLab').value.trim();t.assayCarat=Number($('mAssayCarat').value)||0;t.beforeWeight=Number($('mBeforeWeight').value)||0;t.afterWeight=Number($('mAfterWeight').value)||0;
+  t.direction=$('mDirection').value;t.name=$('mName').value.trim();t.phone=$('mPhone').value.trim();t.type='آب‌شده';t.weight=Number($('mWeight').value)||0;t.carat=Number($('mCarat').value)||18;t.price=Number($('mPrice').value)||Number($('marketGold').value)||0;t.date=$('mDate').value||today();t.note=$('mNote').value.trim();
+  t.attachments=await safeReadAttachments('mAttachments');if(t.attachments===null)return;
+  t.assayNo=$('mAssayNo').value.trim();t.lab=$('mLab').value.trim();t.assayCarat=Number($('mAssayCarat').value)||0;t.beforeWeight=Number($('mBeforeWeight').value)||0;t.afterWeight=Number($('mAfterWeight').value)||0;
   if(!(t.weight>0)||!(t.price>0)||!(t.carat>0)){alert('وزن، عیار و قیمت باید بیشتر از صفر باشند');return}t.total=t.weight*t.price*t.carat/18;
  }else if(kind==='currency'){
   t.direction=$('cDirection').value;t.type=$('cType').value;t.name=$('cName').value.trim();t.phone=$('cPhone').value.trim();t.count=Number($('cCount').value)||0;t.unit=Number($('cUnit').value)||1;t.price=Number($('cRate').value)||0;t.date=$('cDate').value||today();t.note=$('cNote').value.trim();
   if(!(t.count>0)||!(t.unit>0)||!(t.price>0)){alert('تعداد، ارزش واحد و نرخ باید بیشتر از صفر باشند');return}t.total=t.count*t.unit*t.price;
  }
- const paymentInput={sale:'sPaidAmount',buy:'bPaidAmount',molten:'mPaidAmount',currency:'cPaidAmount'}[kind];if(!applyTransactionPayment(t,paymentInput))return;
- invoiceCounter++;t.invoice='ZR-'+String(invoiceCounter).padStart(5,'0');transactions.unshift(t);saveAll();if(kind==='sale'&&$('sAttachments'))$('sAttachments').value='';if(kind==='molten'&&$('mAttachments'))$('mAttachments').value='';$(paymentInput).value='';({sale:calcSale,buy:calculateBuy,molten:calculateMolten,currency:calcCurrency})[kind]();refresh();alert('معامله ثبت شد. شماره فاکتور: '+t.invoice);
+ const paymentInput={sale:'sPaidAmount',buy:'bPaidAmount',molten:'mPaidAmount',currency:'cPaidAmount'}[kind];
+ if(!applyTransactionPayment(t,paymentInput))return;
+ let createdIds=[];
+ try{
+  if(Array.isArray(t.attachments)&&t.attachments.length){t.attachments=await persistAttachmentList(t.attachments);createdIds=attachmentIdsFrom(t.attachments)}
+  invoiceCounter++;t.invoice='ZR-'+String(invoiceCounter).padStart(5,'0');transactions.unshift(t);
+  try{saveAll()}catch(error){transactions=transactions.filter(x=>x!==t);if(createdIds.length){try{await idbDeleteAttachments(createdIds)}catch(ignore){}}throw error}
+ }catch(error){alert('معامله ثبت نشد و اطلاعات قبلی حفظ شد. خطا در ذخیره پیوست یا اطلاعات: '+(error&&error.message?error.message:'خطای نامشخص'));return}
+ if(kind==='sale'&&$('sAttachments'))$('sAttachments').value='';
+ if(kind==='molten'&&$('mAttachments'))$('mAttachments').value='';
+ $(paymentInput).value='';({sale:calcSale,buy:calculateBuy,molten:calculateMolten,currency:calcCurrency})[kind]();refresh();alert('معامله ثبت شد. شماره فاکتور: '+t.invoice);
 }
 function saveCash(){const amount=Number($('cashAmount').value)||0;if(!(amount>0)){alert('مبلغ باید بیشتر از صفر باشد');return}cashEntries.unshift({id:Date.now(),direction:$('cashDirection').value,amount,note:$('cashNote').value.trim(),date:today(),time:new Date().toLocaleTimeString('fa-IR')});saveAll();$('cashAmount').value='';$('cashNote').value='';refresh();alert('عملیات صندوق ثبت شد')}
 function editCashEntry(id){const c=cashEntries.find(x=>x.id===id);if(!c)return;const direction=prompt('نوع سند (in=دریافت / out=پرداخت):',c.direction);if(direction===null)return;if(!['in','out'].includes(direction.trim())){alert('نوع سند معتبر نیست');return}const amountText=prompt('مبلغ سند به تومان:',String(c.amount));if(amountText===null)return;const amount=Number(amountText);if(!Number.isFinite(amount)||amount<=0){alert('مبلغ باید بیشتر از صفر باشد');return}const date=askJalaliDate('تاریخ سند',c.date||today());if(date===null)return;const note=prompt('شرح سند:',c.note||'');if(note===null)return;if(!confirm('تغییرات سند صندوق ذخیره شود؟'))return;Object.assign(c,{direction:direction.trim(),amount,date,note:note.trim(),editedAt:new Date().toISOString()});saveAll();refresh();alert('سند صندوق ویرایش شد')}
 function deleteCashEntry(id){const c=cashEntries.find(x=>x.id===id);if(!c)return;if(!confirm('سند دستی صندوق حذف شود؟'))return;cashEntries=cashEntries.filter(x=>x.id!==id);saveAll();refresh();alert('سند صندوق حذف شد')}
-async function saveExpense(){const amount=Number($('eAmount').value)||0,raw=$('ePaidAmount').value.trim(),paid=raw===''?amount:Number(raw);if(!Number.isFinite(amount)||amount<=0){alert('مبلغ هزینه باید بیشتر از صفر باشد');return}if(!Number.isFinite(paid)||paid<0||paid>amount){alert('مبلغ پرداخت‌شده باید بین صفر و مبلغ کل هزینه باشد');return}const date=$('eDate').value||today(),dueDate=$('eDueDate').value;if(!isValidISODate(date)||dueDate&&!isValidISODate(dueDate)){alert('تاریخ هزینه یا سررسید معتبر نیست');return}let receipt=await safeReadAttachments('eReceipt');if(receipt===null)return;receipt=await persistAttachmentList(receipt);const time=new Date().toLocaleTimeString('fa-IR');expenses.unshift({id:Date.now(),category:$('eCustomCategory').value.trim()||$('eCategory').value,amount,date,dueDate,payer:$('ePayer').value.trim(),payee:$('ePayee').value.trim(),reference:$('eReference').value.trim(),time,method:$('eMethod').value,note:$('eNote').value.trim(),receipt,paidAmount:paid,remainingAmount:amount-paid,paymentStatus:paid===amount?'paid':paid===0?'unpaid':'partial',paymentHistory:paid>0?[{id:Date.now(),amount:paid,direction:'out',date,time,note:'پرداخت هنگام ثبت هزینه'}]:[]});saveAll();$('eAmount').value='';$('ePaidAmount').value='';$('eCustomCategory').value='';$('ePayer').value='';$('ePayee').value='';$('eReference').value='';$('eDueDate').value='';$('eNote').value='';$('eReceipt').value='';refresh();alert('هزینه ثبت شد')}
+async function saveExpense(){
+ const amount=Number($('eAmount').value)||0,raw=$('ePaidAmount').value.trim(),paid=raw===''?amount:Number(raw);
+ if(!Number.isFinite(amount)||amount<=0){alert('مبلغ هزینه باید بیشتر از صفر باشد');return}
+ if(!Number.isFinite(paid)||paid<0||paid>amount){alert('مبلغ پرداخت‌شده باید بین صفر و مبلغ کل هزینه باشد');return}
+ const date=$('eDate').value||today(),dueDate=$('eDueDate').value;
+ if(!isValidISODate(date)||dueDate&&!isValidISODate(dueDate)){alert('تاریخ هزینه یا سررسید معتبر نیست');return}
+ const receipt=await safeReadAttachments('eReceipt');if(receipt===null)return;
+ const time=new Date().toLocaleTimeString('fa-IR'),expense={id:Date.now(),category:$('eCustomCategory').value.trim()||$('eCategory').value,amount,date,dueDate,payer:$('ePayer').value.trim(),payee:$('ePayee').value.trim(),reference:$('eReference').value.trim(),time,method:$('eMethod').value,note:$('eNote').value.trim(),receipt,paidAmount:paid,remainingAmount:amount-paid,paymentStatus:paid===amount?'paid':paid===0?'unpaid':'partial',paymentHistory:paid>0?[{id:Date.now(),amount:paid,direction:'out',date,time,note:'پرداخت هنگام ثبت هزینه'}]:[]};
+ let createdIds=[];
+ try{
+  if(receipt.length){expense.receipt=await persistAttachmentList(receipt);createdIds=attachmentIdsFrom(expense.receipt)}
+  expenses.unshift(expense);
+  try{saveAll()}catch(error){expenses=expenses.filter(x=>x!==expense);if(createdIds.length){try{await idbDeleteAttachments(createdIds)}catch(ignore){}}throw error}
+ }catch(error){alert('هزینه ثبت نشد و اطلاعات قبلی حفظ شد. خطا در ذخیره رسید یا اطلاعات: '+(error&&error.message?error.message:'خطای نامشخص'));return}
+ $('eAmount').value='';$('ePaidAmount').value='';$('eCustomCategory').value='';$('ePayer').value='';$('ePayee').value='';$('eReference').value='';$('eDueDate').value='';$('eNote').value='';$('eReceipt').value='';refresh();alert('هزینه ثبت شد');
+}
 function showExpenses(){const now=today(),month=now.slice(0,7),from=$('expenseFrom').value,to=$('expenseTo').value;if(from&&to&&from>to){alert('تاریخ شروع نباید بعد از تاریخ پایان باشد');return}const total=list=>list.reduce((a,e)=>a+(Number(e.amount)||0),0),paid=list=>list.reduce((a,e)=>a+expensePaidAmountOf(e),0),filtered=expenses.filter(e=>(!from||String(e.date||'')>=from)&&(!to||String(e.date||'')<=to));$('expenseSummary').innerHTML='هزینه امروز: <b>'+money(total(expenses.filter(e=>e.date===now)))+' تومان</b><br>هزینه این ماه: <b>'+money(total(expenses.filter(e=>(e.date||'').slice(0,7)===month)))+' تومان</b><br>کل هزینه ثبت‌شده: <b>'+money(total(expenses))+' تومان</b><br>پرداخت‌شده: <b>'+money(paid(expenses))+' تومان</b><br>مانده پرداخت هزینه‌ها: <b>'+money(expenses.reduce((a,e)=>a+expenseRemainingOf(e),0))+' تومان</b><br>هزینه در بازه انتخابی: <b>'+money(total(filtered))+' تومان</b>';$('expenseList').innerHTML=filtered.length?filtered.map(e=>{const overdue=expenseRemainingOf(e)>0&&e.dueDate&&e.dueDate<now;return '<div class="item"><b>'+escapeHTML(e.category||'سایر')+'</b><br>مبلغ کل: '+money(e.amount)+' تومان | پرداخت‌شده: '+money(expensePaidAmountOf(e))+' تومان | مانده: '+money(expenseRemainingOf(e))+' تومان<br>وضعیت: '+(expenseRemainingOf(e)===0?'تسویه کامل':overdue?'سررسید گذشته':expensePaidAmountOf(e)===0?'پرداخت نشده':'پرداخت ناقص')+'<br>تاریخ: '+escapeHTML(formatIranDate(e.date))+' | سررسید: '+escapeHTML(formatIranDate(e.dueDate||'—'))+'<br>طرف حساب: '+escapeHTML(e.payee||'—')+' | شماره سند: '+escapeHTML(e.reference||'—')+'<br>پرداخت‌کننده: '+escapeHTML(e.payer||'—')+' | روش پرداخت: '+escapeHTML(e.method||'—')+'<br>توضیحات: '+escapeHTML(e.note||'—')+(e.receipt&&e.receipt[0]&&attachmentURL(e.receipt[0])?'<br><a href="'+escapeHTML(attachmentURL(e.receipt[0]))+'" target="_blank" rel="noopener">مشاهده رسید</a>':'')+'<div class="actions"><button class="light" onclick="registerExpenseSettlement('+e.id+')">ثبت پرداخت بعدی</button><button class="light" onclick="editExpense('+e.id+')">ویرایش هزینه</button><button class="light" onclick="deleteExpense('+e.id+')">حذف هزینه</button></div></div>'}).join(''):'در این بازه هزینه‌ای ثبت نشده است'}
 function clearExpenseFilter(){$('expenseFrom').value='';$('expenseTo').value='';showExpenses()}
 function globalSearch(){const q=$('globalSearch').value.trim().toLowerCase();if(!q){$('invoiceList').innerHTML=transactions.map(transactionHTML).join('')||'هنوز فاکتوری ثبت نشده است';return}const found=transactions.filter(t=>[t.name,t.phone,t.invoice,t.type,t.note].join(' ').toLowerCase().includes(q));$('invoiceList').innerHTML=found.length?found.map(transactionHTML).join(''):'موردی پیدا نشد';$('invoices').classList.add('active');document.querySelectorAll('.panel').forEach(p=>{if(p.id!=='invoices')p.classList.remove('active')});document.querySelectorAll('#menu button').forEach(b=>b.classList.remove('active'))}
@@ -423,32 +452,92 @@ function initMarketFeed(){const cache=readMarketCache();if(cache)applyMarketCach
 
 function saveSettings(){settings={shopName:$('shopName').value,shopPhone:$('shopPhone').value,defaultTax:$('defaultTax').value};localStorage.setItem('zarrinSettings',JSON.stringify(settings));localStorage.setItem('zarrinMarketGold',$('marketGold').value);localStorage.setItem('zarrinMarketDollar',$('marketDollar').value);localStorage.setItem('zarrinMarketCoin',$('marketCoin').value);localStorage.setItem('zarrinMarketMolten',$('marketMolten').value);alert('تنظیمات ذخیره شد')}
 function loadSettings(){$('shopName').value=settings.shopName||'';$('shopPhone').value=settings.shopPhone||'';$('defaultTax').value=settings.defaultTax||0;$('marketGold').value=localStorage.getItem('zarrinMarketGold')||'';$('marketDollar').value=localStorage.getItem('zarrinMarketDollar')||'';$('marketCoin').value=localStorage.getItem('zarrinMarketCoin')||'';$('marketMolten').value=localStorage.getItem('zarrinMarketMolten')||''}
-function exportData(){const data={backupVersion:7,createdAt:new Date().toISOString(),transactions,currencyOpenings,currencyMarketRates,goldOpening,moltenOpening,cashEntries,expenses,settings,invoiceCounter,market:{gold:$('marketGold').value||'',dollar:$('marketDollar').value||'',coin:$('marketCoin').value||'',molten:$('marketMolten').value||''}};const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='zarrin-backup-'+today()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
-function importData(){
+async function expandAttachmentListForBackup(list){
+ if(!Array.isArray(list))return list;
+ const output=[];
+ for(const item of list){
+  if(!item||typeof item!=='object'){output.push(item);continue}
+  let data=typeof item.data==='string'&&item.data?item.data:'';
+  if(!data&&item.attachmentId){const saved=await idbGetAttachment(item.attachmentId);if(!saved||!saved.blob)throw Error('پیوست برای پشتیبان‌گیری پیدا نشد: '+(item.name||item.attachmentId));data=await blobToDataURL(saved.blob)}
+  const portable={...item};delete portable.attachmentId;portable.data=data;output.push(portable);
+ }
+ return output;
+}
+async function exportData(){
+ try{
+  const txSnapshot=JSON.parse(JSON.stringify(transactions)),expenseSnapshot=JSON.parse(JSON.stringify(expenses));
+  for(const t of txSnapshot)if(Array.isArray(t.attachments))t.attachments=await expandAttachmentListForBackup(t.attachments);
+  for(const e of expenseSnapshot)if(Array.isArray(e.receipt))e.receipt=await expandAttachmentListForBackup(e.receipt);
+  const data={backupVersion:8,createdAt:new Date().toISOString(),transactions:txSnapshot,currencyOpenings,currencyMarketRates,goldOpening,moltenOpening,cashEntries,expenses:expenseSnapshot,settings,invoiceCounter,market:{gold:$('marketGold').value||'',dollar:$('marketDollar').value||'',coin:$('marketCoin').value||'',molten:$('marketMolten').value||''}};
+  const content=JSON.stringify(data,null,2),blob=new Blob([content],{type:'application/json'});
+  if(blob.size>150*1024*1024)throw Error('حجم نسخه پشتیبان بیش از ۱۵۰ مگابایت است؛ پشتیبان‌گیری را به بخش‌های کوچک‌تر تقسیم کنید');
+  const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='zarrin-backup-'+today()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);
+  alert('نسخه پشتیبان کامل همراه با پیوست‌ها آماده شد. فایل را خارج از گوشی و در محل امن نگهداری کنید.');
+ }catch(error){alert('پشتیبان‌گیری کامل نشد؛ فایل ناقص ساخته نشد. علت: '+(error&&error.message?error.message:'خطای نامشخص'))}
+}
+async function importData(){
  const file=$('backupFile').files[0];if(!file){alert('ابتدا فایل پشتیبان را انتخاب کنید');return}
- const reader=new FileReader();reader.onload=()=>{
+ const reader=new FileReader();
+ reader.onload=async()=>{
+  const createdIds=[];
   try{
    const d=JSON.parse(reader.result),version=Number(d&&d.backupVersion||1);
-   if(!d||!Array.isArray(d.transactions)||version>7||version<1)throw Error('نسخه یا ساختار پشتیبان معتبر نیست');
+   if(!d||!Array.isArray(d.transactions)||version>8||version<1)throw Error('نسخه یا ساختار پشتیبان معتبر نیست');
    const incomingCash=Array.isArray(d.cashEntries)?d.cashEntries:[],incomingExpenses=Array.isArray(d.expenses)?d.expenses:[],incomingCurrency=Array.isArray(d.currencyOpenings)?d.currencyOpenings:[],incomingRates=d.currencyMarketRates&&typeof d.currencyMarketRates==='object'&&!Array.isArray(d.currencyMarketRates)?d.currencyMarketRates:{};
    if(!d.transactions.every(t=>t&&typeof t==='object'&&typeof t.kind==='string'&&Number.isFinite(Number(t.total||0))&&(!t.date||isValidISODate(t.date))))throw Error('فاکتور نامعتبر');
    if(!incomingCash.every(c=>c&&typeof c==='object'&&['in','out'].includes(c.direction)&&Number.isFinite(Number(c.amount))&&Number(c.amount)>0&&(!c.date||isValidISODate(c.date))))throw Error('سند صندوق نامعتبر');
    if(!incomingExpenses.every(e=>e&&typeof e==='object'&&Number.isFinite(Number(e.amount))&&Number(e.amount)>0&&(!e.date||isValidISODate(e.date))&&(!e.dueDate||isValidISODate(e.dueDate))))throw Error('هزینه نامعتبر');
    if(!incomingCurrency.every(o=>o&&typeof o.type==='string'&&o.type.trim()&&Number.isFinite(Number(o.quantity))&&Number(o.quantity)>=0&&Number.isFinite(Number(o.unitCost))&&Number(o.unitCost)>=0&&(!o.date||isValidISODate(o.date))))throw Error('موجودی ارز نامعتبر');
    if(!Object.entries(incomingRates).every(([k,v])=>k.trim()&&v&&Number.isFinite(Number(v.rate))&&Number(v.rate)>0))throw Error('نرخ بازار ارز نامعتبر');
-   if(d.goldOpening!=null&&!(typeof d.goldOpening==='object'&&Number.isFinite(Number(d.goldOpening.quantity))&&Number(d.goldOpening.quantity)>=0&&Number.isFinite(Number(d.goldOpening.unitCost))&&Number(d.goldOpening.unitCost)>=0&&(!d.goldOpening.date||isValidISODate(d.goldOpening.date))))throw Error('موجودی اولیه طلا نامعتبر');if(d.moltenOpening!=null&&!(typeof d.moltenOpening==='object'&&Number.isFinite(Number(d.moltenOpening.quantity))&&Number(d.moltenOpening.quantity)>=0&&Number.isFinite(Number(d.moltenOpening.unitCost))&&Number(d.moltenOpening.unitCost)>=0&&(!d.moltenOpening.date||isValidISODate(d.moltenOpening.date))))throw Error('موجودی اولیه آب‌شده نامعتبر');
+   if(d.goldOpening!=null&&!(typeof d.goldOpening==='object'&&Number.isFinite(Number(d.goldOpening.quantity))&&Number(d.goldOpening.quantity)>=0&&Number.isFinite(Number(d.goldOpening.unitCost))&&Number(d.goldOpening.unitCost)>=0&&(!d.goldOpening.date||isValidISODate(d.goldOpening.date))))throw Error('موجودی اولیه طلا نامعتبر');
+   if(d.moltenOpening!=null&&!(typeof d.moltenOpening==='object'&&Number.isFinite(Number(d.moltenOpening.quantity))&&Number(d.moltenOpening.quantity)>=0&&Number.isFinite(Number(d.moltenOpening.unitCost))&&Number(d.moltenOpening.unitCost)>=0&&(!d.moltenOpening.date||isValidISODate(d.moltenOpening.date))))throw Error('موجودی اولیه آب‌شده نامعتبر');
    for(const e of incomingExpenses){if(e.paidAmount!=null&&(!Number.isFinite(Number(e.paidAmount))||Number(e.paidAmount)<0||Number(e.paidAmount)>Number(e.amount)))throw Error('مبلغ پرداخت هزینه نامعتبر');if(e.paymentHistory!=null&&(!Array.isArray(e.paymentHistory)||!e.paymentHistory.every(p=>p&&Number.isFinite(Number(p.amount))&&Number(p.amount)>0&&(!p.date||isValidISODate(p.date)))))throw Error('تاریخچه پرداخت هزینه نامعتبر')}
    for(const t of d.transactions){if(t.paidAmount!=null&&(!Number.isFinite(Number(t.paidAmount))||Number(t.paidAmount)<0||Number(t.paidAmount)>Number(t.total||0)))throw Error('مبلغ پرداخت فاکتور نامعتبر');if(t.paymentHistory!=null&&(!Array.isArray(t.paymentHistory)||!t.paymentHistory.every(p=>p&&Number.isFinite(Number(p.amount))&&Number(p.amount)>0&&(!p.date||isValidISODate(p.date)))))throw Error('تاریخچه پرداخت فاکتور نامعتبر')}
    if(!confirm('اطلاعات فعلی با اطلاعات فایل جایگزین شود؟ قبل از ادامه از اطلاعات فعلی نسخه پشتیبان بگیرید.'))return;
+   if(!attachmentStorageReady)throw Error('حافظه پیوست‌ها آماده نیست؛ بازیابی برای جلوگیری از ناقص‌شدن اطلاعات متوقف شد');
    const old={transactions,currencyOpenings,currencyMarketRates,goldOpening,moltenOpening,cashEntries,expenses,settings,invoiceCounter};
+   const extraKeys=['zarrinSettings','zarrinMarketGold','zarrinMarketDollar','zarrinMarketCoin','zarrinMarketMolten'],oldExtra={};extraKeys.forEach(k=>oldExtra[k]=localStorage.getItem(k));
+   const incomingTransactions=[];
+   for(const t of d.transactions){
+    const next={...t};
+    if(Array.isArray(t.attachments)){
+     const portable=t.attachments.map(a=>{if(!a||typeof a!=='object')return a;const copy={...a};delete copy.attachmentId;return copy});
+     next.attachments=await migrateAttachmentList(portable,createdIds);
+    }
+    incomingTransactions.push(next);
+   }
+   const preparedExpenses=[];
+   for(const e of incomingExpenses){
+    const next={...e};
+    if(Array.isArray(e.receipt)){
+     const portable=e.receipt.map(a=>{if(!a||typeof a!=='object')return a;const copy={...a};delete copy.attachmentId;return copy});
+     next.receipt=await migrateAttachmentList(portable,createdIds);
+    }
+    preparedExpenses.push(next);
+   }
+   transactions=incomingTransactions;currencyOpenings=incomingCurrency;currencyMarketRates=incomingRates;
+   goldOpening=d.goldOpening&&typeof d.goldOpening==='object'?d.goldOpening:null;
+   moltenOpening=d.moltenOpening&&typeof d.moltenOpening==='object'?d.moltenOpening:null;
+   cashEntries=incomingCash;expenses=preparedExpenses;settings=d.settings&&typeof d.settings==='object'?d.settings:{};
+   invoiceCounter=Math.max(Number(d.invoiceCounter)||0,...transactions.map(t=>Number((String(t.invoice||'').match(/(\d+)$/)||[])[1])||0));
    try{
-    transactions=d.transactions;currencyOpenings=incomingCurrency;currencyMarketRates=incomingRates;goldOpening=d.goldOpening&&typeof d.goldOpening==='object'?d.goldOpening:null;moltenOpening=d.moltenOpening&&typeof d.moltenOpening==='object'?d.moltenOpening:null;cashEntries=incomingCash;expenses=incomingExpenses;settings=d.settings&&typeof d.settings==='object'?d.settings:{};invoiceCounter=Math.max(Number(d.invoiceCounter)||0,...transactions.map(t=>Number((String(t.invoice||'').match(/(\d+)$/)||[])[1])||0));
     saveAll();localStorage.setItem('zarrinSettings',JSON.stringify(settings));
     if(d.market&&typeof d.market==='object'){$('marketGold').value=d.market.gold||'';$('marketDollar').value=d.market.dollar||'';$('marketCoin').value=d.market.coin||'';$('marketMolten').value=d.market.molten||'';localStorage.setItem('zarrinMarketGold',$('marketGold').value);localStorage.setItem('zarrinMarketDollar',$('marketDollar').value);localStorage.setItem('zarrinMarketCoin',$('marketCoin').value);localStorage.setItem('zarrinMarketMolten',$('marketMolten').value)}
-    loadSettings();refresh();alert('بازیابی انجام شد')
-   }catch(writeError){transactions=old.transactions;currencyOpenings=old.currencyOpenings;currencyMarketRates=old.currencyMarketRates;goldOpening=old.goldOpening;moltenOpening=old.moltenOpening;cashEntries=old.cashEntries;expenses=old.expenses;settings=old.settings;invoiceCounter=old.invoiceCounter;try{saveAll();localStorage.setItem('zarrinSettings',JSON.stringify(settings))}catch(ignore){}throw writeError}
-  }catch(e){alert('فایل پشتیبان معتبر نیست یا ذخیره آن ممکن نشد؛ اطلاعات قبلی تا حد امکان حفظ شد')}
- };reader.readAsText(file)
+   }catch(writeError){
+    transactions=old.transactions;currencyOpenings=old.currencyOpenings;currencyMarketRates=old.currencyMarketRates;goldOpening=old.goldOpening;moltenOpening=old.moltenOpening;cashEntries=old.cashEntries;expenses=old.expenses;settings=old.settings;invoiceCounter=old.invoiceCounter;
+    try{saveAll()}catch(ignore){}
+    extraKeys.forEach(k=>{try{if(oldExtra[k]===null)localStorage.removeItem(k);else localStorage.setItem(k,oldExtra[k])}catch(ignore){}});
+    throw writeError;
+   }
+   loadSettings();refresh();alert('بازیابی کامل شد؛ معاملات و پیوست‌ها بازیابی شدند.');
+  }catch(error){
+   if(createdIds.length){try{await idbDeleteAttachments(createdIds)}catch(ignore){}}
+   createdIds.forEach(id=>{const url=attachmentURLCache.get(id);if(url&&url.startsWith('blob:'))URL.revokeObjectURL(url);attachmentURLCache.delete(id)});
+   alert('بازیابی انجام نشد؛ اطلاعات قبلی حفظ شد. علت: '+(error&&error.message?error.message:'ساختار فایل نامعتبر است'));
+  }
+ };
+ reader.onerror=()=>alert('خواندن فایل پشتیبان ناموفق بود؛ اطلاعات فعلی تغییر نکردند');
+ reader.readAsText(file);
 }
 function renderAttachmentLinks(list){if(!Array.isArray(list)||!list.length)return '<span class="small">پیوستی ثبت نشده است.</span>';return list.map((a,i)=>{const data=attachmentURL(a),name=escapeHTML(a.name||('پیوست '+(i+1)));if(!data.startsWith('data:image/')&&!data.startsWith('data:application/pdf'))return '<div class="small">'+name+' (فایل قابل بازکردن نیست)</div>';const link='<a href="'+escapeHTML(data)+'" target="_blank" rel="noopener">'+name+' — بازکردن فایل</a>';return a.type&&a.type.startsWith('image/')?'<div class="attachment-preview">'+link+'<br><a href="'+escapeHTML(data)+'" target="_blank" rel="noopener"><img src="'+escapeHTML(data)+'" alt="'+name+'" loading="lazy"></a></div>':'<div class="attachment-preview">'+link+' <span class="small">(PDF)</span></div>'}).join('')}
 function renderPrintableAttachments(list){if(!Array.isArray(list)||!list.length)return '<p>پیوستی ثبت نشده است.</p>';return list.map((a,i)=>{const data=attachmentURL(a),name=escapeHTML(a.name||('پیوست '+(i+1)));if(data.startsWith('data:image/'))return '<figure><figcaption>'+name+'</figcaption><img class="print-attachment-image" src="'+escapeHTML(data)+'" alt="'+name+'"></figure>';if(data.startsWith('data:application/pdf'))return '<p>'+name+' — فایل PDF همراه فاکتور ذخیره شده است؛ برای مشاهده و چاپ جداگانه، <a href="'+escapeHTML(data)+'" target="_blank" rel="noopener">بازکردن PDF</a>.</p>';return '<p>'+name+' (فایل قابل نمایش نیست)</p>'}).join('')}
