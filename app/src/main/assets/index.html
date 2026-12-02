@@ -1080,8 +1080,11 @@ async function importData(){
      if(oldStateRaw===null)localStorage.removeItem('zarrinState');else localStorage.setItem('zarrinState',oldStateRaw);
      if(oldEncryptedState===null)localStorage.removeItem('zarrinStateEncrypted');else localStorage.setItem('zarrinStateEncrypted',oldEncryptedState);
     }catch(ignore){}
-    const restoredStateRaw=oldStateRaw;
-    try{consolidatedState=restoredStateRaw===null?null:JSON.parse(restoredStateRaw);consolidatedStateError=false}catch(ignore){consolidatedState=null;consolidatedStateError=true}
+    try{
+     const restoredStateRaw=oldEncryptedState!==null?securityBridge.decryptLocalData(oldEncryptedState):oldStateRaw;
+     if(typeof restoredStateRaw==='string'&&restoredStateRaw.startsWith('ERROR:'))throw Error('بازیابی وضعیت رمزگذاری‌شده قبلی ناموفق بود');
+     consolidatedState=restoredStateRaw===null?null:JSON.parse(restoredStateRaw);consolidatedStateError=false;
+    }catch(ignore){consolidatedState=null;consolidatedStateError=true}
     storageReadErrors.splice(0,storageReadErrors.length,...oldReadErrors);
     extraKeys.forEach(k=>{try{if(oldExtra[k]===null)localStorage.removeItem(k);else localStorage.setItem(k,oldExtra[k])}catch(ignore){}});
     $('marketGold').value=oldExtra.zarrinMarketGold||'';$('marketDollar').value=oldExtra.zarrinMarketDollar||'';$('marketCoin').value=oldExtra.zarrinMarketCoin||'';$('marketMolten').value=oldExtra.zarrinMarketMolten||'';
