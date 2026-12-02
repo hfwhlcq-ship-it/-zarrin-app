@@ -548,7 +548,8 @@ async function importData(){
    for(const e of incomingExpenses){if(e.paidAmount!=null&&(!Number.isFinite(Number(e.paidAmount))||Number(e.paidAmount)<0||Number(e.paidAmount)>Number(e.amount)))throw Error('مبلغ پرداخت هزینه نامعتبر');if(e.paymentHistory!=null&&(!Array.isArray(e.paymentHistory)||!e.paymentHistory.every(p=>p&&Number.isFinite(Number(p.amount))&&Number(p.amount)>0&&(!p.date||isValidISODate(p.date)))))throw Error('تاریخچه پرداخت هزینه نامعتبر')}
    for(const t of d.transactions){if(t.paidAmount!=null&&(!Number.isFinite(Number(t.paidAmount))||Number(t.paidAmount)<0||Number(t.paidAmount)>Number(t.total||0)))throw Error('مبلغ پرداخت فاکتور نامعتبر');if(t.paymentHistory!=null&&(!Array.isArray(t.paymentHistory)||!t.paymentHistory.every(p=>p&&Number.isFinite(Number(p.amount))&&Number(p.amount)>0&&(!p.date||isValidISODate(p.date)))))throw Error('تاریخچه پرداخت فاکتور نامعتبر')}
    if(!confirm('اطلاعات فعلی با اطلاعات فایل جایگزین شود؟ قبل از ادامه از اطلاعات فعلی نسخه پشتیبان بگیرید.'))return;
-   if(!attachmentStorageReady)throw Error('حافظه پیوست‌ها آماده نیست؛ بازیابی برای جلوگیری از ناقص‌شدن اطلاعات متوقف شد');
+   const hasIncomingAttachments=d.transactions.some(t=>Array.isArray(t.attachments)&&t.attachments.length>0)||incomingExpenses.some(e=>Array.isArray(e.receipt)&&e.receipt.length>0);
+   if(hasIncomingAttachments&&!attachmentDB)throw Error('حافظه پیوست‌ها در این دستگاه در دسترس نیست؛ فایل پشتیبان دست‌نخورده باقی ماند و بازیابی متوقف شد');
    const old={transactions,currencyOpenings,currencyMarketRates,goldOpening,moltenOpening,cashEntries,expenses,settings,invoiceCounter};
    oldAttachmentIds=[...new Set([...transactions.flatMap(t=>attachmentIdsFrom(t.attachments)),...expenses.flatMap(e=>attachmentIdsFrom(e.receipt))])];
    const oldStateRaw=localStorage.getItem('zarrinState'),oldReadErrors=storageReadErrors.slice();
@@ -597,6 +598,7 @@ async function importData(){
    const retained=new Set([...transactions.flatMap(t=>attachmentIdsFrom(t.attachments)),...expenses.flatMap(e=>attachmentIdsFrom(e.receipt))]);
    const staleIds=oldAttachmentIds.filter(id=>!retained.has(id));
    if(staleIds.length){try{await idbDeleteAttachments(staleIds);forgetAttachmentIds(staleIds)}catch(cleanupError){alert('اطلاعات بازیابی شد، اما پاک‌سازی فایل‌های پیوست قدیمی کامل نشد.')}}
+   attachmentStorageReady=!!attachmentDB;
    loadSettings();refresh();alert('بازیابی کامل شد؛ معاملات و پیوست‌ها بازیابی شدند.');
   }catch(error){
    if(!committed&&createdIds.length){try{await idbDeleteAttachments(createdIds)}catch(ignore){}forgetAttachmentIds(createdIds)}
