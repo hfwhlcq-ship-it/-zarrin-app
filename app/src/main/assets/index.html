@@ -144,7 +144,11 @@ hr{border:0;border-top:1px solid #555}
 <section id="reports" class="panel"><h2>گزارش معاملات</h2><div class="grid2"><div><label>از تاریخ</label><input id="reportFrom" type="hidden" data-iso-date><div class="jalali-date-wrap"><input id="reportFrom__fa" type="text" inputmode="numeric" autocomplete="off" placeholder="سال/ماه/روز شمسی" aria-label="تاریخ شمسی"><button type="button" class="jalali-date-toggle" onclick="toggleJalaliCalendar('reportFrom')">📅</button><div id="reportFrom__calendar" class="jalali-calendar hidden"></div></div></div><div><label>تا تاریخ</label><input id="reportTo" type="hidden" data-iso-date><div class="jalali-date-wrap"><input id="reportTo__fa" type="text" inputmode="numeric" autocomplete="off" placeholder="سال/ماه/روز شمسی" aria-label="تاریخ شمسی"><button type="button" class="jalali-date-toggle" onclick="toggleJalaliCalendar('reportTo')">📅</button><div id="reportTo__calendar" class="jalali-calendar hidden"></div></div></div></div><button class="primary" onclick="showReports()">نمایش گزارش این بازه</button><div id="reportContent" class="result"></div><p class="small">سود تحقق‌یافته بر اساس میانگین موزون بهای تمام‌شده محاسبه می‌شود؛ مالیات فروش جزو سود نیست. ارزش بازار موجودی با سود قطعی فروش تفاوت دارد.</p></section>
 <section id="ledger" class="panel"><h2>دفتر روزانه</h2><div id="ledgerContent"></div></section>
 <section id="audit" class="panel"><h2>دفتر سوابق تغییرات</h2><p class="small">این دفتر تغییرات و ابطال‌های ثبت‌شده را از سوابق هر سند جمع‌آوری می‌کند. تا پیش از پیاده‌سازی ورود کارکنان، نام ثبت‌کننده «کاربر برنامه» است.</p><div id="auditLogList"></div></section>
-<section id="settings" class="panel"><h2>تنظیمات برنامه</h2><label>نام فروشگاه</label><input id="shopName" placeholder="نام طلافروشی"><label>شماره تماس فروشگاه</label><input id="shopPhone"><label>درصد مالیات پیش‌فرض</label><input id="defaultTax" type="number" value="0"><button class="primary" onclick="saveSettings()">ذخیره تنظیمات</button><hr><h3>پشتیبان اطلاعات</h3><button class="light" onclick="exportData()">دریافت فایل پشتیبان</button><label>بازیابی فایل پشتیبان</label><input type="file" id="backupFile" accept=".json"><button class="light" onclick="importData()">بازیابی اطلاعات</button><p class="small">اطلاعات در حافظه همین مرورگر ذخیره می‌شود. فایل پشتیبان JSON شامل معاملات، پرداخت‌ها، هزینه‌ها، موجودی‌ها، سوابق و پیوست‌هاست؛ آن را به‌صورت منظم خارج از گوشی و در دو محل امن نگهداری کنید. بازیابی، اطلاعات فعلی را با اطلاعات فایل جایگزین می‌کند.</p><hr><h3>وضعیت امنیت و دسترسی</h3><div class="notice-card"><b>هشدار: این نسخه هنوز برای استفاده چندکاربره و تولید نهایی ایمن‌سازی نشده است.</b><br>ورود با نام کاربری و رمز، نقش مدیر و کارمند، محدودیت دسترسی، رمزگذاری پایگاه داده و ثبت نام واقعی کارمند در سوابق هنوز پیاده‌سازی نشده‌اند. فعلاً سوابق تغییرات با عنوان «کاربر برنامه» ثبت می‌شوند و داده‌های محلی مرورگر به‌تنهایی رمزگذاری‌شده نیستند. تا تکمیل این موارد، از دستگاه قفل‌شده استفاده کنید، فایل پشتیبان را رمزگذاری‌شده و خارج از گوشی نگهداری کنید و این نسخه را تنها محل نگهداری اسناد مالی قرار ندهید.</div></section>
+<section id="settings" class="panel"><h2>تنظیمات برنامه</h2><label>نام فروشگاه</label><input id="shopName" placeholder="نام طلافروشی"><label>شماره تماس فروشگاه</label><input id="shopPhone"><label>درصد مالیات پیش‌فرض</label><input id="defaultTax" type="number" value="0"><button class="primary" onclick="saveSettings()">ذخیره تنظیمات</button><hr><h3>پشتیبان اطلاعات</h3><button class="light" onclick="exportData()">دریافت فایل پشتیبان</button><label>بازیابی فایل پشتیبان</label><input type="file" id="backupFile" accept=".json"><button class="light" onclick="importData()">بازیابی اطلاعات</button><p class="small">اطلاعات در حافظه همین مرورگر ذخیره می‌شود. فایل پشتیبان JSON شامل معاملات، پرداخت‌ها، هزینه‌ها، موجودی‌ها، سوابق و پیوست‌هاست؛ آن را به‌صورت منظم خارج از گوشی و در دو محل امن نگهداری کنید. بازیابی، اطلاعات فعلی را با اطلاعات فایل جایگزین می‌کند.</p><hr><h3>حساب‌های کاربری</h3>
+<div class="notice-card">ورود مدیر و کارمند با PIN امن انجام می‌شود. رمز PIN در برنامه به‌صورت متن ساده نگهداری نمی‌شود. مدیر می‌تواند حساب کارمند بسازد یا دسترسی او را غیرفعال کند.</div>
+<div class="grid2"><div><label>نام کارمند جدید</label><input id="newEmployeeName" maxlength="60" placeholder="نام و نام خانوادگی"></div><div><label>رمز ورود کارمند (۶ تا ۱۲ رقم)</label><input id="newEmployeePin" type="password" inputmode="numeric" maxlength="12" autocomplete="new-password"></div></div>
+<button class="primary" onclick="addEmployeeFromSettings()">افزودن کارمند</button><div id="employeeList"></div>
+<hr><h3>وضعیت امنیت و دسترسی</h3><div class="notice-card" id="securityStatus"><b>اطلاعات مالی با کلید Android Keystore رمزگذاری می‌شوند.</b><br>پیوست‌ها نیز در حافظه محلی رمزگذاری خواهند شد. فایل پشتیبان با رمز عبوری که خودتان تعیین می‌کنید رمزگذاری می‌شود. برای بازیابی پشتیبان روی دستگاه دیگر، همان رمز عبور لازم است. این نسخه همچنان نیازمند آزمایش عملی روی گوشی و بازبینی امنیتی مستقل پیش از استفاده به‌عنوان تنها محل نگهداری اسناد مالی است.</div></section>
 </div>
 <footer>زرین - نسخه آزمایشی اصلاح‌شده</footer>
 
@@ -168,10 +172,26 @@ function renderJalaliCalendar(id){const box=$(id+'__calendar'),st=jalaliStates[i
 function initJalaliDateInputs(){document.querySelectorAll('[data-iso-date]').forEach(el=>{const view=$(el.id+'__fa');if(!view)return;view.addEventListener('change',()=>applyJalaliText(el.id));view.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();applyJalaliText(el.id)}})});document.addEventListener('click',e=>{if(!e.target.closest('.jalali-date-wrap'))document.querySelectorAll('.jalali-calendar').forEach(x=>x.classList.add('hidden'))});syncJalaliDateInputs()}
 function askJalaliDate(label,iso,allowEmpty=false){const shown=isoToJalali(iso)||'';const value=prompt(label+' (شمسی: سال/ماه/روز):',shown);if(value===null)return null;if(allowEmpty&&!value.trim())return '';const parsed=jalaliToISO(value);if(!parsed){alert('تاریخ شمسی معتبر نیست. نمونه: ۱۴۰۵/۰۹/۱۱');return null}return parsed}
 
+const securityBridge=window.ZarrinSecurityBridge||null;
+const nativeAuthenticatedAtLoad=!!(securityBridge&&securityBridge.isAuthenticated&&securityBridge.isAuthenticated()==='true');
 const storageReadErrors=[];
 let consolidatedState=null,consolidatedStateError=false;
-try{const raw=localStorage.getItem('zarrinState');if(raw!==null){consolidatedState=JSON.parse(raw);if(!consolidatedState||typeof consolidatedState!=='object'||Array.isArray(consolidatedState))throw Error('ساختار ذخیره یکپارچه نامعتبر است')}}catch(error){consolidatedStateError=true;storageReadErrors.push('zarrinState')}
+try{
+ if(nativeAuthenticatedAtLoad){
+  const encrypted=localStorage.getItem('zarrinStateEncrypted');
+  if(encrypted!==null){
+   const plain=securityBridge.decryptLocalData(encrypted);
+   if(typeof plain!=='string'||plain.startsWith('ERROR:'))throw Error('رمزگشایی اطلاعات مالی ناموفق است');
+   consolidatedState=JSON.parse(plain);
+  }else{
+   const legacy=localStorage.getItem('zarrinState');
+   if(legacy!==null)consolidatedState=JSON.parse(legacy);
+  }
+  if(consolidatedState!==null&&(!consolidatedState||typeof consolidatedState!=='object'||Array.isArray(consolidatedState)))throw Error('ساختار ذخیره یکپارچه نامعتبر است');
+ }
+}catch(error){consolidatedStateError=true;storageReadErrors.push('zarrinStateEncrypted')}
 const read=(key,def=[])=>{
+ if(!nativeAuthenticatedAtLoad)return def;
  if(consolidatedStateError){if(!storageReadErrors.includes(key))storageReadErrors.push(key);return def}
  if(consolidatedState&&Object.prototype.hasOwnProperty.call(consolidatedState,key))return consolidatedState[key]??def;
  try{const raw=localStorage.getItem(key);if(raw===null)return def;return JSON.parse(raw)??def}
@@ -190,7 +210,7 @@ let stockCounts=read('zarrinStockCounts');
 let stockAdjustments=read('zarrinStockAdjustments');
 let expenses=read('zarrinExpenses');
 let settings=read('zarrinSettings',{});
-let invoiceCounter=Number(read('zarrinInvoiceCounter',localStorage.getItem('zarrinInvoiceCounter')||0))||0;
+let invoiceCounter=Number(read('zarrinInvoiceCounter',0))||0;
 function markStorageReadError(key){if(!storageReadErrors.includes(key))storageReadErrors.push(key)}
 if(!Array.isArray(transactions)){markStorageReadError('zarrinTransactions');transactions=[]}
 if(!Array.isArray(currencyOpenings)){markStorageReadError('zarrinCurrencyOpenings');currencyOpenings=[]}
@@ -207,48 +227,40 @@ if(!Number.isFinite(invoiceCounter)||invoiceCounter<0){markStorageReadError('zar
 function updateClock(){const d=new Date();$('zarrinClock').textContent='تاریخ: '+new Intl.DateTimeFormat('fa-IR-u-ca-persian-nu-arab',{year:'numeric',month:'2-digit',day:'2-digit'}).format(d)+' | ساعت: '+d.toLocaleTimeString('fa-IR')}
 updateClock();setInterval(updateClock,1000);
 
-function show(id,btn){document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));$(id).classList.add('active');document.querySelectorAll('#menu button').forEach(b=>b.classList.remove('active'));if(btn)btn.classList.add('active');refresh()}
+function show(id,btn){if(id==='settings'&&(!securityBridge||!securityBridge.isManager||securityBridge.isManager()!=='true')){alert('دسترسی به تنظیمات فقط برای مدیر مجاز است');return}document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));$(id).classList.add('active');document.querySelectorAll('#menu button').forEach(b=>b.classList.remove('active'));if(btn)btn.classList.add('active');refresh()}
 function restoreCommittedCoreState(){
  const get=(key,fallback)=>{
   if(consolidatedState&&!consolidatedStateError&&Object.prototype.hasOwnProperty.call(consolidatedState,key))return consolidatedState[key]??fallback;
   try{const raw=localStorage.getItem(key);return raw===null?fallback:JSON.parse(raw)??fallback}catch(error){return fallback}
  };
  transactions=get('zarrinTransactions',[]);currencyOpenings=get('zarrinCurrencyOpenings',[]);currencyMarketRates=get('zarrinCurrencyMarketRates',{});
- goldOpening=get('zarrinGoldOpening',null);moltenOpening=get('zarrinMoltenOpening',null);cashEntries=get('zarrinCash',[]);stockCounts=get('zarrinStockCounts',[]);stockAdjustments=get('zarrinStockAdjustments',[]);expenses=get('zarrinExpenses',[]);invoiceCounter=Number(get('zarrinInvoiceCounter',0))||0;
+ goldOpening=get('zarrinGoldOpening',null);moltenOpening=get('zarrinMoltenOpening',null);cashEntries=get('zarrinCash',[]);stockCounts=get('zarrinStockCounts',[]);stockAdjustments=get('zarrinStockAdjustments',[]);expenses=get('zarrinExpenses',[]);settings=get('zarrinSettings',{});invoiceCounter=Number(get('zarrinInvoiceCounter',0))||0;
 }
 function saveAll(allowStorageRecovery=false){
+ if(!securityBridge||!securityBridge.isAuthenticated||securityBridge.isAuthenticated()!=='true')throw Error('برای ذخیره اطلاعات ابتدا وارد حساب کاربری شوید');
  if(storageReadErrors.length&&!allowStorageRecovery){restoreCommittedCoreState();alert('به دلیل خطای خواندن اطلاعات قبلی، ذخیره جدید متوقف شد تا داده خراب روی اطلاعات سالم نوشته نشود. ابتدا از نسخه پشتیبان سالم بازیابی کنید.');throw Error('خطای خواندن داده‌های ذخیره‌شده: '+storageReadErrors.join(', '))}
  const values={
-  zarrinTransactions:transactions,
-  zarrinCurrencyOpenings:currencyOpenings,
-  zarrinCurrencyMarketRates:currencyMarketRates,
-  zarrinGoldOpening:goldOpening,
-  zarrinMoltenOpening:moltenOpening,
-  zarrinCash:cashEntries,
-  zarrinStockCounts:stockCounts,
-  zarrinStockAdjustments:stockAdjustments,
-  zarrinExpenses:expenses,
-  zarrinInvoiceCounter:Number(invoiceCounter)||0
+  zarrinTransactions:transactions,zarrinCurrencyOpenings:currencyOpenings,zarrinCurrencyMarketRates:currencyMarketRates,
+  zarrinGoldOpening:goldOpening,zarrinMoltenOpening:moltenOpening,zarrinCash:cashEntries,
+  zarrinStockCounts:stockCounts,zarrinStockAdjustments:stockAdjustments,zarrinExpenses:expenses,
+  zarrinSettings:settings,zarrinInvoiceCounter:Number(invoiceCounter)||0
  };
- const payload=JSON.stringify(values),previousSnapshot=localStorage.getItem('zarrinState'),legacyKeys=Object.keys(values),previousLegacy={};
- if(previousSnapshot===null)legacyKeys.forEach(key=>previousLegacy[key]=localStorage.getItem(key));
+ const payload=JSON.stringify(values),encrypted=securityBridge.encryptLocalData(payload);
+ if(typeof encrypted!=='string'||!encrypted.startsWith('ZARRIN1:')){restoreCommittedCoreState();throw Error('رمزگذاری و ذخیره اطلاعات ناموفق بود؛ نسخه قبلی حفظ شد')}
+ const previousEncrypted=localStorage.getItem('zarrinStateEncrypted');
  try{
-  localStorage.setItem('zarrinState',payload);
+  localStorage.setItem('zarrinStateEncrypted',encrypted);
+  const legacyKeys=['zarrinState','zarrinTransactions','zarrinCurrencyOpenings','zarrinCurrencyMarketRates','zarrinGoldOpening','zarrinMoltenOpening','zarrinCash','zarrinStockCounts','zarrinStockAdjustments','zarrinExpenses','zarrinSettings','zarrinInvoiceCounter'];
+  legacyKeys.forEach(key=>localStorage.removeItem(key));
+  if(localStorage.getItem('zarrinState')!==null||localStorage.getItem('zarrinSettings')!==null)throw Error('پاک‌سازی نسخه قدیمی کامل نشد');
  }catch(error){
-  let previous=null;
-  if(previousSnapshot!==null){try{previous=JSON.parse(previousSnapshot)}catch(ignore){}}
-  const restore=(key,fallback)=>{
-   if(previous&&Object.prototype.hasOwnProperty.call(previous,key))return previous[key]??fallback;
-   try{return previousLegacy[key]===null||previousLegacy[key]===undefined?fallback:JSON.parse(previousLegacy[key])??fallback}catch(ignore){return fallback}
-  };
-  transactions=restore('zarrinTransactions',[]);currencyOpenings=restore('zarrinCurrencyOpenings',[]);currencyMarketRates=restore('zarrinCurrencyMarketRates',{});
-  goldOpening=restore('zarrinGoldOpening',null);moltenOpening=restore('zarrinMoltenOpening',null);cashEntries=restore('zarrinCash',[]);stockCounts=restore('zarrinStockCounts',[]);stockAdjustments=restore('zarrinStockAdjustments',[]);expenses=restore('zarrinExpenses',[]);invoiceCounter=Number(restore('zarrinInvoiceCounter',0))||0;
-  alert('ذخیره اطلاعات انجام نشد. نسخه یکپارچه قبلی دست‌نخورده باقی ماند و تغییرات جدید ثبت نشد. فضای ذخیره‌سازی را بررسی و نسخه پشتیبان تهیه کنید.');
+  try{if(previousEncrypted===null)localStorage.removeItem('zarrinStateEncrypted');else localStorage.setItem('zarrinStateEncrypted',previousEncrypted)}catch(ignore){}
+  restoreCommittedCoreState();
+  alert('ذخیره امن انجام نشد؛ نسخه قبلی حفظ شد. '+(error&&error.message?error.message:''));
   throw error;
  }
  consolidatedState=values;consolidatedStateError=false;
  if(allowStorageRecovery)storageReadErrors.length=0;
- legacyKeys.forEach(key=>{try{localStorage.removeItem(key)}catch(ignore){}});
  return true;
 }
 function paymentPreview(inputId,total){const raw=$(inputId).value.trim(),paid=raw===''?total:Number(raw);if(!Number.isFinite(paid)||paid<0||paid>total)return '<br><span style="color:#ff8585">مبلغ پرداخت‌شده باید بین صفر و مبلغ کل باشد.</span>';return '<br>پرداخت فعلی: '+money(paid)+' تومان<br>مانده: <strong>'+money(total-paid)+' تومان</strong>'}
@@ -262,7 +274,8 @@ function isVoidedRecord(record){return !!(record&&(record.voidedAt||record.voide
 function activeTransactions(list=transactions){return list.filter(t=>t&&!isVoidedRecord(t))}
 function activeExpenses(list=expenses){return list.filter(e=>e&&!isVoidedRecord(e))}
 function activeCashEntries(list=cashEntries){return list.filter(c=>c&&!isVoidedRecord(c))}
-function auditEvent(record,event,reason,before,after){if(!Array.isArray(record.auditHistory))record.auditHistory=[];record.auditHistory.push({id:Date.now(),event,reason:String(reason||'').trim(),at:new Date().toISOString(),actor:'کاربر برنامه',before:before==null?null:JSON.parse(JSON.stringify(before)),after:after==null?null:JSON.parse(JSON.stringify(after))})}
+function currentActor(){try{const s=JSON.parse(securityBridge.getSessionInfo());return s&&s.authenticated?s.name+' ('+(s.role==='manager'?'مدیر':'کارمند')+')':'نامشخص'}catch(e){return 'نامشخص'}}
+function auditEvent(record,event,reason,before,after){if(!Array.isArray(record.auditHistory))record.auditHistory=[];record.auditHistory.push({id:Date.now(),event,reason:String(reason||'').trim(),at:new Date().toISOString(),actor:currentActor(),before:before==null?null:JSON.parse(JSON.stringify(before)),after:after==null?null:JSON.parse(JSON.stringify(after))})}
 function recordedPaymentTotal(record,fallback){
  const history=Array.isArray(record&&record.paymentHistory)?record.paymentHistory:[];
  if(history.length)return history.reduce((sum,p)=>{const amount=Number(p&&p.amount);return sum+(Number.isFinite(amount)&&amount>0?amount:0)},0);
@@ -897,6 +910,7 @@ async function refreshMarketPrices(){const button=document.querySelector('button
 function initMarketFeed(){const cache=readMarketCache();if(cache)applyMarketCache(cache);renderMarketCacheStatus(cache,false);showInventory();refreshMarketPrices();setInterval(refreshMarketPrices,30*60*1000)}
 
 function saveSettings(){
+ if(!securityBridge||securityBridge.isManager()!=='true'){alert('فقط مدیر اجازه تغییر تنظیمات را دارد');return}
  const defaultTax=Number($('defaultTax').value);
  if(!Number.isFinite(defaultTax)||defaultTax<0||defaultTax>100){alert('درصد مالیات باید بین صفر تا ۱۰۰ باشد');return}
  const next={shopName:$('shopName').value.trim(),shopPhone:$('shopPhone').value.trim(),defaultTax:String(defaultTax)},before=JSON.parse(JSON.stringify(settings||{})),changed=JSON.stringify({shopName:before.shopName||'',shopPhone:before.shopPhone||'',defaultTax:String(before.defaultTax||0)})!==JSON.stringify(next);
@@ -904,10 +918,10 @@ function saveSettings(){
  if(changed&&(before.shopName||before.shopPhone||before.defaultTax!=null)){reason=prompt('علت تغییر تنظیمات فروشگاه (الزامی):','');if(reason===null)return;if(!reason.trim()){alert('علت تغییر تنظیمات الزامی است');return}reason=reason.trim()}
  const history=Array.isArray(before.auditHistory)?before.auditHistory.slice():[];
  settings={...next,auditHistory:history};if(changed)auditEvent(settings,'تغییر تنظیمات فروشگاه',reason,before,next);
- try{localStorage.setItem('zarrinSettings',JSON.stringify(settings));localStorage.setItem('zarrinMarketGold',$('marketGold').value);localStorage.setItem('zarrinMarketDollar',$('marketDollar').value);localStorage.setItem('zarrinMarketCoin',$('marketCoin').value);localStorage.setItem('zarrinMarketMolten',$('marketMolten').value)}catch(error){settings=before;alert('ذخیره تنظیمات انجام نشد؛ فضای ذخیره‌سازی را بررسی کنید.');return}
+ try{saveAll();localStorage.setItem('zarrinMarketGold',$('marketGold').value);localStorage.setItem('zarrinMarketDollar',$('marketDollar').value);localStorage.setItem('zarrinMarketCoin',$('marketCoin').value);localStorage.setItem('zarrinMarketMolten',$('marketMolten').value)}catch(error){settings=before;alert('ذخیره تنظیمات امن انجام نشد؛ اطلاعات قبلی حفظ شد.');return}
  alert('تنظیمات ذخیره شد')
 }
-function loadSettings(){$('shopName').value=settings.shopName||'';$('shopPhone').value=settings.shopPhone||'';$('defaultTax').value=settings.defaultTax||0;$('marketGold').value=localStorage.getItem('zarrinMarketGold')||'';$('marketDollar').value=localStorage.getItem('zarrinMarketDollar')||'';$('marketCoin').value=localStorage.getItem('zarrinMarketCoin')||'';$('marketMolten').value=localStorage.getItem('zarrinMarketMolten')||''}
+function loadSettings(){$('shopName').value=settings.shopName||'';$('shopPhone').value=settings.shopPhone||'';$('defaultTax').value=settings.defaultTax||0;$('marketGold').value=localStorage.getItem('zarrinMarketGold')||'';$('marketDollar').value=localStorage.getItem('zarrinMarketDollar')||'';$('marketCoin').value=localStorage.getItem('zarrinMarketCoin')||'';$('marketMolten').value=localStorage.getItem('zarrinMarketMolten')||'';if(securityBridge&&securityBridge.isManager()==='true')renderEmployeeList()}
 async function expandAttachmentListForBackup(list){
  if(!Array.isArray(list))return list;
  const output=[];
@@ -1285,10 +1299,50 @@ function initInvoiceSearchInputs(){
  });
  const global=$('globalSearch');if(global&&global.dataset.invoiceSearchBound!=='1'){global.dataset.invoiceSearchBound='1';global.addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();globalSearch()}})}
 }
+function renderAuthenticationGate(){
+ const gate=document.createElement('div');gate.id='zarrinAuthGate';gate.style.cssText='position:fixed;inset:0;z-index:100000;background:#090909;color:#f5d875;display:flex;align-items:center;justify-content:center;padding:22px;font-family:Tahoma,Arial,sans-serif';
+ let status={setup:false};try{status=JSON.parse(securityBridge.getAuthStatus()||'{}')}catch(e){}
+ const first=!status.setup;
+ gate.innerHTML='<div style="width:min(420px,100%);background:#1b1b1b;border:1px solid #b99332;border-radius:18px;padding:22px;text-align:right;box-shadow:0 10px 40px #000"><div style="text-align:center;font-size:38px">💎</div><h2 style="text-align:center;color:#e8c85e">ورود به زرین</h2><p style="color:#ddd;line-height:2">'+(first?'برای شروع، حساب مدیر اصلی را بسازید.':'برای مشاهده اطلاعات مالی، رمز ورود خود را وارد کنید.')+'</p>'+(first?'<label>نام مدیر</label><input id="authManagerName" autocomplete="name" style="width:100%;padding:12px;margin:6px 0 12px;background:#111;color:white;border:1px solid #555;border-radius:8px">':'')+'<label>رمز ورود ۶ تا ۱۲ رقم</label><input id="authPin" type="password" inputmode="numeric" maxlength="12" autocomplete="current-password" style="width:100%;padding:12px;margin:6px 0 12px;background:#111;color:white;border:1px solid #555;border-radius:8px"><div id="authError" style="color:#ff8585;min-height:24px;font-size:12px"></div><button id="authSubmit" style="width:100%;padding:13px;border:0;border-radius:9px;background:#d4af37;color:#111;font-weight:bold">'+(first?'ساخت حساب مدیر':'ورود')+'</button><p style="font-size:11px;color:#aaa;line-height:1.8">رمز را در اختیار دیگران قرار ندهید. پس از چند دقیقه بی‌فعالیتی، برنامه دوباره قفل می‌شود.</p></div>';
+ document.body.appendChild(gate);
+ const pin=gate.querySelector('#authPin'),submit=gate.querySelector('#authSubmit');
+ submit.addEventListener('click',()=>{
+  const resultText=first?securityBridge.setupManager(gate.querySelector('#authManagerName').value,pin.value):securityBridge.authenticate(pin.value);
+  let result={};try{result=JSON.parse(resultText||'{}')}catch(e){}
+  if(result.ok){gate.querySelector('#authError').textContent='ورود موفق؛ در حال بازکردن اطلاعات…';window.location.reload();return}
+  gate.querySelector('#authError').textContent=result.message||'ورود ناموفق بود';pin.value='';pin.focus();
+ });
+ pin.addEventListener('keydown',e=>{if(e.key==='Enter')submit.click()});
+}
+function isManagerSession(){return !!(securityBridge&&securityBridge.isManager&&securityBridge.isManager()==='true')}
+function renderEmployeeList(){
+ const box=$('employeeList');if(!box||!isManagerSession())return;
+ let employees=[];try{employees=JSON.parse(securityBridge.listEmployees()||'[]')}catch(e){}
+ box.innerHTML=employees.length?employees.map(e=>'<div class="item"><b>'+escapeHTML(e.name)+'</b> | '+(e.active?'فعال':'غیرفعال')+(e.active?' <button class="danger" onclick="deactivateEmployeeAccount(\''+escapeHTML(e.id)+'\')">غیرفعال‌کردن</button>':'')+'</div>').join(''):'هنوز کارمندی تعریف نشده است.';
+}
+function addEmployeeFromSettings(){
+ if(!isManagerSession()){alert('فقط مدیر اجازه افزودن کارمند دارد');return}
+ const name=$('newEmployeeName').value.trim(),pin=$('newEmployeePin').value;
+ let result={};try{result=JSON.parse(securityBridge.addEmployee(name,pin)||'{}')}catch(e){}
+ alert(result.message||'افزودن کارمند انجام نشد');
+ if(result.ok){$('newEmployeeName').value='';$('newEmployeePin').value='';renderEmployeeList()}
+}
+function deactivateEmployeeAccount(id){
+ if(!isManagerSession()||!confirm('دسترسی این کارمند غیرفعال شود؟ سوابق قبلی او حفظ می‌شود.'))return;
+ let result={};try{result=JSON.parse(securityBridge.deactivateEmployee(id)||'{}')}catch(e){}
+ alert(result.message||'عملیات انجام نشد');renderEmployeeList();
+}
 async function initializeZarrinApp(){
- const gate=document.createElement('div');gate.id='zarrinStorageGate';gate.style.cssText='position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.92);color:#e6c56a;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;font-size:17px;font-weight:bold';gate.textContent='در حال بررسی و آماده‌سازی امن اطلاعات و پیوست‌ها؛ لطفاً برنامه را نبندید.';document.body.appendChild(gate);
- try{await initializeAttachmentStorage()}
- catch(error){alert('هشدار مهم حافظه پیوست‌ها: '+(error&&error.message?error.message:'خطای نامشخص')+'. اطلاعات قبلی حذف نشده‌اند؛ تا رفع مشکل پیوست جدید ثبت نکنید.')}
+ if(!securityBridge){const warning=document.createElement('div');warning.style.cssText='position:fixed;inset:0;z-index:100000;background:#090909;color:#f5d875;padding:30px;text-align:center';warning.textContent='برای حفاظت از اطلاعات مالی، زرین باید در نسخه اندروید نصب‌شده اجرا شود.';document.body.appendChild(warning);return}
+ if(securityBridge.isAuthenticated()!=='true'){renderAuthenticationGate();return}
+ document.addEventListener('click',()=>securityBridge.touchSession(),true);
+ document.addEventListener('input',()=>securityBridge.touchSession(),true);
+ document.addEventListener('keydown',()=>securityBridge.touchSession(),true);
+ const gate=document.createElement('div');gate.id='zarrinStorageGate';gate.style.cssText='position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.92);color:#e6c56a;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;font-size:17px;font-weight:bold';gate.textContent='در حال بررسی و آماده‌سازی رمزگذاری‌شده اطلاعات و پیوست‌ها؛ لطفاً برنامه را نبندید.';document.body.appendChild(gate);
+ try{
+  await initializeAttachmentStorage();
+  if(localStorage.getItem('zarrinState')!==null||localStorage.getItem('zarrinSettings')!==null)saveAll();
+ }catch(error){alert('هشدار مهم حافظه یا رمزگذاری اطلاعات: '+(error&&error.message?error.message:'خطای نامشخص')+'. اطلاعات قبلی حذف نشده‌اند؛ تا رفع مشکل، ثبت معامله جدید انجام ندهید.')}
  finally{if(gate.parentNode)gate.parentNode.removeChild(gate)}
  loadSettings();initInvoiceSearchInputs();setDates();refresh();calcSale();calculateBuy();calculateGold();calculateMolten();calcCurrency();initMarketFeed();
 }
