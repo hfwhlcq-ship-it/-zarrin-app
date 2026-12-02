@@ -418,7 +418,7 @@ function editTransaction(id){
    const afterWeight=ask('وزن بعد از ری‌گیری:',t.afterWeight||0);if(afterWeight===null)return;next.afterWeight=Math.max(0,Number(afterWeight)||0);
   }
  }
- const paid=t.paidAmount==null?next.total:paidAmountOf(t);if(paid>next.total){alert('مبلغ کل جدید از مبلغی که قبلاً پرداخت شده کمتر است؛ ابتدا مبلغ فاکتور را بررسی کنید');return}
+ const paid=paidAmountOf(t);if(paid>next.total){alert('مبلغ کل جدید از مبلغی که قبلاً پرداخت شده کمتر است؛ ابتدا مبلغ فاکتور را بررسی کنید');return}
  next.paidAmount=paid;next.remainingAmount=Math.max(0,next.total-paid);next.paymentStatus=next.remainingAmount===0?'paid':paid===0?'unpaid':'partial';
  if(Array.isArray(next.paymentHistory))next.paymentHistory=next.paymentHistory.map(p=>({...p,direction:isTransactionReceipt(next)?'in':'out'}));
  const note=ask('توضیحات:',t.note||'');if(note===null)return;next.note=note.trim();
