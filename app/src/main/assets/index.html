@@ -291,7 +291,7 @@ async function saveExpense(){
  try{
   if(receipt.length){expense.receipt=await persistAttachmentList(receipt);createdIds=attachmentIdsFrom(expense.receipt)}
   expenses.unshift(expense);
-  try{saveAll()}catch(error){expenses=expenses.filter(x=>x!==expense);if(createdIds.length){try{await idbDeleteAttachments(createdIds)}catch(ignore){}}throw error}
+  try{saveAll()}catch(error){expenses=expenses.filter(x=>x!==expense);if(createdIds.length){try{await idbDeleteAttachments(createdIds)}catch(ignore){}forgetAttachmentIds(createdIds)}throw error}
  }catch(error){alert('هزینه ثبت نشد و اطلاعات قبلی حفظ شد. خطا در ذخیره رسید یا اطلاعات: '+(error&&error.message?error.message:'خطای نامشخص'));return}
  $('eAmount').value='';$('ePaidAmount').value='';$('eCustomCategory').value='';$('ePayer').value='';$('ePayee').value='';$('eReference').value='';$('eDueDate').value='';$('eNote').value='';$('eReceipt').value='';refresh();alert('هزینه ثبت شد');
 }
@@ -501,7 +501,7 @@ async function importData(){
    for(const t of d.transactions){
     const next={...t};
     if(Array.isArray(t.attachments)){
-     const portable=t.attachments.map(a=>{if(!a||typeof a!=='object')return a;const copy={...a};delete copy.attachmentId;return copy});
+     const portable=t.attachments.map(a=>{if(!a||typeof a!=='object'||typeof a.data!=='string'||!a.data.startsWith('data:'))throw Error('پیوست فاکتور در فایل پشتیبان ناقص است');const copy={...a};delete copy.attachmentId;return copy});
      next.attachments=await migrateAttachmentList(portable,createdIds);
     }
     incomingTransactions.push(next);
@@ -510,7 +510,7 @@ async function importData(){
    for(const e of incomingExpenses){
     const next={...e};
     if(Array.isArray(e.receipt)){
-     const portable=e.receipt.map(a=>{if(!a||typeof a!=='object')return a;const copy={...a};delete copy.attachmentId;return copy});
+     const portable=e.receipt.map(a=>{if(!a||typeof a!=='object'||typeof a.data!=='string'||!a.data.startsWith('data:'))throw Error('رسید هزینه در فایل پشتیبان ناقص است');const copy={...a};delete copy.attachmentId;return copy});
      next.receipt=await migrateAttachmentList(portable,createdIds);
     }
     preparedExpenses.push(next);
@@ -644,12 +644,14 @@ async function migrateAttachmentList(list,createdIds){
    if(!saved||!saved.blob||saved.blob.size!==blob.size)throw Error('بررسی صحت پیوست پس از انتقال ناموفق بود: '+(item.name||id));
    createdIds.push(id);cacheAttachmentURL(id,saved.blob);
    const descriptor={...item,attachmentId:id,storedSize:blob.size};delete descriptor.data;output.push(descriptor);
+  }else if(item.data){
+   throw Error('اطلاعات فایل پیوست معتبر نیست: '+(item.name||''));
   }else if(item.attachmentId){
    const saved=await idbGetAttachment(item.attachmentId);
    if(!saved||!saved.blob)throw Error('پیوست ثبت‌شده در حافظه پیدا نشد: '+(item.name||item.attachmentId));
    if(!attachmentURLCache.has(item.attachmentId))cacheAttachmentURL(item.attachmentId,saved.blob);
    const descriptor={...item};delete descriptor.data;output.push(descriptor);
-  }else output.push(item);
+  }else if(item.name||item.type){throw Error('اطلاعات پیوست ناقص است: '+(item.name||''))}else output.push(item);
  }
  return output;
 }
@@ -705,12 +707,13 @@ async function initializeAttachmentStorage(){
    }
    nextExpenses.push(next);
   }
+  const checkTransactions=changed?nextTransactions:transactions,checkExpenses=changed?nextExpenses:expenses;
+  for(const t of checkTransactions)for(const a of (t.attachments||[]))if(a&&a.attachmentId&&!attachmentURLCache.has(a.attachmentId)){const saved=await idbGetAttachment(a.attachmentId);if(!saved||!saved.blob)throw Error('یکی از پیوست‌های معامله در حافظه پیدا نشد');cacheAttachmentURL(a.attachmentId,saved.blob)}
+  for(const e of checkExpenses)for(const a of (e.receipt||[]))if(a&&a.attachmentId&&!attachmentURLCache.has(a.attachmentId)){const saved=await idbGetAttachment(a.attachmentId);if(!saved||!saved.blob)throw Error('یکی از رسیدهای هزینه در حافظه پیدا نشد');cacheAttachmentURL(a.attachmentId,saved.blob)}
   if(changed){
    transactions=nextTransactions;expenses=nextExpenses;
    try{saveAll()}catch(error){transactions=oldTransactions;expenses=oldExpenses;throw error}
   }
-  for(const t of transactions)for(const a of (t.attachments||[]))if(a&&a.attachmentId&&!attachmentURLCache.has(a.attachmentId)){const saved=await idbGetAttachment(a.attachmentId);if(!saved||!saved.blob)throw Error('یکی از پیوست‌های معامله در حافظه پیدا نشد');cacheAttachmentURL(a.attachmentId,saved.blob)}
-  for(const e of expenses)for(const a of (e.receipt||[]))if(a&&a.attachmentId&&!attachmentURLCache.has(a.attachmentId)){const saved=await idbGetAttachment(a.attachmentId);if(!saved||!saved.blob)throw Error('یکی از رسیدهای هزینه در حافظه پیدا نشد');cacheAttachmentURL(a.attachmentId,saved.blob)}
   attachmentStorageReady=true;
  }catch(error){
   attachmentStorageReady=false;
