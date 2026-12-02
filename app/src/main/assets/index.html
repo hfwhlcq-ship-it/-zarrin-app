@@ -187,6 +187,7 @@ let goldOpening=read('zarrinGoldOpening',null);
 let moltenOpening=read('zarrinMoltenOpening',null);
 let cashEntries=read('zarrinCash');
 let stockCounts=read('zarrinStockCounts');
+let stockAdjustments=read('zarrinStockAdjustments');
 let expenses=read('zarrinExpenses');
 let settings=read('zarrinSettings',{});
 let invoiceCounter=Number(read('zarrinInvoiceCounter',localStorage.getItem('zarrinInvoiceCounter')||0))||0;
@@ -198,6 +199,7 @@ if(goldOpening!==null&&(!goldOpening||typeof goldOpening!=='object'||Array.isArr
 if(moltenOpening!==null&&(!moltenOpening||typeof moltenOpening!=='object'||Array.isArray(moltenOpening))){markStorageReadError('zarrinMoltenOpening');moltenOpening=null}
 if(!Array.isArray(cashEntries)){markStorageReadError('zarrinCash');cashEntries=[]}
 if(!Array.isArray(stockCounts)){markStorageReadError('zarrinStockCounts');stockCounts=[]}
+if(!Array.isArray(stockAdjustments)){markStorageReadError('zarrinStockAdjustments');stockAdjustments=[]}
 if(!Array.isArray(expenses)){markStorageReadError('zarrinExpenses');expenses=[]}
 if(!settings||typeof settings!=='object'||Array.isArray(settings)){markStorageReadError('zarrinSettings');settings={}}
 if(!Number.isFinite(invoiceCounter)||invoiceCounter<0){markStorageReadError('zarrinInvoiceCounter');invoiceCounter=0}
@@ -212,7 +214,7 @@ function restoreCommittedCoreState(){
   try{const raw=localStorage.getItem(key);return raw===null?fallback:JSON.parse(raw)??fallback}catch(error){return fallback}
  };
  transactions=get('zarrinTransactions',[]);currencyOpenings=get('zarrinCurrencyOpenings',[]);currencyMarketRates=get('zarrinCurrencyMarketRates',{});
- goldOpening=get('zarrinGoldOpening',null);moltenOpening=get('zarrinMoltenOpening',null);cashEntries=get('zarrinCash',[]);stockCounts=get('zarrinStockCounts',[]);expenses=get('zarrinExpenses',[]);invoiceCounter=Number(get('zarrinInvoiceCounter',0))||0;
+ goldOpening=get('zarrinGoldOpening',null);moltenOpening=get('zarrinMoltenOpening',null);cashEntries=get('zarrinCash',[]);stockCounts=get('zarrinStockCounts',[]);stockAdjustments=get('zarrinStockAdjustments',[]);expenses=get('zarrinExpenses',[]);invoiceCounter=Number(get('zarrinInvoiceCounter',0))||0;
 }
 function saveAll(allowStorageRecovery=false){
  if(storageReadErrors.length&&!allowStorageRecovery){restoreCommittedCoreState();alert('به دلیل خطای خواندن اطلاعات قبلی، ذخیره جدید متوقف شد تا داده خراب روی اطلاعات سالم نوشته نشود. ابتدا از نسخه پشتیبان سالم بازیابی کنید.');throw Error('خطای خواندن داده‌های ذخیره‌شده: '+storageReadErrors.join(', '))}
@@ -224,6 +226,7 @@ function saveAll(allowStorageRecovery=false){
   zarrinMoltenOpening:moltenOpening,
   zarrinCash:cashEntries,
   zarrinStockCounts:stockCounts,
+  zarrinStockAdjustments:stockAdjustments,
   zarrinExpenses:expenses,
   zarrinInvoiceCounter:Number(invoiceCounter)||0
  };
@@ -239,7 +242,7 @@ function saveAll(allowStorageRecovery=false){
    try{return previousLegacy[key]===null||previousLegacy[key]===undefined?fallback:JSON.parse(previousLegacy[key])??fallback}catch(ignore){return fallback}
   };
   transactions=restore('zarrinTransactions',[]);currencyOpenings=restore('zarrinCurrencyOpenings',[]);currencyMarketRates=restore('zarrinCurrencyMarketRates',{});
-  goldOpening=restore('zarrinGoldOpening',null);moltenOpening=restore('zarrinMoltenOpening',null);cashEntries=restore('zarrinCash',[]);stockCounts=restore('zarrinStockCounts',[]);expenses=restore('zarrinExpenses',[]);invoiceCounter=Number(restore('zarrinInvoiceCounter',0))||0;
+  goldOpening=restore('zarrinGoldOpening',null);moltenOpening=restore('zarrinMoltenOpening',null);cashEntries=restore('zarrinCash',[]);stockCounts=restore('zarrinStockCounts',[]);stockAdjustments=restore('zarrinStockAdjustments',[]);expenses=restore('zarrinExpenses',[]);invoiceCounter=Number(restore('zarrinInvoiceCounter',0))||0;
   alert('ذخیره اطلاعات انجام نشد. نسخه یکپارچه قبلی دست‌نخورده باقی ماند و تغییرات جدید ثبت نشد. فضای ذخیره‌سازی را بررسی و نسخه پشتیبان تهیه کنید.');
   throw error;
  }
@@ -841,7 +844,7 @@ async function exportData(){
   const txSnapshot=JSON.parse(JSON.stringify(transactions)),expenseSnapshot=JSON.parse(JSON.stringify(expenses));
   for(const t of txSnapshot)if(Array.isArray(t.attachments))t.attachments=await expandAttachmentListForBackup(t.attachments);
   for(const e of expenseSnapshot)if(Array.isArray(e.receipt))e.receipt=await expandAttachmentListForBackup(e.receipt);
-  const data={backupVersion:11,createdAt:new Date().toISOString(),transactions:txSnapshot,currencyOpenings,currencyMarketRates,goldOpening,moltenOpening,cashEntries,stockCounts,expenses:expenseSnapshot,settings,invoiceCounter,market:{gold:$('marketGold').value||'',dollar:$('marketDollar').value||'',coin:$('marketCoin').value||'',molten:$('marketMolten').value||''}};
+  const data={backupVersion:12,createdAt:new Date().toISOString(),transactions:txSnapshot,currencyOpenings,currencyMarketRates,goldOpening,moltenOpening,cashEntries,stockCounts,stockAdjustments,expenses:expenseSnapshot,settings,invoiceCounter,market:{gold:$('marketGold').value||'',dollar:$('marketDollar').value||'',coin:$('marketCoin').value||'',molten:$('marketMolten').value||''}};
   const content=JSON.stringify(data,null,2),blob=new Blob([content],{type:'application/json'});
   if(blob.size>150*1024*1024)throw Error('حجم نسخه پشتیبان بیش از ۱۵۰ مگابایت است؛ پشتیبان‌گیری را به بخش‌های کوچک‌تر تقسیم کنید');
   const filename='zarrin-backup-'+today()+'.json';
@@ -880,11 +883,12 @@ async function importData(){
   const createdIds=[];let committed=false,oldAttachmentIds=[];
   try{
    const d=JSON.parse(reader.result),version=Number(d&&d.backupVersion||1);
-   if(!d||!Array.isArray(d.transactions)||version>11||version<1)throw Error('نسخه یا ساختار پشتیبان معتبر نیست');
-   const incomingCash=Array.isArray(d.cashEntries)?d.cashEntries:[],incomingStockCounts=Array.isArray(d.stockCounts)?d.stockCounts:[],incomingExpenses=Array.isArray(d.expenses)?d.expenses:[],incomingCurrency=Array.isArray(d.currencyOpenings)?d.currencyOpenings:[],incomingRates=d.currencyMarketRates&&typeof d.currencyMarketRates==='object'&&!Array.isArray(d.currencyMarketRates)?d.currencyMarketRates:{};
+   if(!d||!Array.isArray(d.transactions)||version>12||version<1)throw Error('نسخه یا ساختار پشتیبان معتبر نیست');
+   const incomingCash=Array.isArray(d.cashEntries)?d.cashEntries:[],incomingStockCounts=Array.isArray(d.stockCounts)?d.stockCounts:[],incomingStockAdjustments=Array.isArray(d.stockAdjustments)?d.stockAdjustments:[],incomingExpenses=Array.isArray(d.expenses)?d.expenses:[],incomingCurrency=Array.isArray(d.currencyOpenings)?d.currencyOpenings:[],incomingRates=d.currencyMarketRates&&typeof d.currencyMarketRates==='object'&&!Array.isArray(d.currencyMarketRates)?d.currencyMarketRates:{};
    if(!d.transactions.every(t=>t&&typeof t==='object'&&typeof t.kind==='string'&&Number.isFinite(Number(t.total||0))&&(!t.date||isValidISODate(t.date))&&(t.attachments==null||Array.isArray(t.attachments))))throw Error('فاکتور نامعتبر یا فهرست پیوست نامعتبر است');
    if(!incomingCash.every(c=>c&&typeof c==='object'&&['in','out'].includes(c.direction)&&Number.isFinite(Number(c.amount))&&Number(c.amount)>0&&(!c.date||isValidISODate(c.date))))throw Error('سند صندوق نامعتبر');
    if(!incomingStockCounts.every(c=>c&&typeof c==='object'&&['gold','molten','currency'].includes(c.domain)&&Number.isFinite(Number(c.physicalQty))&&Number(c.physicalQty)>=0&&Number.isFinite(Number(c.softwareQty))&&Number(c.softwareQty)>=0&&(!c.date||isValidISODate(c.date))&&(c.domain!=='currency'||String(c.type||'').trim())))throw Error('شمارش فیزیکی موجودی نامعتبر');
+   if(!incomingStockAdjustments.every(a=>a&&typeof a==='object'&&['gold','molten','currency'].includes(a.domain)&&Number.isFinite(Number(a.quantityDelta))&&Number(a.quantityDelta)!==0&&(!a.date||isValidISODate(a.date))&&String(a.reason||'').trim()&&(a.domain!=='currency'||String(a.type||'').trim())&&(Number(a.quantityDelta)<=0||Number.isFinite(Number(a.unitCost))&&Number(a.unitCost)>0)))throw Error('سند تعدیل موجودی نامعتبر');
    if(!incomingExpenses.every(e=>e&&typeof e==='object'&&Number.isFinite(Number(e.amount))&&Number(e.amount)>0&&(!e.date||isValidISODate(e.date))&&(!e.dueDate||isValidISODate(e.dueDate))&&(e.receipt==null||Array.isArray(e.receipt))))throw Error('هزینه یا فهرست رسید نامعتبر است');
    if(!incomingCurrency.every(o=>o&&typeof o.type==='string'&&o.type.trim()&&Number.isFinite(Number(o.quantity))&&Number(o.quantity)>=0&&Number.isFinite(Number(o.unitCost))&&Number(o.unitCost)>=0&&(!o.date||isValidISODate(o.date))))throw Error('موجودی ارز نامعتبر');
    if(!Object.entries(incomingRates).every(([k,v])=>k.trim()&&v&&Number.isFinite(Number(v.rate))&&Number(v.rate)>0))throw Error('نرخ بازار ارز نامعتبر');
@@ -895,10 +899,10 @@ async function importData(){
    if(!confirm('اطلاعات فعلی با اطلاعات فایل جایگزین شود؟ قبل از ادامه از اطلاعات فعلی نسخه پشتیبان بگیرید.'))return;
    const hasIncomingAttachments=d.transactions.some(t=>Array.isArray(t.attachments)&&t.attachments.length>0)||incomingExpenses.some(e=>Array.isArray(e.receipt)&&e.receipt.length>0);
    if(hasIncomingAttachments&&!attachmentDB)throw Error('حافظه پیوست‌ها در این دستگاه در دسترس نیست؛ فایل پشتیبان دست‌نخورده باقی ماند و بازیابی متوقف شد');
-   const old={transactions,currencyOpenings,currencyMarketRates,goldOpening,moltenOpening,cashEntries,stockCounts,expenses,settings,invoiceCounter};
+   const old={transactions,currencyOpenings,currencyMarketRates,goldOpening,moltenOpening,cashEntries,stockCounts,stockAdjustments,expenses,settings,invoiceCounter};
    oldAttachmentIds=[...new Set([...transactions.flatMap(t=>attachmentIdsFrom(t.attachments)),...expenses.flatMap(e=>attachmentIdsFrom(e.receipt))])];
    const oldStateRaw=localStorage.getItem('zarrinState'),oldReadErrors=storageReadErrors.slice();
-   const extraKeys=['zarrinTransactions','zarrinCurrencyOpenings','zarrinCurrencyMarketRates','zarrinGoldOpening','zarrinMoltenOpening','zarrinCash','zarrinStockCounts','zarrinExpenses','zarrinInvoiceCounter','zarrinSettings','zarrinMarketGold','zarrinMarketDollar','zarrinMarketCoin','zarrinMarketMolten'],oldExtra={};extraKeys.forEach(k=>oldExtra[k]=localStorage.getItem(k));
+   const extraKeys=['zarrinTransactions','zarrinCurrencyOpenings','zarrinCurrencyMarketRates','zarrinGoldOpening','zarrinMoltenOpening','zarrinCash','zarrinStockCounts','zarrinStockAdjustments','zarrinExpenses','zarrinInvoiceCounter','zarrinSettings','zarrinMarketGold','zarrinMarketDollar','zarrinMarketCoin','zarrinMarketMolten'],oldExtra={};extraKeys.forEach(k=>oldExtra[k]=localStorage.getItem(k));
    const incomingTransactions=[];
    for(const t of d.transactions){
     const next={...t};
@@ -920,7 +924,7 @@ async function importData(){
    transactions=incomingTransactions;currencyOpenings=incomingCurrency;currencyMarketRates=incomingRates;
    goldOpening=d.goldOpening&&typeof d.goldOpening==='object'?d.goldOpening:null;
    moltenOpening=d.moltenOpening&&typeof d.moltenOpening==='object'?d.moltenOpening:null;
-   cashEntries=incomingCash;stockCounts=incomingStockCounts;expenses=preparedExpenses;settings=d.settings&&typeof d.settings==='object'?d.settings:{};
+   cashEntries=incomingCash;stockCounts=incomingStockCounts;stockAdjustments=incomingStockAdjustments;expenses=preparedExpenses;settings=d.settings&&typeof d.settings==='object'?d.settings:{};
    invoiceCounter=Math.max(Number(d.invoiceCounter)||0,...transactions.map(t=>Number((String(t.invoice||'').match(/(\d+)$/)||[])[1])||0));
    try{
     saveAll(true);localStorage.setItem('zarrinSettings',JSON.stringify(settings));
@@ -929,7 +933,7 @@ async function importData(){
     localStorage.setItem('zarrinMarketGold',$('marketGold').value);localStorage.setItem('zarrinMarketDollar',$('marketDollar').value);localStorage.setItem('zarrinMarketCoin',$('marketCoin').value);localStorage.setItem('zarrinMarketMolten',$('marketMolten').value);
     storageReadErrors.length=0;committed=true;
    }catch(writeError){
-    transactions=old.transactions;currencyOpenings=old.currencyOpenings;currencyMarketRates=old.currencyMarketRates;goldOpening=old.goldOpening;moltenOpening=old.moltenOpening;cashEntries=old.cashEntries;stockCounts=old.stockCounts;expenses=old.expenses;settings=old.settings;invoiceCounter=old.invoiceCounter;
+    transactions=old.transactions;currencyOpenings=old.currencyOpenings;currencyMarketRates=old.currencyMarketRates;goldOpening=old.goldOpening;moltenOpening=old.moltenOpening;cashEntries=old.cashEntries;stockCounts=old.stockCounts;stockAdjustments=old.stockAdjustments;expenses=old.expenses;settings=old.settings;invoiceCounter=old.invoiceCounter;
     try{
      if(oldStateRaw===null)localStorage.removeItem('zarrinState');else localStorage.setItem('zarrinState',oldStateRaw);
     }catch(ignore){}
