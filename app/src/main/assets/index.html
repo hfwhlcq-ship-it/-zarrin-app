@@ -500,7 +500,32 @@ async function exportData(){
   const data={backupVersion:8,createdAt:new Date().toISOString(),transactions:txSnapshot,currencyOpenings,currencyMarketRates,goldOpening,moltenOpening,cashEntries,expenses:expenseSnapshot,settings,invoiceCounter,market:{gold:$('marketGold').value||'',dollar:$('marketDollar').value||'',coin:$('marketCoin').value||'',molten:$('marketMolten').value||''}};
   const content=JSON.stringify(data,null,2),blob=new Blob([content],{type:'application/json'});
   if(blob.size>150*1024*1024)throw Error('حجم نسخه پشتیبان بیش از ۱۵۰ مگابایت است؛ پشتیبان‌گیری را به بخش‌های کوچک‌تر تقسیم کنید');
-  const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='zarrin-backup-'+today()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);
+  const filename='zarrin-backup-'+today()+'.json';
+  if(window.ZarrinBackupBridge&&typeof window.ZarrinBackupBridge.beginBackup==='function'){
+   if(window.__zarrinBackupContent)throw Error('یک عملیات پشتیبان‌گیری دیگر هنوز در حال انجام است');
+   window.__zarrinBackupContent=content;
+   window.onZarrinBackupReady=function(ready){
+    if(!ready){window.__zarrinBackupContent=null;alert('انتخاب محل ذخیره انجام نشد یا لغو شد؛ اطلاعات برنامه تغییر نکرد.');return}
+    const source=window.__zarrinBackupContent||'';let position=0;
+    try{
+     while(position<source.length){
+      let end=Math.min(position+65536,source.length);
+      const last=source.charCodeAt(end-1);if(last>=0xD800&&last<=0xDBFF)end--;
+      if(end<=position)throw Error('تقسیم فایل پشتیبان ناموفق بود');
+      if(!window.ZarrinBackupBridge.writeBackupChunk(source.slice(position,end)))throw Error('نوشتن بخشی از فایل پشتیبان ناموفق بود');
+      position=end;
+     }
+     window.ZarrinBackupBridge.finishBackup();
+    }catch(writeError){window.ZarrinBackupBridge.cancelBackup();window.__zarrinBackupContent=null;alert('ذخیره فایل پشتیبان ناموفق شد: '+(writeError&&writeError.message?writeError.message:'خطای نوشتن'))}
+   };
+   window.onZarrinBackupSaved=function(saved){
+    window.__zarrinBackupContent=null;
+    alert(saved?'نسخه پشتیبان کامل همراه با عکس‌ها و PDFها در محل انتخاب‌شده ذخیره شد.':'ذخیره فایل پشتیبان کامل نشد؛ فایل را بررسی و دوباره تلاش کنید.');
+   };
+   try{window.ZarrinBackupBridge.beginBackup(filename)}catch(bridgeError){window.__zarrinBackupContent=null;throw bridgeError}
+   return;
+  }
+  const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);
   alert('نسخه پشتیبان کامل همراه با پیوست‌ها آماده شد. فایل را خارج از گوشی و در محل امن نگهداری کنید.');
  }catch(error){alert('پشتیبان‌گیری کامل نشد؛ فایل ناقص ساخته نشد. علت: '+(error&&error.message?error.message:'خطای نامشخص'))}
 }
