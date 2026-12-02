@@ -70,7 +70,7 @@ public class MainActivity extends Activity {
                 } catch (Exception error) {
                     MainActivity.this.fileUploadCallback = null;
                     filePathCallback.onReceiveValue(null);
-                    return false;
+                    return true;
                 }
             }
         });
