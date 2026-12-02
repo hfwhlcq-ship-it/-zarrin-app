@@ -474,6 +474,7 @@ async function expandAttachmentListForBackup(list){
 }
 async function exportData(){
  try{
+  if(storageReadErrors.length)throw Error('به دلیل خطای خواندن اطلاعات، پشتیبان ناقص ساخته نمی‌شود؛ ابتدا از نسخه پشتیبان سالم بازیابی کنید');
   const txSnapshot=JSON.parse(JSON.stringify(transactions)),expenseSnapshot=JSON.parse(JSON.stringify(expenses));
   for(const t of txSnapshot)if(Array.isArray(t.attachments))t.attachments=await expandAttachmentListForBackup(t.attachments);
   for(const e of expenseSnapshot)if(Array.isArray(e.receipt))e.receipt=await expandAttachmentListForBackup(e.receipt);
@@ -507,7 +508,7 @@ async function importData(){
    const old={transactions,currencyOpenings,currencyMarketRates,goldOpening,moltenOpening,cashEntries,expenses,settings,invoiceCounter};
    oldAttachmentIds=[...new Set([...transactions.flatMap(t=>attachmentIdsFrom(t.attachments)),...expenses.flatMap(e=>attachmentIdsFrom(e.receipt))])];
    const oldStateRaw=localStorage.getItem('zarrinState'),oldReadErrors=storageReadErrors.slice();
-   const extraKeys=['zarrinSettings','zarrinMarketGold','zarrinMarketDollar','zarrinMarketCoin','zarrinMarketMolten'],oldExtra={};extraKeys.forEach(k=>oldExtra[k]=localStorage.getItem(k));
+   const extraKeys=['zarrinTransactions','zarrinCurrencyOpenings','zarrinCurrencyMarketRates','zarrinGoldOpening','zarrinMoltenOpening','zarrinCash','zarrinExpenses','zarrinInvoiceCounter','zarrinSettings','zarrinMarketGold','zarrinMarketDollar','zarrinMarketCoin','zarrinMarketMolten'],oldExtra={};extraKeys.forEach(k=>oldExtra[k]=localStorage.getItem(k));
    const incomingTransactions=[];
    for(const t of d.transactions){
     const next={...t};
