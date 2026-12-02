@@ -247,13 +247,13 @@ async function saveTransaction(kind){
   const pre=kind==='sale'?'s':'b';
   t.name=$(pre+'Name').value.trim();t.phone=$(pre+'Phone').value.trim();if(kind==='buy'){t.nationalId=$('bNationalId').value.trim();t.cardNumber=$('bCardNumber').value.trim();t.sheba=$('bSheba').value.trim();t.buyExtra=$('bBuyExtra').value.trim();}t.type=kind==='sale'?(($('sCustomType').value||'').trim()||$('sType').value):$(pre+'Type').value;t.weight=Number($(pre+'Weight').value)||0;t.carat=Number($(pre+'Carat').value)||18;
   t.price=Number($(pre+'Price').value)||Number($('marketGold').value)||0;t.date=$(pre+'Date').value||today();t.numberRate=Number($(pre+'NumberRate').value)||0;t.note=$(pre+'Note').value.trim();
-  if(kind==='sale'){t.attachments=await safeReadAttachments('sAttachments');if(t.attachments===null)return;}
+  if(kind==='sale'){t.attachments=await safeReadAttachments('sAttachments');if(t.attachments===null)return;t.attachments=await persistAttachmentList(t.attachments);}
   if(!(t.weight>0)||!(t.price>0)||!(t.carat>0)){alert('وزن، عیار و قیمت باید بیشتر از صفر باشند');return}
   const base=t.weight*t.price*t.carat/18;
   if(kind==='sale'){t.wagePercent=Number($('sWage').value)||0;t.profitPercent=Number($('sProfit').value)||0;t.taxPercent=Number($('sTax').value)||0;t.wage=base*t.wagePercent/100;t.profit=(base+t.wage)*t.profitPercent/100;t.tax=(t.wage+t.profit)*t.taxPercent/100;t.total=base+t.wage+t.profit+t.tax}
   else t.total=base;
  }else if(kind==='molten'){
-  t.direction=$('mDirection').value;t.name=$('mName').value.trim();t.phone=$('mPhone').value.trim();t.type='آب‌شده';t.weight=Number($('mWeight').value)||0;t.carat=Number($('mCarat').value)||18;t.price=Number($('mPrice').value)||Number($('marketGold').value)||0;t.date=$('mDate').value||today();t.note=$('mNote').value.trim();t.attachments=await safeReadAttachments('mAttachments');if(t.attachments===null)return;t.assayNo=$('mAssayNo').value.trim();t.lab=$('mLab').value.trim();t.assayCarat=Number($('mAssayCarat').value)||0;t.beforeWeight=Number($('mBeforeWeight').value)||0;t.afterWeight=Number($('mAfterWeight').value)||0;
+  t.direction=$('mDirection').value;t.name=$('mName').value.trim();t.phone=$('mPhone').value.trim();t.type='آب‌شده';t.weight=Number($('mWeight').value)||0;t.carat=Number($('mCarat').value)||18;t.price=Number($('mPrice').value)||Number($('marketGold').value)||0;t.date=$('mDate').value||today();t.note=$('mNote').value.trim();t.attachments=await safeReadAttachments('mAttachments');if(t.attachments===null)return;t.attachments=await persistAttachmentList(t.attachments);t.assayNo=$('mAssayNo').value.trim();t.lab=$('mLab').value.trim();t.assayCarat=Number($('mAssayCarat').value)||0;t.beforeWeight=Number($('mBeforeWeight').value)||0;t.afterWeight=Number($('mAfterWeight').value)||0;
   if(!(t.weight>0)||!(t.price>0)||!(t.carat>0)){alert('وزن، عیار و قیمت باید بیشتر از صفر باشند');return}t.total=t.weight*t.price*t.carat/18;
  }else if(kind==='currency'){
   t.direction=$('cDirection').value;t.type=$('cType').value;t.name=$('cName').value.trim();t.phone=$('cPhone').value.trim();t.count=Number($('cCount').value)||0;t.unit=Number($('cUnit').value)||1;t.price=Number($('cRate').value)||0;t.date=$('cDate').value||today();t.note=$('cNote').value.trim();
@@ -265,8 +265,8 @@ async function saveTransaction(kind){
 function saveCash(){const amount=Number($('cashAmount').value)||0;if(!(amount>0)){alert('مبلغ باید بیشتر از صفر باشد');return}cashEntries.unshift({id:Date.now(),direction:$('cashDirection').value,amount,note:$('cashNote').value.trim(),date:today(),time:new Date().toLocaleTimeString('fa-IR')});saveAll();$('cashAmount').value='';$('cashNote').value='';refresh();alert('عملیات صندوق ثبت شد')}
 function editCashEntry(id){const c=cashEntries.find(x=>x.id===id);if(!c)return;const direction=prompt('نوع سند (in=دریافت / out=پرداخت):',c.direction);if(direction===null)return;if(!['in','out'].includes(direction.trim())){alert('نوع سند معتبر نیست');return}const amountText=prompt('مبلغ سند به تومان:',String(c.amount));if(amountText===null)return;const amount=Number(amountText);if(!Number.isFinite(amount)||amount<=0){alert('مبلغ باید بیشتر از صفر باشد');return}const date=askJalaliDate('تاریخ سند',c.date||today());if(date===null)return;const note=prompt('شرح سند:',c.note||'');if(note===null)return;if(!confirm('تغییرات سند صندوق ذخیره شود؟'))return;Object.assign(c,{direction:direction.trim(),amount,date,note:note.trim(),editedAt:new Date().toISOString()});saveAll();refresh();alert('سند صندوق ویرایش شد')}
 function deleteCashEntry(id){const c=cashEntries.find(x=>x.id===id);if(!c)return;if(!confirm('سند دستی صندوق حذف شود؟'))return;cashEntries=cashEntries.filter(x=>x.id!==id);saveAll();refresh();alert('سند صندوق حذف شد')}
-async function saveExpense(){const amount=Number($('eAmount').value)||0,raw=$('ePaidAmount').value.trim(),paid=raw===''?amount:Number(raw);if(!Number.isFinite(amount)||amount<=0){alert('مبلغ هزینه باید بیشتر از صفر باشد');return}if(!Number.isFinite(paid)||paid<0||paid>amount){alert('مبلغ پرداخت‌شده باید بین صفر و مبلغ کل هزینه باشد');return}const date=$('eDate').value||today(),dueDate=$('eDueDate').value;if(!isValidISODate(date)||dueDate&&!isValidISODate(dueDate)){alert('تاریخ هزینه یا سررسید معتبر نیست');return}const receipt=await safeReadAttachments('eReceipt');if(receipt===null)return;const time=new Date().toLocaleTimeString('fa-IR');expenses.unshift({id:Date.now(),category:$('eCustomCategory').value.trim()||$('eCategory').value,amount,date,dueDate,payer:$('ePayer').value.trim(),payee:$('ePayee').value.trim(),reference:$('eReference').value.trim(),time,method:$('eMethod').value,note:$('eNote').value.trim(),receipt,paidAmount:paid,remainingAmount:amount-paid,paymentStatus:paid===amount?'paid':paid===0?'unpaid':'partial',paymentHistory:paid>0?[{id:Date.now(),amount:paid,direction:'out',date,time,note:'پرداخت هنگام ثبت هزینه'}]:[]});saveAll();$('eAmount').value='';$('ePaidAmount').value='';$('eCustomCategory').value='';$('ePayer').value='';$('ePayee').value='';$('eReference').value='';$('eDueDate').value='';$('eNote').value='';$('eReceipt').value='';refresh();alert('هزینه ثبت شد')}
-function showExpenses(){const now=today(),month=now.slice(0,7),from=$('expenseFrom').value,to=$('expenseTo').value;if(from&&to&&from>to){alert('تاریخ شروع نباید بعد از تاریخ پایان باشد');return}const total=list=>list.reduce((a,e)=>a+(Number(e.amount)||0),0),paid=list=>list.reduce((a,e)=>a+expensePaidAmountOf(e),0),filtered=expenses.filter(e=>(!from||String(e.date||'')>=from)&&(!to||String(e.date||'')<=to));$('expenseSummary').innerHTML='هزینه امروز: <b>'+money(total(expenses.filter(e=>e.date===now)))+' تومان</b><br>هزینه این ماه: <b>'+money(total(expenses.filter(e=>(e.date||'').slice(0,7)===month)))+' تومان</b><br>کل هزینه ثبت‌شده: <b>'+money(total(expenses))+' تومان</b><br>پرداخت‌شده: <b>'+money(paid(expenses))+' تومان</b><br>مانده پرداخت هزینه‌ها: <b>'+money(expenses.reduce((a,e)=>a+expenseRemainingOf(e),0))+' تومان</b><br>هزینه در بازه انتخابی: <b>'+money(total(filtered))+' تومان</b>';$('expenseList').innerHTML=filtered.length?filtered.map(e=>{const overdue=expenseRemainingOf(e)>0&&e.dueDate&&e.dueDate<now;return '<div class="item"><b>'+escapeHTML(e.category||'سایر')+'</b><br>مبلغ کل: '+money(e.amount)+' تومان | پرداخت‌شده: '+money(expensePaidAmountOf(e))+' تومان | مانده: '+money(expenseRemainingOf(e))+' تومان<br>وضعیت: '+(expenseRemainingOf(e)===0?'تسویه کامل':overdue?'سررسید گذشته':expensePaidAmountOf(e)===0?'پرداخت نشده':'پرداخت ناقص')+'<br>تاریخ: '+escapeHTML(formatIranDate(e.date))+' | سررسید: '+escapeHTML(formatIranDate(e.dueDate||'—'))+'<br>طرف حساب: '+escapeHTML(e.payee||'—')+' | شماره سند: '+escapeHTML(e.reference||'—')+'<br>پرداخت‌کننده: '+escapeHTML(e.payer||'—')+' | روش پرداخت: '+escapeHTML(e.method||'—')+'<br>توضیحات: '+escapeHTML(e.note||'—')+(e.receipt&&e.receipt[0]&&e.receipt[0].data?'<br><a href="'+e.receipt[0].data+'" target="_blank" rel="noopener">مشاهده رسید</a>':'')+'<div class="actions"><button class="light" onclick="registerExpenseSettlement('+e.id+')">ثبت پرداخت بعدی</button><button class="light" onclick="editExpense('+e.id+')">ویرایش هزینه</button><button class="light" onclick="deleteExpense('+e.id+')">حذف هزینه</button></div></div>'}).join(''):'در این بازه هزینه‌ای ثبت نشده است'}
+async function saveExpense(){const amount=Number($('eAmount').value)||0,raw=$('ePaidAmount').value.trim(),paid=raw===''?amount:Number(raw);if(!Number.isFinite(amount)||amount<=0){alert('مبلغ هزینه باید بیشتر از صفر باشد');return}if(!Number.isFinite(paid)||paid<0||paid>amount){alert('مبلغ پرداخت‌شده باید بین صفر و مبلغ کل هزینه باشد');return}const date=$('eDate').value||today(),dueDate=$('eDueDate').value;if(!isValidISODate(date)||dueDate&&!isValidISODate(dueDate)){alert('تاریخ هزینه یا سررسید معتبر نیست');return}let receipt=await safeReadAttachments('eReceipt');if(receipt===null)return;receipt=await persistAttachmentList(receipt);const time=new Date().toLocaleTimeString('fa-IR');expenses.unshift({id:Date.now(),category:$('eCustomCategory').value.trim()||$('eCategory').value,amount,date,dueDate,payer:$('ePayer').value.trim(),payee:$('ePayee').value.trim(),reference:$('eReference').value.trim(),time,method:$('eMethod').value,note:$('eNote').value.trim(),receipt,paidAmount:paid,remainingAmount:amount-paid,paymentStatus:paid===amount?'paid':paid===0?'unpaid':'partial',paymentHistory:paid>0?[{id:Date.now(),amount:paid,direction:'out',date,time,note:'پرداخت هنگام ثبت هزینه'}]:[]});saveAll();$('eAmount').value='';$('ePaidAmount').value='';$('eCustomCategory').value='';$('ePayer').value='';$('ePayee').value='';$('eReference').value='';$('eDueDate').value='';$('eNote').value='';$('eReceipt').value='';refresh();alert('هزینه ثبت شد')}
+function showExpenses(){const now=today(),month=now.slice(0,7),from=$('expenseFrom').value,to=$('expenseTo').value;if(from&&to&&from>to){alert('تاریخ شروع نباید بعد از تاریخ پایان باشد');return}const total=list=>list.reduce((a,e)=>a+(Number(e.amount)||0),0),paid=list=>list.reduce((a,e)=>a+expensePaidAmountOf(e),0),filtered=expenses.filter(e=>(!from||String(e.date||'')>=from)&&(!to||String(e.date||'')<=to));$('expenseSummary').innerHTML='هزینه امروز: <b>'+money(total(expenses.filter(e=>e.date===now)))+' تومان</b><br>هزینه این ماه: <b>'+money(total(expenses.filter(e=>(e.date||'').slice(0,7)===month)))+' تومان</b><br>کل هزینه ثبت‌شده: <b>'+money(total(expenses))+' تومان</b><br>پرداخت‌شده: <b>'+money(paid(expenses))+' تومان</b><br>مانده پرداخت هزینه‌ها: <b>'+money(expenses.reduce((a,e)=>a+expenseRemainingOf(e),0))+' تومان</b><br>هزینه در بازه انتخابی: <b>'+money(total(filtered))+' تومان</b>';$('expenseList').innerHTML=filtered.length?filtered.map(e=>{const overdue=expenseRemainingOf(e)>0&&e.dueDate&&e.dueDate<now;return '<div class="item"><b>'+escapeHTML(e.category||'سایر')+'</b><br>مبلغ کل: '+money(e.amount)+' تومان | پرداخت‌شده: '+money(expensePaidAmountOf(e))+' تومان | مانده: '+money(expenseRemainingOf(e))+' تومان<br>وضعیت: '+(expenseRemainingOf(e)===0?'تسویه کامل':overdue?'سررسید گذشته':expensePaidAmountOf(e)===0?'پرداخت نشده':'پرداخت ناقص')+'<br>تاریخ: '+escapeHTML(formatIranDate(e.date))+' | سررسید: '+escapeHTML(formatIranDate(e.dueDate||'—'))+'<br>طرف حساب: '+escapeHTML(e.payee||'—')+' | شماره سند: '+escapeHTML(e.reference||'—')+'<br>پرداخت‌کننده: '+escapeHTML(e.payer||'—')+' | روش پرداخت: '+escapeHTML(e.method||'—')+'<br>توضیحات: '+escapeHTML(e.note||'—')+(e.receipt&&e.receipt[0]&&attachmentURL(e.receipt[0])?'<br><a href="'+escapeHTML(attachmentURL(e.receipt[0]))+'" target="_blank" rel="noopener">مشاهده رسید</a>':'')+'<div class="actions"><button class="light" onclick="registerExpenseSettlement('+e.id+')">ثبت پرداخت بعدی</button><button class="light" onclick="editExpense('+e.id+')">ویرایش هزینه</button><button class="light" onclick="deleteExpense('+e.id+')">حذف هزینه</button></div></div>'}).join(''):'در این بازه هزینه‌ای ثبت نشده است'}
 function clearExpenseFilter(){$('expenseFrom').value='';$('expenseTo').value='';showExpenses()}
 function globalSearch(){const q=$('globalSearch').value.trim().toLowerCase();if(!q){$('invoiceList').innerHTML=transactions.map(transactionHTML).join('')||'هنوز فاکتوری ثبت نشده است';return}const found=transactions.filter(t=>[t.name,t.phone,t.invoice,t.type,t.note].join(' ').toLowerCase().includes(q));$('invoiceList').innerHTML=found.length?found.map(transactionHTML).join(''):'موردی پیدا نشد';$('invoices').classList.add('active');document.querySelectorAll('.panel').forEach(p=>{if(p.id!=='invoices')p.classList.remove('active')});document.querySelectorAll('#menu button').forEach(b=>b.classList.remove('active'))}
 function transactionHTML(t){
@@ -314,8 +314,8 @@ function editTransaction(id){
  Object.assign(t,next,{editedAt:new Date().toISOString()});saveAll();refresh();alert('معامله ویرایش شد')
 }
 function registerSettlement(id){const t=transactions.find(x=>x.id===id);if(!t)return;const previousPaid=paidAmountOf(t),remaining=Math.max(0,(Number(t.total)||0)-previousPaid);if(remaining<=0){alert('این فاکتور قبلاً تسویه کامل شده است');return}const amountText=prompt('مانده فاکتور: '+money(remaining)+' تومان\nمبلغ پرداخت جدید به تومان:',String(remaining));if(amountText===null)return;const amount=Number(amountText);if(!Number.isFinite(amount)||amount<=0||amount>remaining){alert('مبلغ پرداخت باید بیشتر از صفر و حداکثر برابر مانده فاکتور باشد');return}const now=new Date();if(!Array.isArray(t.paymentHistory)||!t.paymentHistory.length)t.paymentHistory=previousPaid>0?[{id:Date.now()-1,amount:previousPaid,direction:isTransactionReceipt(t)?'in':'out',date:t.date||today(),time:t.time||'',note:'پرداخت قبلی (سابقه قدیمی)'}]:[];t.paidAmount=previousPaid+amount;t.remainingAmount=Math.max(0,Number(t.total)-t.paidAmount);t.paymentStatus=t.remainingAmount===0?'paid':'partial';t.paymentHistory.push({id:Date.now(),amount,direction:isTransactionReceipt(t)?'in':'out',date:today(),time:now.toLocaleTimeString('fa-IR'),note:'تسویه بعدی فاکتور'});saveAll();refresh();alert('تسویه جدید ثبت شد')}
-function deleteTransaction(id){const t=transactions.find(x=>x.id===id);if(!t)return;if(!confirm('معامله '+(t.invoice||'')+' حذف شود؟ این کار قابل بازگشت نیست.'))return;transactions=transactions.filter(x=>x.id!==id);saveAll();refresh();alert('معامله حذف شد')}
-function deleteExpense(id){const e=expenses.find(x=>x.id===id);if(!e)return;if(!confirm('هزینه ثبت‌شده حذف شود؟ این کار قابل بازگشت نیست.'))return;expenses=expenses.filter(x=>x.id!==id);saveAll();refresh();alert('هزینه حذف شد')}
+function deleteTransaction(id){const t=transactions.find(x=>x.id===id);if(!t)return;if(!confirm('معامله '+(t.invoice||'')+' حذف شود؟ این کار قابل بازگشت نیست.'))return;const ids=attachmentIdsFrom(t.attachments);transactions=transactions.filter(x=>x.id!==id);saveAll();if(ids.length)idbDeleteAttachments(ids).catch(()=>alert('معامله حذف شد، اما پاک‌سازی فایل‌های پیوست قدیمی کامل نشد؛ اطلاعات مالی حذف شده و فایل‌های بدون مرجع باقی مانده‌اند.'));refresh();alert('معامله حذف شد')}
+function deleteExpense(id){const e=expenses.find(x=>x.id===id);if(!e)return;if(!confirm('هزینه ثبت‌شده حذف شود؟ این کار قابل بازگشت نیست.'))return;const ids=attachmentIdsFrom(e.receipt);expenses=expenses.filter(x=>x.id!==id);saveAll();if(ids.length)idbDeleteAttachments(ids).catch(()=>alert('هزینه حذف شد، اما پاک‌سازی رسید قدیمی کامل نشد؛ فایل بدون مرجع باقی مانده است.'));refresh();alert('هزینه حذف شد')}
 function registerExpenseSettlement(id){const e=expenses.find(x=>x.id===id);if(!e)return;const previousPaid=expensePaidAmountOf(e),remaining=expenseRemainingOf(e);if(remaining<=0){alert('این هزینه تسویه شده است');return}const raw=prompt('مبلغ پرداخت بعدی به تومان (مانده: '+money(remaining)+')');if(raw===null)return;const amount=Number(raw);if(!Number.isFinite(amount)||amount<=0||amount>remaining){alert('مبلغ باید بیشتر از صفر و حداکثر برابر مانده باشد');return}const date=askJalaliDate('تاریخ پرداخت',today());if(date===null)return;const note=prompt('توضیح پرداخت (اختیاری):','')||'';if(!Array.isArray(e.paymentHistory)||!e.paymentHistory.length)e.paymentHistory=previousPaid>0?[{id:Date.now()-1,amount:previousPaid,direction:'out',date:e.date||today(),time:e.time||'',note:'پرداخت قبلی (سابقه قدیمی)'}]:[];e.paidAmount=previousPaid+amount;e.remainingAmount=Math.max(0,Number(e.amount)-e.paidAmount);e.paymentStatus=e.remainingAmount===0?'paid':'partial';e.paymentHistory.push({id:Date.now(),amount,direction:'out',date,time:new Date().toLocaleTimeString('fa-IR'),note});saveAll();refresh();alert('پرداخت هزینه ثبت شد')}
 function editExpense(id){const e=expenses.find(x=>x.id===id);if(!e)return;const category=prompt('دسته‌بندی هزینه:',e.category||'');if(category===null)return;const amountText=prompt('مبلغ کل هزینه به تومان:',String(e.amount||''));if(amountText===null)return;const amount=Number(amountText);if(!Number.isFinite(amount)||amount<=0){alert('مبلغ واردشده معتبر نیست');return}const paid=expensePaidAmountOf(e);if(paid>amount){alert('مبلغ کل جدید نمی‌تواند از مبلغ پرداخت‌شده کمتر باشد');return}const date=askJalaliDate('تاریخ هزینه',e.date||today());if(date===null)return;const dueDate=askJalaliDate('تاریخ سررسید',e.dueDate||'',true);if(dueDate===null)return;const payer=prompt('نام پرداخت‌کننده:',e.payer||'');if(payer===null)return;const payee=prompt('طرف حساب / دریافت‌کننده:',e.payee||'');if(payee===null)return;const reference=prompt('شماره فاکتور یا رسید:',e.reference||'');if(reference===null)return;const method=prompt('روش پرداخت:',e.method||'نقدی');if(method===null)return;const note=prompt('توضیحات:',e.note||'');if(note===null)return;if(!confirm('تغییرات این هزینه ذخیره شود؟'))return;Object.assign(e,{category:category.trim()||'سایر',amount,date,dueDate,payer:payer.trim(),payee:payee.trim(),reference:reference.trim(),method:method.trim()||'سایر',note:note.trim(),paidAmount:paid,remainingAmount:amount-paid,paymentStatus:paid===amount?'paid':paid===0?'unpaid':'partial',editedAt:new Date().toISOString()});saveAll();refresh();alert('هزینه ویرایش شد')}
 function printInvoice(id,mode='simple'){
@@ -450,8 +450,8 @@ function importData(){
   }catch(e){alert('فایل پشتیبان معتبر نیست یا ذخیره آن ممکن نشد؛ اطلاعات قبلی تا حد امکان حفظ شد')}
  };reader.readAsText(file)
 }
-function renderAttachmentLinks(list){if(!Array.isArray(list)||!list.length)return '<span class="small">پیوستی ثبت نشده است.</span>';return list.map((a,i)=>{const data=typeof a.data==='string'?a.data:'',name=escapeHTML(a.name||('پیوست '+(i+1)));if(!data.startsWith('data:image/')&&!data.startsWith('data:application/pdf'))return '<div class="small">'+name+' (فایل قابل بازکردن نیست)</div>';const link='<a href="'+escapeHTML(data)+'" target="_blank" rel="noopener">'+name+' — بازکردن فایل</a>';return a.type&&a.type.startsWith('image/')?'<div class="attachment-preview">'+link+'<br><a href="'+escapeHTML(data)+'" target="_blank" rel="noopener"><img src="'+escapeHTML(data)+'" alt="'+name+'" loading="lazy"></a></div>':'<div class="attachment-preview">'+link+' <span class="small">(PDF)</span></div>'}).join('')}
-function renderPrintableAttachments(list){if(!Array.isArray(list)||!list.length)return '<p>پیوستی ثبت نشده است.</p>';return list.map((a,i)=>{const data=typeof a.data==='string'?a.data:'',name=escapeHTML(a.name||('پیوست '+(i+1)));if(data.startsWith('data:image/'))return '<figure><figcaption>'+name+'</figcaption><img class="print-attachment-image" src="'+escapeHTML(data)+'" alt="'+name+'"></figure>';if(data.startsWith('data:application/pdf'))return '<p>'+name+' — فایل PDF همراه فاکتور ذخیره شده است؛ برای مشاهده و چاپ جداگانه، <a href="'+escapeHTML(data)+'" target="_blank" rel="noopener">بازکردن PDF</a>.</p>';return '<p>'+name+' (فایل قابل نمایش نیست)</p>'}).join('')}
+function renderAttachmentLinks(list){if(!Array.isArray(list)||!list.length)return '<span class="small">پیوستی ثبت نشده است.</span>';return list.map((a,i)=>{const data=attachmentURL(a),name=escapeHTML(a.name||('پیوست '+(i+1)));if(!data.startsWith('data:image/')&&!data.startsWith('data:application/pdf'))return '<div class="small">'+name+' (فایل قابل بازکردن نیست)</div>';const link='<a href="'+escapeHTML(data)+'" target="_blank" rel="noopener">'+name+' — بازکردن فایل</a>';return a.type&&a.type.startsWith('image/')?'<div class="attachment-preview">'+link+'<br><a href="'+escapeHTML(data)+'" target="_blank" rel="noopener"><img src="'+escapeHTML(data)+'" alt="'+name+'" loading="lazy"></a></div>':'<div class="attachment-preview">'+link+' <span class="small">(PDF)</span></div>'}).join('')}
+function renderPrintableAttachments(list){if(!Array.isArray(list)||!list.length)return '<p>پیوستی ثبت نشده است.</p>';return list.map((a,i)=>{const data=attachmentURL(a),name=escapeHTML(a.name||('پیوست '+(i+1)));if(data.startsWith('data:image/'))return '<figure><figcaption>'+name+'</figcaption><img class="print-attachment-image" src="'+escapeHTML(data)+'" alt="'+name+'"></figure>';if(data.startsWith('data:application/pdf'))return '<p>'+name+' — فایل PDF همراه فاکتور ذخیره شده است؛ برای مشاهده و چاپ جداگانه، <a href="'+escapeHTML(data)+'" target="_blank" rel="noopener">بازکردن PDF</a>.</p>';return '<p>'+name+' (فایل قابل نمایش نیست)</p>'}).join('')}
 function setDates(){['sDate','bDate','mDate','cDate','eDate','openingCurrencyDate','openingGoldDate','openingMoltenDate'].forEach(id=>$(id).value=today());if($('expenseFrom'))$('expenseFrom').value='';if($('expenseTo'))$('expenseTo').value='';syncJalaliDateInputs()}
 initJalaliDateInputs();
 async function readAttachments(id){
@@ -478,6 +478,149 @@ async function safeReadAttachments(id){
  try{return await readAttachments(id)}
  catch(error){alert('پیوست ذخیره نشد؛ معامله یا هزینه ثبت نشد. علت: '+(error&&error.message?error.message:'خطای نامشخص'));return null}
 }
+
+const ATTACHMENT_DB_NAME='zarrin-attachment-store';
+const ATTACHMENT_DB_VERSION=1;
+let attachmentDB=null;
+let attachmentStorageReady=false;
+const attachmentURLCache=new Map();
+function openAttachmentDB(){
+ if(attachmentDB)return Promise.resolve(attachmentDB);
+ if(!window.indexedDB)return Promise.reject(Error('مرورگر این دستگاه IndexedDB را پشتیبانی نمی‌کند'));
+ return new Promise((resolve,reject)=>{
+  const request=indexedDB.open(ATTACHMENT_DB_NAME,ATTACHMENT_DB_VERSION);
+  request.onupgradeneeded=()=>{const db=request.result;if(!db.objectStoreNames.contains('files'))db.createObjectStore('files',{keyPath:'id'})};
+  request.onsuccess=()=>{attachmentDB=request.result;attachmentDB.onversionchange=()=>{attachmentDB.close();attachmentDB=null};resolve(attachmentDB)};
+  request.onerror=()=>reject(request.error||Error('بازکردن حافظه پیوست‌ها ناموفق بود'));
+  request.onblocked=()=>reject(Error('بازکردن حافظه پیوست‌ها مسدود شده است؛ برنامه را کامل ببندید و دوباره باز کنید'));
+ });
+}
+function attachmentId(){return 'att-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,12)}
+function dataURLToBlob(value){
+ const match=String(value||'').match(/^data:([^;,]+);base64,([\s\S]*)$/i);
+ if(!match)throw Error('ساختار فایل پیوست معتبر نیست');
+ const binary=atob(match[2]),bytes=new Uint8Array(binary.length);
+ for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);
+ return new Blob([bytes],{type:match[1]});
+}
+function blobToDataURL(blob){
+ return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(Error('خواندن پیوست از حافظه ناموفق بود'));reader.readAsDataURL(blob)});
+}
+function idbPutAttachment(record){
+ return new Promise((resolve,reject)=>{
+  const tx=attachmentDB.transaction(['files'],'readwrite');
+  tx.objectStore('files').put(record);
+  tx.oncomplete=()=>resolve(true);tx.onerror=()=>reject(tx.error||Error('ذخیره پیوست در حافظه ناموفق بود'));tx.onabort=()=>reject(tx.error||Error('ذخیره پیوست لغو شد'));
+ });
+}
+function idbGetAttachment(id){
+ return new Promise((resolve,reject)=>{
+  const tx=attachmentDB.transaction(['files'],'readonly'),request=tx.objectStore('files').get(id);
+  request.onsuccess=()=>resolve(request.result||null);request.onerror=()=>reject(request.error||Error('خواندن پیوست ناموفق بود'));
+ });
+}
+function idbDeleteAttachments(ids){
+ if(!attachmentDB||!ids.length)return Promise.resolve();
+ return new Promise((resolve,reject)=>{
+  const tx=attachmentDB.transaction(['files'],'readwrite'),store=tx.objectStore('files');
+  ids.forEach(id=>store.delete(id));
+  tx.oncomplete=()=>resolve(true);tx.onerror=()=>reject(tx.error||Error('پاک‌سازی فایل‌های بدون مرجع ناموفق بود'));tx.onabort=()=>reject(tx.error||Error('پاک‌سازی پیوست‌ها لغو شد'));
+ });
+}
+function cacheAttachmentURL(id,blob){
+ const old=attachmentURLCache.get(id);if(old&&old.startsWith('blob:'))URL.revokeObjectURL(old);
+ const url=URL.createObjectURL(blob);attachmentURLCache.set(id,url);return url;
+}
+function attachmentURL(item){
+ if(!item)return '';
+ if(typeof item.data==='string'&&item.data)return item.data;
+ return item.attachmentId?attachmentURLCache.get(item.attachmentId)||'':'';
+}
+async function migrateAttachmentList(list,createdIds){
+ if(!Array.isArray(list))return list;
+ const output=[];
+ for(const item of list){
+  if(!item||typeof item!=='object'){output.push(item);continue}
+  if(typeof item.data==='string'&&item.data.startsWith('data:')){
+   const blob=dataURLToBlob(item.data),id=item.attachmentId||attachmentId();
+   await idbPutAttachment({id,blob,name:item.name||'',type:item.type||blob.type||'',storedSize:blob.size,createdAt:new Date().toISOString()});
+   const saved=await idbGetAttachment(id);
+   if(!saved||!saved.blob||saved.blob.size!==blob.size)throw Error('بررسی صحت پیوست پس از انتقال ناموفق بود: '+(item.name||id));
+   createdIds.push(id);cacheAttachmentURL(id,saved.blob);
+   const descriptor={...item,attachmentId:id,storedSize:blob.size};delete descriptor.data;output.push(descriptor);
+  }else if(item.attachmentId){
+   const saved=await idbGetAttachment(item.attachmentId);
+   if(!saved||!saved.blob)throw Error('پیوست ثبت‌شده در حافظه پیدا نشد: '+(item.name||item.attachmentId));
+   if(!attachmentURLCache.has(item.attachmentId))cacheAttachmentURL(item.attachmentId,saved.blob);
+   const descriptor={...item};delete descriptor.data;output.push(descriptor);
+  }else output.push(item);
+ }
+ return output;
+}
+async function persistAttachmentList(list){
+ if(!Array.isArray(list)||!list.length)return [];
+ if(!attachmentStorageReady||!attachmentDB)throw Error('حافظه امن پیوست‌ها آماده نیست؛ معامله ثبت نشد');
+ const created=[];
+ try{
+  const result=[];
+  for(const item of list){
+   if(item&&item.attachmentId&&!item.data){result.push(item);continue}
+   if(!item||typeof item.data!=='string'||!item.data.startsWith('data:'))throw Error('اطلاعات یکی از پیوست‌ها معتبر نیست');
+   const blob=dataURLToBlob(item.data),id=attachmentId();
+   await idbPutAttachment({id,blob,name:item.name||'',type:item.type||blob.type||'',storedSize:blob.size,createdAt:new Date().toISOString()});
+   const saved=await idbGetAttachment(id);
+   if(!saved||!saved.blob||saved.blob.size!==blob.size)throw Error('تأیید ذخیره پیوست ناموفق بود: '+(item.name||'فایل'));
+   created.push(id);cacheAttachmentURL(id,saved.blob);
+   const descriptor={...item,attachmentId:id,storedSize:blob.size};delete descriptor.data;result.push(descriptor);
+  }
+  return result;
+ }catch(error){
+  try{await idbDeleteAttachments(created)}catch(cleanupError){}
+  created.forEach(id=>{const url=attachmentURLCache.get(id);if(url&&url.startsWith('blob:'))URL.revokeObjectURL(url);attachmentURLCache.delete(id)});
+  throw error;
+ }
+}
+function attachmentIdsFrom(list){
+ return Array.isArray(list)?list.filter(x=>x&&x.attachmentId).map(x=>x.attachmentId):[];
+}
+async function initializeAttachmentStorage(){
+ await openAttachmentDB();
+ const created=[],oldTransactions=transactions,oldExpenses=expenses;
+ try{
+  let changed=false;
+  const nextTransactions=[];
+  for(const t of transactions){
+   const next={...t};
+   if(Array.isArray(t.attachments)){
+    next.attachments=await migrateAttachmentList(t.attachments,created);
+    if(next.attachments.some((a,i)=>a!==t.attachments[i]||a&&a.data))changed=true;
+   }
+   nextTransactions.push(next);
+  }
+  const nextExpenses=[];
+  for(const e of expenses){
+   const next={...e};
+   if(Array.isArray(e.receipt)){
+    next.receipt=await migrateAttachmentList(e.receipt,created);
+    if(next.receipt.some((a,i)=>a!==e.receipt[i]||a&&a.data))changed=true;
+   }
+   nextExpenses.push(next);
+  }
+  if(changed){
+   transactions=nextTransactions;expenses=nextExpenses;
+   try{saveAll()}catch(error){transactions=oldTransactions;expenses=oldExpenses;throw error}
+  }
+  for(const t of transactions)for(const a of (t.attachments||[]))if(a&&a.attachmentId&&!attachmentURLCache.has(a.attachmentId)){const saved=await idbGetAttachment(a.attachmentId);if(!saved||!saved.blob)throw Error('یکی از پیوست‌های معامله در حافظه پیدا نشد');cacheAttachmentURL(a.attachmentId,saved.blob)}
+  for(const e of expenses)for(const a of (e.receipt||[]))if(a&&a.attachmentId&&!attachmentURLCache.has(a.attachmentId)){const saved=await idbGetAttachment(a.attachmentId);if(!saved||!saved.blob)throw Error('یکی از رسیدهای هزینه در حافظه پیدا نشد');cacheAttachmentURL(a.attachmentId,saved.blob)}
+  attachmentStorageReady=true;
+ }catch(error){
+  attachmentStorageReady=false;
+  try{await idbDeleteAttachments(created)}catch(cleanupError){}
+  created.forEach(id=>{const url=attachmentURLCache.get(id);if(url&&url.startsWith('blob:'))URL.revokeObjectURL(url);attachmentURLCache.delete(id)});
+  throw error;
+ }
+}
+
 function compressAttachmentImage(file){
  return new Promise((resolve,reject)=>{
   const reader=new FileReader();reader.onerror=()=>reject(Error('خواندن تصویر ناموفق بود'));
@@ -501,7 +644,8 @@ function compressAttachmentImage(file){
 $('marketGold').addEventListener('input',()=>{calcSale();calculateBuy();calculateGold();showInventory()});$('marketMolten').addEventListener('input',showInventory);$('marketDollar').addEventListener('input',showInventory);
 $('cCount').addEventListener('input',calcCurrency);$('cUnit').addEventListener('input',calcCurrency);$('cRate').addEventListener('input',calcCurrency);$('cPaidAmount').addEventListener('input',calcCurrency);$('sPaidAmount').addEventListener('input',calcSale);$('bPaidAmount').addEventListener('input',calculateBuy);$('mPaidAmount').addEventListener('input',calculateMolten);['mWeight','mCarat','mPrice','marketGold','mDirection'].forEach(id=>$(id).addEventListener('input',calculateMolten));
 function calcCurrency(){const total=(Number($('cCount').value)||0)*(Number($('cUnit').value)||1)*(Number($('cRate').value)||0);$('currencyResult').innerHTML=money(total)+' تومان'+paymentPreview('cPaidAmount',total)}
-loadSettings();setDates();refresh();calcSale();calculateBuy();calculateGold();calculateMolten();calcCurrency();initMarketFeed();
+async function initializeZarrinApp(){try{await initializeAttachmentStorage()}catch(error){alert('هشدار مهم حافظه پیوست‌ها: '+(error&&error.message?error.message:'خطای نامشخص')+'. اطلاعات قبلی حذف نشده‌اند؛ تا رفع مشکل پیوست جدید ثبت نکنید.')}loadSettings();setDates();refresh();calcSale();calculateBuy();calculateGold();calculateMolten();calcCurrency();initMarketFeed()}
+initializeZarrinApp();
 </script>
 </body>
 </html>
