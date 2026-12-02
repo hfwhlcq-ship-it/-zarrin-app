@@ -332,8 +332,8 @@ public class MainActivity extends Activity {
             StringBuilder normalized = new StringBuilder();
             for (int i = 0; i < pin.length(); i++) {
                 char ch = pin.charAt(i);
-                if (ch >= '\\u06F0' && ch <= '\\u06F9') ch = (char) ('0' + ch - '\\u06F0');
-                else if (ch >= '\\u0660' && ch <= '\\u0669') ch = (char) ('0' + ch - '\\u0660');
+                if (ch >= 0x06F0 && ch <= 0x06F9) ch = (char) ('0' + ch - 0x06F0);
+                else if (ch >= 0x0660 && ch <= 0x0669) ch = (char) ('0' + ch - 0x0660);
                 normalized.append(ch);
             }
             return normalized.toString();
