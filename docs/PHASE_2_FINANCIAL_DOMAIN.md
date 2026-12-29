@@ -36,7 +36,7 @@ Phase 2 local-domain work is ready for automated validation, but it is not compl
 - The WebView syntax and financial domain tests pass in GitHub Actions.
 - The reviewed reconciliation fixture for sale, two partial settlements, purchase, expense and reversal passes in GitHub Actions run #14.
 - Emulator tests verify financial record permissions, saveFinancialRecord create/update, idempotency, stale-revision rejection and immutable audit/idempotency behavior.
-- Added `functions/test/webview-finance-migration.test.js` to exercise legacy sale/expense/cash migration, verify repeated migration is idempotent, and assert v3 backup ledger fields plus compatibility with older backup payloads. This is a source-level Node test; it does not replace a real Android export/import round-trip test.
+- `functions/test/webview-finance-migration.test.js` exercises legacy sale/expense/cash migration, verifies repeated migration is idempotent, and asserts v3 backup ledger fields plus compatibility with older backup payloads. GitHub Actions run #15 (52597499130) passed. This is a source-level Node test; it does not replace a real Android export/import round-trip test.
 
 GitHub Actions run #13 (52596133830) passed the callable/domain/WebView syntax suite and Firestore rules suite, including the new saveFinancialRecord create/idempotency/update/stale-version/permission cases. GitHub Actions run #14 (52596476839) passed the new reconciliation fixtures for sale, two partial settlements, purchase, expense, account balances and reversal of posted transaction/settlement entries.
 
