@@ -104,14 +104,22 @@ test('trusted callable lifecycle: shop, invitation, membership audit and five-de
   assert.notEqual(suspendedRegistration.status, 200);
 
   const slots = [];
+  const deviceKeys = [];
   for (let i = 0; i < 5; i++) {
+    const deviceKey = crypto.randomUUID();
     const result = await call('registerDevice', owner.idToken, {
-      shopId, deviceKey: crypto.randomUUID(), appVersion: 'test'
+      shopId, deviceKey, appVersion: 'test'
     });
     assert.equal(result.status, 200, JSON.stringify(result.body));
     slots.push(result.body.result.slotId);
+    deviceKeys.push(deviceKey);
   }
   assert.equal(new Set(slots).size, 5);
+
+  const heartbeat = await call('heartbeatDevice', owner.idToken, {
+    shopId, slotId: slots[0], deviceKey: deviceKeys[0], appVersion: 'test-2'
+  });
+  assert.equal(heartbeat.status, 200, JSON.stringify(heartbeat.body));
   const sixth = await call('registerDevice', owner.idToken, {
     shopId, deviceKey: crypto.randomUUID(), appVersion: 'test'
   });
