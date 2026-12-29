@@ -1,0 +1,6 @@
+# Copy this file to local.properties and fill the values from Firebase Console.
+# Keep local.properties private; it is ignored by Git.
+zarrin.firebaseApiKey=
+zarrin.firebaseAppId=
+zarrin.firebaseProjectId=
+zarrin.googleWebClientId=
