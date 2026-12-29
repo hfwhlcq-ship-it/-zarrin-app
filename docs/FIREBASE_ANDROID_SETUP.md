@@ -12,31 +12,40 @@ This is source-level implementation only. It has not been verified against a rea
 
 ## 1. Configure Firebase
 
-1. Open Firebase Console and select the intended project.
-2. In Project settings, register an Android app with package name `com.zarrin.app`.
-3. Copy the Android app's Firebase API key, App ID (`mobilesdk_app_id`) and Project ID.
-4. In Authentication → Sign-in method, enable Google.
-5. In Google Cloud / Firebase OAuth configuration, create or confirm a **Web application** OAuth client. Copy its client ID (the value ending in `apps.googleusercontent.com`). Do not use the Android client ID in this field.
-6. Register the Android OAuth client with package name `com.zarrin.app` and the SHA-1 certificate fingerprints used for the debug and release builds. The fingerprints must match the certificate actually signing the installed APK.
+1. Use the Firebase project that owns the Android app with package name `com.zarrin.app`.
+2. In Authentication → Sign-in method, enable Google.
+3. Confirm that the Android OAuth client uses package name `com.zarrin.app` and the SHA-1 fingerprint of the APK signing certificate.
+4. Confirm a separate **Web application** OAuth client exists. Use its client ID for `zarrin.googleWebClientId`; do not use the Android client ID.
 
-## 2. Add local build configuration
+## 2. Configure GitHub Actions without committing Firebase files
 
-Copy `local.properties.example` to a root-level file named `local.properties` and fill:
+The APK workflow can generate the ignored root `local.properties` at build time. Add these four **repository Actions secrets** in GitHub → Settings → Secrets and variables → Actions:
 
-- `zarrin.firebaseApiKey`: Firebase Android app API key.
-- `zarrin.firebaseAppId`: Firebase Android App ID.
-- `zarrin.firebaseProjectId`: Firebase Project ID.
-- `zarrin.googleWebClientId`: OAuth Web client ID.
+| Secret name | Value |
+| --- | --- |
+| `ZARRIN_FIREBASE_API_KEY` | `api_key.current_key` from the Firebase Android app configuration |
+| `ZARRIN_FIREBASE_APP_ID` | Android `mobilesdk_app_id` |
+| `ZARRIN_FIREBASE_PROJECT_ID` | `project_id` |
+| `ZARRIN_GOOGLE_WEB_CLIENT_ID` | OAuth client ID whose type is Web (not Android) |
 
-Do not commit `local.properties`, service-account JSON, OAuth client secrets, or signing keys. The Firebase client API key and OAuth client ID are app configuration identifiers, not substitutes for server credentials.
+For the Firebase configuration supplied for this project:
+- Android App ID: `1:747038036:android:b7a52450bc37d767f26717`
+- Project ID: `zarrin-a861d`
+- Web OAuth client ID: `747038036918-hajtbj481be6nl22a6ob6gb5322hq7mm.apps.googleusercontent.com`
+
+Copy the API key directly from the `api_key.current_key` field in the supplied Firebase JSON into the matching GitHub secret. Do not paste it into a commit, issue, or workflow file.
+
+The workflow writes the values to the ignored `local.properties` only on the runner. If any secret is missing, it warns that Google sign-in will not be configured; it does not print the values. The `google-services.json` file is not required by this source because the app initializes Firebase from `BuildConfig` values.
 
 ## 3. Verification gate
 
-After the four values and OAuth provider are configured:
-- Build and install the Android app (requires explicit build approval).
-- Test Google account selection, successful Firebase sign-in, app restart/session persistence, sign-out, and a rejected/cancelled sign-in.
-- Confirm the Firebase Authentication user record and verified email.
-- Only then mark Google sign-in as live.
+The workflow configuration only injects settings; it does not prove that sign-in works. After adding all four secrets, manually run the APK workflow (only when a build is approved), install that artifact, and test:
+- Google account selection and successful Firebase sign-in.
+- App restart and session persistence.
+- Sign-out.
+- User cancellation or rejected sign-in.
+
+Confirm the user appears in Firebase Authentication before treating Google sign-in as live. The SHA-1 fingerprint registered in Firebase must match the certificate that signs the APK being installed.
 
 ## 4. Cloud data is a separate step
 
