@@ -29,6 +29,7 @@ import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.functions.FirebaseFunctions;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.QueryDocumentSnapshot;
+import com.google.firebase.Timestamp;
 
 import org.json.JSONObject;
 import org.json.JSONArray;
@@ -258,6 +259,44 @@ public class MainActivity extends Activity {
                             }
                         }
                         sendNativeResult(callbackId, nativeResult(true, records, ""));
+                    })
+                    .addOnFailureListener(error -> sendNativeResult(
+                            callbackId, nativeResult(false, null, error.getMessage())
+                    )));
+        }
+
+        @JavascriptInterface
+        public void loadShopAudit(String shopId, String callbackId) {
+            if (!firebaseConfigured || firebaseAuth == null || firebaseAuth.getCurrentUser() == null) {
+                sendNativeResult(callbackId, nativeResult(false, null, "ابتدا با حساب Google وارد شوید."));
+                return;
+            }
+            if (shopId == null || !shopId.matches("[A-Za-z0-9_-]{1,128}")) {
+                sendNativeResult(callbackId, nativeResult(false, null, "شناسه فروشگاه معتبر نیست."));
+                return;
+            }
+            runOnUiThread(() -> FirebaseFirestore.getInstance()
+                    .collection("shops").document(shopId).collection("auditLogs")
+                    .get()
+                    .addOnSuccessListener(snapshot -> {
+                        JSONArray events = new JSONArray();
+                        for (QueryDocumentSnapshot document : snapshot) {
+                            try {
+                                JSONObject item = new JSONObject();
+                                item.put("id", document.getId());
+                                item.put("actorEmail", document.getString("actorEmail"));
+                                item.put("actorUid", document.getString("actorUid"));
+                                item.put("entityId", document.getString("entityId"));
+                                item.put("operation", document.getString("operation"));
+                                item.put("revision", document.getLong("revision") == null ? 0 : document.getLong("revision"));
+                                Object createdAt = document.get("createdAt");
+                                item.put("createdAt", createdAt instanceof Timestamp
+                                        ? ((Timestamp) createdAt).toDate().toString() : "");
+                                events.put(item);
+                            } catch (Exception ignored) {
+                            }
+                        }
+                        sendNativeResult(callbackId, nativeResult(true, events, ""));
                     })
                     .addOnFailureListener(error -> sendNativeResult(
                             callbackId, nativeResult(false, null, error.getMessage())
