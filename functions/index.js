@@ -534,7 +534,7 @@ exports.saveFinancialRecord = onCall(async (request) => {
   const recordType = cleanText(request.data?.recordType, 40);
   const operationId = cleanText(request.data?.operationId, 128);
   const expectedRevision = request.data?.expectedRevision;
-  if (!shopId || !/^[A-Za-z0-9_-]{1,128}$/.test(recordId) ||
+  if (!/^[A-Za-z0-9_-]{1,128}$/.test(shopId) || !/^[A-Za-z0-9_-]{1,128}$/.test(recordId) ||
       !/^[A-Za-z0-9_-]{8,128}$/.test(operationId)) {
     fail('invalid-argument', 'شناسه فروشگاه، سند یا عملیات معتبر نیست.');
   }
@@ -543,12 +543,12 @@ exports.saveFinancialRecord = onCall(async (request) => {
     fail('invalid-argument', 'نسخه مورد انتظار معتبر نیست.');
   }
   const data = validateFinancialPayload(recordType, request.data?.payload);
-  const recordRef = db.doc(\`shops/\${shopId}/records/\${recordId}\`);
-  const receiptRef = db.doc(\`shops/\${shopId}/operationReceipts/\${operationId}\`);
+  const recordRef = db.doc(`shops/${shopId}/records/${recordId}`);
+  const receiptRef = db.doc(`shops/${shopId}/operationReceipts/${operationId}`);
   const result = await db.runTransaction(async tx => {
-    const memberRef = db.doc(\`shops/\${shopId}/members/\${actor.uid}\`);
+    const memberRef = db.doc(`shops/${shopId}/members/${actor.uid}`);
     const [shopSnap, memberSnap, receiptSnap, recordSnap] = await Promise.all([
-      tx.get(db.doc(\`shops/\${shopId}\`)), tx.get(memberRef), tx.get(receiptRef), tx.get(recordRef)
+      tx.get(db.doc(`shops/${shopId}`)), tx.get(memberRef), tx.get(receiptRef), tx.get(recordRef)
     ]);
     if (!shopSnap.exists || shopSnap.data().status !== 'active') fail('not-found', 'فروشگاه فعال پیدا نشد.');
     if (!memberSnap.exists || memberSnap.data().status !== 'active') fail('permission-denied', 'عضویت فعال لازم است.');
