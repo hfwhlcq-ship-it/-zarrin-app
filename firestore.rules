@@ -145,6 +145,9 @@ service cloud.firestore {
         allow create: if permissionEnabledByDefault(shopId, 'records.create')
           && request.resource.data.shopId == shopId
           && request.resource.data.type is string
+          && request.resource.data.type.size() > 0
+          && request.resource.data.operationId.size() > 0
+          && request.resource.data.lastAuditId.size() > 0
           && request.resource.data.createdBy == request.auth.uid
           && request.resource.data.updatedBy == request.auth.uid
           && request.resource.data.revision == 1
@@ -162,6 +165,8 @@ service cloud.firestore {
           && request.resource.data.revision == resource.data.revision + 1
           && request.resource.data.lastAuditId is string
           && request.resource.data.operationId is string
+          && request.resource.data.operationId.size() > 0
+          && request.resource.data.lastAuditId.size() > 0
           && auditAfter(shopId, request.resource.data.lastAuditId, recordId, request.resource.data.revision,
             request.resource.data.get('deletedAt', null) != resource.data.get('deletedAt', null)
               ? (request.resource.data.get('deletedAt', null) == null ? 'restore' : 'soft_delete')
@@ -174,14 +179,18 @@ service cloud.firestore {
             (request.resource.data.get('deletedAt', null) != resource.data.get('deletedAt', null)
               && request.resource.data.get('deletedAt', null) is timestamp
               && request.resource.data.deletedBy == request.auth.uid
+              && request.resource.data.get('restoredBy', null) == resource.data.get('restoredBy', null)
               && hasPermission(shopId, 'records.soft_delete'))
             ||
             (request.resource.data.get('deletedAt', null) != resource.data.get('deletedAt', null)
               && request.resource.data.get('deletedAt', null) == null
               && request.resource.data.restoredBy == request.auth.uid
+              && request.resource.data.get('deletedBy', null) == resource.data.get('deletedBy', null)
               && hasPermission(shopId, 'records.restore'))
             ||
             (request.resource.data.get('deletedAt', null) == resource.data.get('deletedAt', null)
+              && request.resource.data.get('deletedBy', null) == resource.data.get('deletedBy', null)
+              && request.resource.data.get('restoredBy', null) == resource.data.get('restoredBy', null)
               && hasPermission(shopId, 'records.update'))
           );
         allow delete: if false;
@@ -194,6 +203,7 @@ service cloud.firestore {
           && request.resource.data.keys().hasOnly(['shopId', 'operationId', 'actorUid', 'entityId', 'revision', 'operation', 'createdAt'])
           && request.resource.data.shopId == shopId
           && request.resource.data.operationId == operationId
+          && operationId.size() > 0
           && request.resource.data.actorUid == request.auth.uid
           && request.resource.data.entityId is string
           && request.resource.data.revision is int
@@ -214,6 +224,9 @@ service cloud.firestore {
           && request.resource.data.entityId is string
           && request.resource.data.revision is int
           && request.resource.data.operationId is string
+          && request.resource.data.operationId.size() > 0
+          && request.resource.data.after is map
+          && (request.resource.data.before == null || request.resource.data.before is map)
           && request.resource.data.operation in ['create', 'update', 'soft_delete', 'restore']
           && request.resource.data.after == getAfter(recordPath(shopId, request.resource.data.entityId)).data
           && getAfter(recordPath(shopId, request.resource.data.entityId)).data.lastAuditId == auditId
