@@ -28,7 +28,7 @@
 
 The current Android WebView stores its ledgers in localStorage. The local audit actor is local-device, not a verified user identity. These local ledgers are useful for single-device accounting and migration, but they are not tamper-proof and are not shared across devices.
 
-The Phase 1 Firestore model already provides tenant-scoped records, immutable auditLogs and operationReceipts with permission checks. Financial documents can be represented as typed records under a shop, but this phase does not claim live Firestore persistence or multi-device sync. Google sign-in and an approved Firebase project/configuration are still required before connecting the app to the remote store. No Firebase deployment or paid infrastructure was activated.
+The Phase 1 Firestore model provides tenant-scoped records, immutable auditLogs and operationReceipts. This phase now adds the saveFinancialRecord callable for validated journal, stock_movement, settlement and account records. It enforces accounting.post, records.create/update, idempotency receipts and expectedRevision conflict checks in the emulator. The Android WebView still does not call this endpoint, and the callable has not been deployed to a production Firebase project. Google sign-in and an approved Firebase project/configuration are still required before connecting the app to the remote store. No Firebase deployment or paid infrastructure was activated.
 
 ## Remaining acceptance boundary
 

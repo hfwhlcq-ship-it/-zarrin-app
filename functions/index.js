@@ -464,4 +464,134 @@ exports.revokeDevice = onCall(async (request) => {
   return { revoked: true };
 });
 
+
+const FINANCIAL_RECORD_TYPES = new Set(['journal', 'stock_movement', 'settlement', 'account']);
+
+function validateFinancialPayload(type, payload) {
+  if (!FINANCIAL_RECORD_TYPES.has(type) || !payload || typeof payload !== 'object' || Array.isArray(payload)) {
+    fail('invalid-argument', 'نوع یا محتوای سند مالی معتبر نیست.');
+  }
+  const allowed = {
+    journal: ['currency', 'debit', 'credit', 'lines', 'sourceId', 'reversalOf', 'entryDate', 'memo'],
+    stock_movement: ['kind', 'quantityMilli', 'unit', 'currencyType', 'sourceId', 'reason', 'entryDate'],
+    settlement: ['transactionId', 'amount', 'direction', 'method', 'date', 'note'],
+    account: ['accountCode', 'name', 'normalSide', 'active']
+  }[type];
+  if (Object.keys(payload).some(key => !allowed.includes(key))) {
+    fail('invalid-argument', 'فیلد ناشناخته در سند مالی وجود دارد.');
+  }
+  const data = { ...payload };
+  if (type === 'journal') {
+    if (data.currency !== 'IRR_TOMAN' || !Number.isSafeInteger(data.debit) ||
+        !Number.isSafeInteger(data.credit) || data.debit <= 0 || data.debit !== data.credit ||
+        !Array.isArray(data.lines) || data.lines.length < 2 || data.lines.length > 100) {
+      fail('invalid-argument', 'سند حسابداری باید با تومان صحیح و بدهکار/بستانکار برابر ثبت شود.');
+    }
+    let debit = 0;
+    let credit = 0;
+    for (const line of data.lines) {
+      if (!line || typeof line !== 'object' || Array.isArray(line) ||
+          typeof line.accountCode !== 'string' || !line.accountCode.trim() ||
+          !Number.isSafeInteger(line.debit) || !Number.isSafeInteger(line.credit) ||
+          line.debit < 0 || line.credit < 0 || ((line.debit > 0) === (line.credit > 0))) {
+        fail('invalid-argument', 'ردیف سند حسابداری معتبر نیست.');
+      }
+      debit += line.debit;
+      credit += line.credit;
+      if (!Number.isSafeInteger(debit) || !Number.isSafeInteger(credit)) {
+        fail('invalid-argument', 'جمع سند از محدوده عددی امن خارج است.');
+      }
+    }
+    if (debit !== data.debit || credit !== data.credit || debit !== credit) {
+      fail('invalid-argument', 'جمع ردیف‌های سند با جمع بدهکار و بستانکار برابر نیست.');
+    }
+  } else if (type === 'stock_movement') {
+    if (!Number.isSafeInteger(data.quantityMilli) || data.quantityMilli === 0 ||
+        !['mg_18k_equivalent', 'currency_milli'].includes(data.unit) ||
+        (data.unit === 'currency_milli' && !cleanText(data.currencyType, 80))) {
+      fail('invalid-argument', 'گردش موجودی معتبر نیست.');
+    }
+  } else if (type === 'settlement') {
+    if (!cleanText(data.transactionId, 128) || !Number.isSafeInteger(data.amount) ||
+        data.amount <= 0 || !['in', 'out'].includes(data.direction)) {
+      fail('invalid-argument', 'اطلاعات تسویه معتبر نیست.');
+    }
+  } else if (type === 'account') {
+    if (!cleanText(data.accountCode, 80) || !cleanText(data.name, 120) ||
+        !['debit', 'credit'].includes(data.normalSide) ||
+        (data.active !== undefined && typeof data.active !== 'boolean')) {
+      fail('invalid-argument', 'تعریف حساب معتبر نیست.');
+    }
+  }
+  if (JSON.stringify(data).length > 100000) fail('invalid-argument', 'حجم سند مالی بیش از حد مجاز است.');
+  return data;
+}
+
+exports.saveFinancialRecord = onCall(async (request) => {
+  const actor = requireAuth(request);
+  const shopId = cleanText(request.data?.shopId, 128);
+  const recordId = cleanText(request.data?.recordId, 128) || crypto.randomUUID();
+  const recordType = cleanText(request.data?.recordType, 40);
+  const operationId = cleanText(request.data?.operationId, 128);
+  const expectedRevision = request.data?.expectedRevision;
+  if (!shopId || !/^[A-Za-z0-9_-]{1,128}$/.test(recordId) ||
+      !/^[A-Za-z0-9_-]{8,128}$/.test(operationId)) {
+    fail('invalid-argument', 'شناسه فروشگاه، سند یا عملیات معتبر نیست.');
+  }
+  if (expectedRevision !== undefined &&
+      (!Number.isSafeInteger(expectedRevision) || expectedRevision < 0)) {
+    fail('invalid-argument', 'نسخه مورد انتظار معتبر نیست.');
+  }
+  const data = validateFinancialPayload(recordType, request.data?.payload);
+  const recordRef = db.doc(\`shops/\${shopId}/records/\${recordId}\`);
+  const receiptRef = db.doc(\`shops/\${shopId}/operationReceipts/\${operationId}\`);
+  const result = await db.runTransaction(async tx => {
+    const memberRef = db.doc(\`shops/\${shopId}/members/\${actor.uid}\`);
+    const [shopSnap, memberSnap, receiptSnap, recordSnap] = await Promise.all([
+      tx.get(db.doc(\`shops/\${shopId}\`)), tx.get(memberRef), tx.get(receiptRef), tx.get(recordRef)
+    ]);
+    if (!shopSnap.exists || shopSnap.data().status !== 'active') fail('not-found', 'فروشگاه فعال پیدا نشد.');
+    if (!memberSnap.exists || memberSnap.data().status !== 'active') fail('permission-denied', 'عضویت فعال لازم است.');
+    const permissions = memberSnap.data().permissions || {};
+    if (permissions['accounting.post'] !== true) fail('permission-denied', 'اجازه ثبت اسناد حسابداری را ندارید.');
+    if (receiptSnap.exists) {
+      const receipt = receiptSnap.data();
+      if (receipt.actorUid !== actor.uid || receipt.entityId !== recordId) {
+        fail('already-exists', 'شناسه عملیات قبلاً برای سند دیگری استفاده شده است.');
+      }
+      return { recordId, revision: receipt.revision, duplicate: true };
+    }
+    const before = recordSnap.exists ? recordSnap.data() : null;
+    const operation = before ? 'update' : 'create';
+    if (!before && permissions['records.create'] === false) fail('permission-denied', 'اجازه ایجاد سند را ندارید.');
+    if (before && permissions['records.update'] !== true) fail('permission-denied', 'اجازه ویرایش سند را ندارید.');
+    if (before && before.type !== recordType) fail('failed-precondition', 'نوع سند قابل تغییر نیست.');
+    if (before && expectedRevision !== before.revision) fail('failed-precondition', 'سند توسط کاربر دیگری تغییر کرده است؛ ابتدا نسخه تازه را دریافت کنید.');
+    if (!before && expectedRevision !== undefined && expectedRevision !== 0) {
+      fail('failed-precondition', 'سند وجود ندارد یا نسخه مورد انتظار تغییر کرده است.');
+    }
+    const revision = Number(before?.revision || 0) + 1;
+    const audit = auditRef(shopId);
+    const after = {
+      ...(before || {}), shopId, type: recordType, data,
+      createdBy: before?.createdBy || actor.uid,
+      createdAt: before?.createdAt || FieldValue.serverTimestamp(),
+      updatedBy: actor.uid, updatedAt: FieldValue.serverTimestamp(),
+      revision, operationId, lastAuditId: audit.id
+    };
+    if (before) tx.update(recordRef, after);
+    else tx.create(recordRef, after);
+    tx.create(audit, auditData({
+      shopId, actorUid: actor.uid, entityId: recordId, operation,
+      before, after, operationId
+    }));
+    tx.create(receiptRef, {
+      shopId, operationId, actorUid: actor.uid, entityId: recordId,
+      revision, operation, createdAt: FieldValue.serverTimestamp()
+    });
+    return { recordId, revision, duplicate: false };
+  });
+  return result;
+});
+
 exports.__test = { validatePermissions, canGrantPermissions, DEVICE_SLOTS, KNOWN_PERMISSIONS };

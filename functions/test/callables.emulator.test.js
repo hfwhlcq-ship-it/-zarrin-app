@@ -97,6 +97,56 @@ test('trusted callable lifecycle: shop, invitation, membership audit and five-de
   const accepted = await call('acceptInvite', invited.idToken, { shopId, inviteId });
   assert.equal(accepted.status, 200, JSON.stringify(accepted.body));
   assert.equal(accepted.body.result.accepted, true);
+  const memberJournal = await call('saveFinancialRecord', invited.idToken, {
+    shopId, recordId: 'journal-member-denied', recordType: 'journal',
+    operationId: 'op-financial-member-0001', payload: {
+      currency: 'IRR_TOMAN', debit: 100, credit: 100,
+      lines: [
+        { accountCode: 'CASH', debit: 100, credit: 0 },
+        { accountCode: 'GOLD_SALES', debit: 0, credit: 100 }
+      ]
+    }
+  });
+  assert.notEqual(memberJournal.status, 200);
+
+  const journalPayload = {
+    currency: 'IRR_TOMAN', debit: 1000, credit: 1000,
+    lines: [
+      { accountCode: 'CASH', debit: 1000, credit: 0 },
+      { accountCode: 'GOLD_SALES', debit: 0, credit: 1000 }
+    ], sourceId: 'invoice-1'
+  };
+  const savedJournal = await call('saveFinancialRecord', owner.idToken, {
+    shopId, recordId: 'journal-invoice-1', recordType: 'journal',
+    operationId: 'op-financial-0001', payload: journalPayload
+  });
+  assert.equal(savedJournal.status, 200, JSON.stringify(savedJournal.body));
+  assert.equal(savedJournal.body.result.revision, 1);
+  const duplicateJournal = await call('saveFinancialRecord', owner.idToken, {
+    shopId, recordId: 'journal-invoice-1', recordType: 'journal',
+    operationId: 'op-financial-0001', payload: journalPayload
+  });
+  assert.equal(duplicateJournal.status, 200, JSON.stringify(duplicateJournal.body));
+  assert.equal(duplicateJournal.body.result.duplicate, true);
+  const revisedJournal = await call('saveFinancialRecord', owner.idToken, {
+    shopId, recordId: 'journal-invoice-1', recordType: 'journal',
+    operationId: 'op-financial-0002', expectedRevision: 1,
+    payload: { ...journalPayload, memo: 'reconciled' }
+  });
+  assert.equal(revisedJournal.status, 200, JSON.stringify(revisedJournal.body));
+  assert.equal(revisedJournal.body.result.revision, 2);
+  const staleJournal = await call('saveFinancialRecord', owner.idToken, {
+    shopId, recordId: 'journal-invoice-1', recordType: 'journal',
+    operationId: 'op-financial-0003', expectedRevision: 1, payload: journalPayload
+  });
+  assert.notEqual(staleJournal.status, 200);
+  const unbalancedJournal = await call('saveFinancialRecord', owner.idToken, {
+    shopId, recordId: 'journal-bad-1', recordType: 'journal',
+    operationId: 'op-financial-0004',
+    payload: { ...journalPayload, debit: 1000, credit: 999 }
+  });
+  assert.notEqual(unbalancedJournal.status, 200);
+
 
   const selfChange = await call('updateMemberAccess', owner.idToken, {
     shopId, targetUid: owner.uid, change: { status: 'suspended' }
