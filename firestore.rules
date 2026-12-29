@@ -146,6 +146,7 @@ service cloud.firestore {
         // All active members can register shared shop records unless explicitly restricted.
         allow create: if permissionEnabledByDefault(shopId, 'records.create')
           && request.resource.data.shopId == shopId
+          && request.resource.data.type is string
           && request.resource.data.createdBy == request.auth.uid
           && request.resource.data.updatedBy == request.auth.uid
           && request.resource.data.revision == 1
@@ -173,11 +174,13 @@ service cloud.firestore {
               : 'update')
           && (
             (request.resource.data.get('deletedAt', null) != resource.data.get('deletedAt', null)
-              && request.resource.data.get('deletedAt', null) != null
+              && request.resource.data.get('deletedAt', null) is timestamp
+              && request.resource.data.deletedBy == request.auth.uid
               && hasPermission(shopId, 'records.soft_delete'))
             ||
             (request.resource.data.get('deletedAt', null) != resource.data.get('deletedAt', null)
               && request.resource.data.get('deletedAt', null) == null
+              && request.resource.data.restoredBy == request.auth.uid
               && hasPermission(shopId, 'records.restore'))
             ||
             (request.resource.data.get('deletedAt', null) == resource.data.get('deletedAt', null)
@@ -190,6 +193,7 @@ service cloud.firestore {
         allow read: if isMember(shopId)
           && (resource.data.actorUid == request.auth.uid || hasPermission(shopId, 'audit.read'));
         allow create: if isMember(shopId)
+          && request.resource.data.keys().hasOnly(['shopId', 'operationId', 'actorUid', 'entityId', 'revision', 'operation', 'createdAt'])
           && request.resource.data.shopId == shopId
           && request.resource.data.operationId == operationId
           && request.resource.data.actorUid == request.auth.uid
@@ -205,6 +209,7 @@ service cloud.firestore {
       match /auditLogs/{auditId} {
         allow read: if hasPermission(shopId, 'audit.read');
         allow create: if isMember(shopId)
+          && request.resource.data.keys().hasOnly(['shopId', 'auditId', 'actorUid', 'entityId', 'revision', 'operationId', 'operation', 'before', 'after', 'createdAt'])
           && request.resource.data.actorUid == request.auth.uid
           && request.resource.data.auditId == auditId
           && request.resource.data.shopId == shopId
