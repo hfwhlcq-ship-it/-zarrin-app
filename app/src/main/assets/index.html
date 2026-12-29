@@ -392,9 +392,9 @@ async function showCloudAudit(){
   if(!Array.isArray(events)||!events.length){root.textContent='هنوز رویدادی در تاریخچه فروشگاه ثبت نشده است.';return}
   const labels={create:'ثبت سند',update:'ویرایش سند',shop_created:'ساخت فروشگاه',shop_updated:'ویرایش فروشگاه',member_joined:'عضویت کاربر',invite_created:'دعوت کاربر',invite_revoked:'لغو دعوت',invite_accepted:'پذیرش دعوت',member_access_changed:'تغییر دسترسی',device_registered:'ثبت دستگاه',device_revoked:'لغو دستگاه'};
   root.textContent='';
-  events.sort((a,b)=>String(b.createdAt||'').localeCompare(String(a.createdAt||''))).slice(0,100).forEach(event=>{
+  events.sort((a,b)=>(Number(b.createdAt)||0)-(Number(a.createdAt)||0)).slice(0,100).forEach(event=>{
    const row=document.createElement('div');row.className='item';
-   row.textContent=(event.actorEmail||event.actorUid||'کاربر نامشخص')+' | '+(labels[event.operation]||event.operation||'تغییر')+' | شناسه: '+(event.entityId||'—')+' | نسخه: '+(event.revision||1)+' | '+(event.createdAt||'');
+   row.textContent=(event.actorEmail||event.actorUid||'کاربر نامشخص')+' | '+(labels[event.operation]||event.operation||'تغییر')+' | شناسه: '+(event.entityId||'—')+' | نسخه: '+(event.revision||1)+' | '+(event.createdAt?new Date(Number(event.createdAt)).toLocaleString('fa-IR'):'');
    root.appendChild(row);
   });
  }catch(error){root.textContent='دریافت تاریخچه ناموفق بود: '+error.message}
