@@ -1,0 +1,13 @@
+{
+  "name": "zarrin-firestore-security-tests",
+  "private": true,
+  "description": "Local-only Firestore Emulator security tests. Does not deploy or use a production Firebase project.",
+  "scripts": {
+    "test": "firebase emulators:exec --only firestore --project demo-zarrin \"node --test rules.test.js\""
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^4.0.1",
+    "firebase": "^11.0.2",
+    "firebase-tools": "^14.0.0"
+  }
+}
