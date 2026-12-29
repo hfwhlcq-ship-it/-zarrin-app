@@ -73,10 +73,12 @@ A financial record has:
 - fixed-precision weight/assay values (for example integer milligrams and a documented purity scale);
 - `revision`, `operationId`, `lastAuditId`, and optional soft-delete/void metadata.
 
-Every accepted create/update/void/restore must atomically write:
+Every accepted client record create/update/soft-delete/restore must atomically write:
 1. the new record revision;
 2. one immutable audit event with actor, timestamp, operation ID, entity ID, revision, operation type and exact before/after snapshots;
-3. an idempotency receipt for the operation ID.
+3. one immutable idempotency receipt keyed by operation ID.
+
+The Firestore rules now require both the audit event and receipt in the same atomic batch. Reusing an accepted operation ID cannot create a second receipt. Trusted callable operations own shop creation, invitations, membership changes and device-slot writes; direct client writes to those collections are denied.
 
 A retry with an already accepted operation ID returns the existing result and must not create another transaction. Concurrent updates must compare the expected revision. Financial edits must surface a conflict or create a correction/reversal; never silently use last-write-wins.
 
