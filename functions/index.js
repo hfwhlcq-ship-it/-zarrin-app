@@ -213,12 +213,12 @@ exports.revokeInvite = onCall(async (request) => {
       fail('not-found', 'دعوت‌نامه فعال پیدا نشد.');
     }
     const before = inviteSnap.data();
-    tx.update(inviteRef, { status: 'revoked', revokedBy: actor.uid, revokedAt: FieldValue.serverTimestamp() });
+    const after = { ...before, status: 'revoked', revokedBy: actor.uid, revokedAt: FieldValue.serverTimestamp() };
+    tx.update(inviteRef, { status: after.status, revokedBy: after.revokedBy, revokedAt: after.revokedAt });
     const audit = auditRef(shopId);
     tx.create(audit, auditData({
       shopId, actorUid: actor.uid, entityId: inviteId, operation: 'invite_revoked',
-      before,
-      after: { ...before, status: 'revoked', revokedBy: actor.uid, revokedAt: FieldValue.serverTimestamp() }
+      before, after
     }));
   });
   return { revoked: true };
@@ -330,18 +330,15 @@ exports.registerDevice = onCall(async (request) => {
     const index = snaps.findIndex(s => !s.exists || s.data().status !== 'active');
     if (index < 0) fail('resource-exhausted', 'ظرفیت پنج دستگاه فروشگاه تکمیل است.');
     const slotId = DEVICE_SLOTS[index];
-    tx.set(refs[index], {
+    const deviceRecord = {
       uid: actor.uid, deviceKey, appVersion, status: 'active',
       registeredAt: FieldValue.serverTimestamp(), lastSeenAt: FieldValue.serverTimestamp()
-    });
+    };
+    tx.set(refs[index], deviceRecord);
     const audit = auditRef(shopId);
     tx.create(audit, auditData({
       shopId, actorUid: actor.uid, entityId: slotId, operation: 'device_registered',
-      before: null,
-      after: {
-        uid: actor.uid, deviceKey, appVersion, status: 'active',
-        registeredAt: FieldValue.serverTimestamp(), lastSeenAt: FieldValue.serverTimestamp()
-      }
+      before: null, after: deviceRecord
     }));
     return { slotId, alreadyRegistered: false };
   });
@@ -383,12 +380,12 @@ exports.revokeDevice = onCall(async (request) => {
     const snap = await tx.get(ref);
     if (!snap.exists || snap.data().status !== 'active') fail('not-found', 'دستگاه فعال پیدا نشد.');
     const before = snap.data();
-    tx.update(ref, { status: 'revoked', revokedAt: FieldValue.serverTimestamp(), revokedBy: actor.uid });
+    const after = { ...before, status: 'revoked', revokedAt: FieldValue.serverTimestamp(), revokedBy: actor.uid };
+    tx.update(ref, { status: after.status, revokedAt: after.revokedAt, revokedBy: after.revokedBy });
     const audit = auditRef(shopId);
     tx.create(audit, auditData({
       shopId, actorUid: actor.uid, entityId: slotId, operation: 'device_revoked',
-      before,
-      after: { ...before, status: 'revoked', revokedBy: actor.uid, revokedAt: FieldValue.serverTimestamp() }
+      before, after
     }));
   });
   return { revoked: true };
