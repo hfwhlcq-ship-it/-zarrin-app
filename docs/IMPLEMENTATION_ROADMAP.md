@@ -41,9 +41,9 @@ Acceptance: **Phase 1 emulator gate passed**. No production Firebase deployment 
 - [x] Verify domain, callable and Firestore security suites in GitHub Actions run #13 (callable suite and rules suite passed).
 - [x] Verify the reconciliation fixture for sale, two partial settlements, purchase, expense and reversals in GitHub Actions run #14 (52596476839).
 - [ ] Connect the Android client to the callable after an approved Firebase project/configuration and Google sign-in are available.
-- [ ] Complete backup/migration round-trip tests with representative legacy data and a real Android device.
+- [x] Add Node regression tests for legacy sale/expense/cash migration idempotency and v3 backup ledger-field/older-backup compatibility (GitHub Actions run #15 pending at the time of this update).\n- [ ] Complete an actual Android export/import round-trip with representative legacy data on a device.
 
-Acceptance: the financial domain and emulator backend foundation are implemented. The full phase remains open until the reconciliation and migration tests pass and the Android client is connected to an approved Firebase project. LocalStorage accounting remains single-device; its audit actor is not a verified identity and it is not secure multi-device persistence.
+Acceptance: the financial domain and emulator backend foundation are implemented. The full phase remains open until the migration regression suite passes, an actual Android backup/restore round-trip is verified, and the Android client is connected to an approved Firebase project. Repository inspection found no google-services.json; Firebase identifiers are read from untracked local.properties, and the Android app has no Firebase Functions dependency or WebView callable bridge yet. LocalStorage accounting remains single-device; its audit actor is not a verified identity and it is not secure multi-device persistence.
 
 ## Phase 3 — Gold-shop modules
 - [ ] Jewelry, molten gold, coins, currency and exchange.
