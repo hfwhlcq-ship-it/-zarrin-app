@@ -11,7 +11,7 @@
 - Editing a transaction or expense reverses prior journals and stock movements, then posts the revised entry. Deleting a transaction or expense removes it from the active list but retains the audit snapshot and reversal entries.
 - Legacy localStorage transactions, expenses and cash entries are migrated once into the local journal/stock ledgers. Existing backup imports remain accepted; backup format v3 now includes the new ledgers.
 - The daily ledger displays journal totals, stock movement count and local audit event count.
-- Node tests parse the Android WebView inline JavaScript and exercise the legacy financial migration.
+- Node tests parse the Android WebView inline JavaScript and exercise the legacy financial migration and backup restore paths.
 
 ## Financial data contract
 
@@ -30,14 +30,15 @@ The current Android WebView stores its ledgers in localStorage. The local audit 
 
 The Phase 1 Firestore model provides tenant-scoped records, immutable auditLogs and operationReceipts. This phase adds the saveFinancialRecord callable for validated journal, stock_movement, settlement and account records. It enforces accounting.post, records.create/update, idempotency receipts and expectedRevision conflict checks in the emulator.
 
-Google Credential Manager, FirebaseAuth credential exchange, sign-out and a WebView auth-state bridge are implemented in Android source. Firebase/OAuth identifiers are now configured as GitHub Actions repository secrets and the build workflow writes them into local.properties at build time. The stable signing workflow was merged, but its signing credentials were exposed in chat and must be rotated before a trusted release. Live Google sign-in has not been verified on a device.
+Google Credential Manager, FirebaseAuth credential exchange, sign-out and a WebView auth-state bridge are implemented in Android source. Firebase/OAuth identifiers are configured as GitHub Actions repository secrets and the build workflow writes them into local.properties at build time. The stable signing workflow was merged, but its signing credentials were exposed in chat and must be rotated before a trusted build/release. Live Google sign-in has not been verified on a device.
 
 The Android WebView still does not call saveFinancialRecord, and the Android app module does not include Firebase Functions. The callable has not been deployed to a production Firebase project. No Firebase deployment or paid infrastructure was activated. The client cannot safely post financial records until the shop identity and active membership context are available; those are supplied by the shop/membership flow in the multi-user phase.
 
 ## Remaining acceptance boundary
 
 Phase 2 local-domain work is implemented, but full acceptance remains open until:
-- The source-level backup export/restore round-trip test is executed and passes.
+- The complete emulator-free source suite passes from the repository using `cd functions && npm run test:source`.
+- The full Firebase Emulator Suite test passes; this is separate from the source-only test and should be run only when its resource/quota impact is approved.
 - An actual Android export/import round-trip is verified on a device. This requires an approved APK build and device access; no APK has been built for this task.
 - The Android client is connected to saveFinancialRecord after the shopId/member context and callable deployment are available. Deploying Firebase Functions is an external project action and is not performed without explicit approval; no billing or paid service has been activated.
 - Live multi-device persistence and conflict handling are verified after backend deployment.
@@ -48,8 +49,10 @@ Phase 2 local-domain work is implemented, but full acceptance remains open until
 - GitHub Actions run #14 (52596476839) passed reconciliation fixtures for sale, two partial settlements, purchase, expense, account balances and reversal of posted transaction/settlement entries.
 - GitHub Actions run #15 (52597499130) passed legacy sale/expense/cash migration idempotency and v3 backup ledger-field/older-backup compatibility tests.
 - The existing migration test is source-level Node validation; it does not replace an actual Android export/import round-trip.
+- The new backup test's three cases passed in a local isolated Node harness using the exact `exportData` and `importData` function bodies from the WebView source. This was not a full repository run or an Android device test.
 
 ## Additional work in progress
 
 - Added `functions/test/webview-backup-roundtrip.test.js` to exercise v3 backup export, v3 restore, legacy backup restore and invalid-backup rejection using the actual WebView function bodies.
-- This new test has not been executed. It was added on `feature/phase-2-backup-validation`; no GitHub Actions run or APK build was started to protect the free quota.
+- Added `npm run test:source` so both WebView source test files can be run without starting Firebase emulators. The repository-level command remains to be run.
+- No GitHub Actions run, APK build or Firebase deployment was started for this work.
