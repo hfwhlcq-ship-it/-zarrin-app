@@ -1,48 +1,42 @@
 # Zarrin implementation roadmap and acceptance gates
 
-This is the delivery checklist for the Complete product with Custom per-user permissions. A phase is not complete because code exists; it is complete only after its acceptance tests pass. No GitHub Actions build should run unless explicitly approved and useful checks have been batched.
+This is the delivery checklist for the complete product with custom per-user permissions. A phase is not complete because code exists; it is complete only after its acceptance tests pass. No APK/build/deploy or paid service is authorized without explicit approval.
 
 ## Phase 0 — Baseline and safety
 - [x] Protect work on a feature branch; do not write directly to main.
 - [x] Inventory current Android WebView, HTML/JS features, localStorage keys and backup formats.
 - [x] Inventory existing commercial-foundation branch and all Firebase changes.
-- [x] Inspect supplied Karimi Expo source as a separate reference; document reusable patterns and migration cost. The Expo code is a separate project, not a drop-in replacement.
+- [x] Inspect supplied Karimi Expo source as a separate reference; document reusable patterns and migration cost.
 - [x] Identify the exact source of truth for each feature and avoid duplicate implementations.
-- [x] Keep CI disabled/not triggered for documentation-only work; monitor free quota.
+- [x] Keep CI focused on necessary tests; monitor free quota.
 - [x] Never add credentials, service-account files or billing configuration to Git.
 
-Evidence: [Phase 1 Repository Audit](PHASE_1_REPOSITORY_AUDIT.md). The audit identifies the Android WebView baseline, package ID, localStorage keys, backupVersion 2, migration risks and the staged architecture decision. Main remains unchanged; no build or CI run was triggered.
-
-Acceptance: **completed by source inspection and documentation**. Build/device behavior remains unverified.
+Evidence: docs/PHASE_1_REPOSITORY_AUDIT.md. Main remains unchanged.
+Acceptance: completed by source inspection and documentation. Build/device behavior remains unverified.
 
 ## Phase 1 — Data model and authorization
-- [x] Define tenant-scoped collections and stable IDs (schema contract documented).
+- [x] Define tenant-scoped collections and stable IDs.
 - [x] Define effective per-member permission map and role templates.
-- [x] Add shared read/create defaults and separate update/soft-delete/restore permissions in the initial rules.
-- [x] Enforce initial permission checks in Firestore rules, not only in UI.
-- [x] Restrict shop creation, membership creation, invitation lifecycle and device administration to trusted callable operations; direct client writes are denied.
-- [x] Enforce server-side trusted callable operations for shop creation/profile update, invite create/accept/revoke, member permission/role/status changes, and device registration/heartbeat/revocation.
-- [x] Add immutable audit events for administrative changes and strict before/after audit snapshots.
-- [x] Require atomic audit events and idempotency receipts for generic record create/update/soft-delete/restore.
-- [x] Add Firestore rules tests for shared read/query, tenant isolation, suspended users/shops, create restrictions, direct admin-write denial, audit forgery, update/delete/restore and operation replay (source only).
-- [x] Add callable emulator integration test source for email-bound invitations, self-change denial, privilege-escalation denial, member suspension, shop update and the five-device limit.
-- [x] Add permission schema unit test source for defaults, invalid keys/types and fixed device slots.
-- [ ] Execute all Firestore and callable tests in local Emulator Suite and fix any failures.
+- [x] Add shared read/create defaults and separate update/soft-delete/restore permissions.
+- [x] Enforce initial permission checks in Firestore rules.
+- [x] Restrict shop, invitation, membership and device administration to trusted callable operations.
+- [x] Add immutable audit events and idempotency receipt rules for generic record writes.
+- [x] Add callable and Firestore emulator tests for permissions, invitations, membership and device limits.
+- [x] Execute the callable, permission and Firestore rules suites in GitHub Actions Emulator run #7.
 
-Evidence: [Phase 1 Data Model](PHASE_1_DATA_MODEL.md), [Phase 1 Repository Audit](PHASE_1_REPOSITORY_AUDIT.md), `firestore.rules`, `functions/index.js`, `tests/firestore/rules.test.js`, and `functions/test/`. Static JavaScript/JSON syntax checks passed in source inspection. Firestore Rules and callable integration tests have not run in Emulator; the rules and backend are not yet a verified security boundary. Firebase callable deployment is not authorized because it requires a billing-enabled plan.
-
-Acceptance: **not complete**. Implementation source and test cases exist, but no emulator tests have run. Do not connect real shop data or claim production security until the local emulator suites pass and a cost-approved trusted deployment path is selected.
+Evidence: commit b6e2d5f; GitHub Actions run 52593341077 completed successfully. Job 162740243072 passed both the callable/permission emulator tests and Firestore security rules tests. This verifies the tested emulator scenarios only; it does not verify a live Firebase project, production deployment, Google sign-in on device or every possible security case.
+Acceptance: **Phase 1 emulator gate passed**. No production Firebase deployment or live financial data connection has been performed.
 
 ## Phase 2 — Financial domain and accounting
-- [ ] Use integer money units and fixed-precision weights/assay values.
-- [ ] Specify rounding, tax and currency conventions.
-- [ ] Implement chart of accounts and journal entries.
-- [ ] Enforce debit=credit for posted journals.
-- [ ] Link invoices, settlements, stock movements and party ledgers.
-- [ ] Implement corrections/reversals and audited voids.
-- [ ] Add deterministic calculation tests against reviewed examples.
+- [x] Define integer toman, milligram weight, assay scale, basis-point percentage and rounding contracts.
+- [x] Add deterministic gold/currency calculation primitives.
+- [x] Add settlement normalization and balanced journal/reversal primitives.
+- [ ] Integrate the financial domain with existing WebView transaction calculations and save flows.
+- [ ] Add reviewed fixtures for invoice, cash, inventory, party balances and tax configuration.
+- [ ] Add persistent journal, account and stock-movement schemas with tenant rules and audit coverage.
+- [ ] Add multi-payment settlement, returns and correction workflows.
 
-Acceptance: test fixtures reconcile invoice totals, cash/bank, party balances, stock and journal balances.
+Acceptance: invoice totals, cash/bank, party balances, stock and journal balances reconcile against reviewed fixtures. Phase 2 is not complete until integration and tests pass.
 
 ## Phase 3 — Gold-shop modules
 - [ ] Jewelry, molten gold, coins, currency and exchange.
@@ -50,19 +44,17 @@ Acceptance: test fixtures reconcile invoice totals, cash/bank, party balances, s
 - [ ] Inventory movements, counts and discrepancies.
 - [ ] Repairs, custom orders and consignment.
 - [ ] Partial payments, deposits, returns and settlement.
-- [ ] Barcode/QR, attachments subject to privacy/storage approval.
-
+- [ ] Barcode/QR and attachments subject to privacy/storage approval.
 Acceptance: every business workflow creates traceable financial and stock effects with audit history.
 
 ## Phase 4 — Multi-user and device management
 - [ ] Google identity per individual.
-- [ ] Shop creation and email-bound invitation/approval.
+- [ ] Shop creation and email-bound invitation/approval UI.
 - [ ] Per-user permission editor and reusable role templates.
 - [ ] Permission checks on screens and backend operations.
-- [ ] Five-device atomic registration and revocation.
+- [ ] Five-device registration and revocation UI.
 - [ ] Audit member, role and permission changes.
-
-Acceptance: test users with different permissions see and can perform only authorized operations; sixth device is denied.
+Acceptance: users can perform only authorized operations; sixth device is denied. Phase 1 callable source is not equivalent to a deployed service.
 
 ## Phase 5 — Offline and sync
 - [ ] Versioned local database and safe migration from localStorage.
@@ -72,7 +64,6 @@ Acceptance: test users with different permissions see and can perform only autho
 - [ ] Retry/reconnect handling without duplicate transactions.
 - [ ] 30-day offline entitlement snapshot and expiry behavior.
 - [ ] Recovery tests after process kill, network loss and partial sync.
-
 Acceptance: offline records are preserved; retries do not duplicate; concurrent financial edits never silently overwrite.
 
 ## Phase 6 — Reporting, exports and recovery
@@ -81,8 +72,7 @@ Acceptance: offline records are preserved; retries do not duplicate; concurrent 
 - [ ] Backup and restore with versioning and validation.
 - [ ] Retention, privacy and attachment policy.
 - [ ] Verify report totals against ledger fixtures.
-
-Acceptance: export and restore preserve records, balances, audit history and attachments supported by the approved policy.
+Acceptance: export and restore preserve records, balances, audit history and supported attachments.
 
 ## Phase 7 — Commercial platform
 - [ ] Trusted server-side entitlement issuer and revocation.
@@ -91,8 +81,7 @@ Acceptance: export and restore preserve records, balances, audit history and att
 - [ ] Central admin for shops, users, devices and entitlements.
 - [ ] Platform admin cannot read shop financial records by default.
 - [ ] Cost and free-tier review before selecting or activating infrastructure.
-
-Acceptance: activation, expiry, renewal, suspension and revocation are tested end-to-end without embedding privileged secrets in clients.
+Acceptance: activation, expiry, renewal, suspension and revocation are tested without privileged secrets in clients.
 
 ## Phase 8 — Release validation
 - [ ] Unit and domain tests.
@@ -104,10 +93,11 @@ Acceptance: activation, expiry, renewal, suspension and revocation are tested en
 - [ ] iOS client/build validation before claiming iOS support.
 - [ ] Accessibility, RTL, performance and privacy review.
 - [ ] Release checklist and rollback plan.
-
 Acceptance: no unresolved critical/high defects in financial correctness, tenant isolation, authorization, data loss or recovery. Build only after source checks and explicit user approval.
 
 ## Current status
-- Architecture and Firebase foundation documents exist on the earlier commercial foundation branch.
-- This branch records the user's selected Custom permission model and this phased delivery contract.
-- No Firebase project is configured, no live backend is verified, no test suite has been run as part of this phase, and no commercial release is ready.
+- Phase 1 emulator security tests passed on run #7.
+- Phase 2 deterministic financial primitives are added but are not yet integrated with the app or persistent storage.
+- The current app still stores transactions, cash and expenses in localStorage.
+- No production Firebase project is configured; no live backend is verified.
+- No APK build, Android device test or deployment has been performed in this phase.
