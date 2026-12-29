@@ -39,7 +39,7 @@ Acceptance: **Phase 1 emulator gate passed**. No production Firebase deployment 
 - [x] Add WebView JavaScript syntax tests and Firestore permission tests.
 - [x] Add saveFinancialRecord callable with validation, idempotency receipts and expectedRevision conflict checks.
 - [x] Verify domain, callable and Firestore security suites in GitHub Actions run #13 (callable suite and rules suite passed).
-- [ ] Verify the reconciliation fixture added after run #13.
+- [x] Verify the reconciliation fixture for sale, two partial settlements, purchase, expense and reversals in GitHub Actions run #14 (52596476839).
 - [ ] Connect the Android client to the callable after an approved Firebase project/configuration and Google sign-in are available.
 - [ ] Complete backup/migration round-trip tests with representative legacy data and a real Android device.
 
@@ -104,7 +104,8 @@ Acceptance: no unresolved critical/high defects in financial correctness, tenant
 
 ## Current status
 - Phase 1 emulator security tests passed on run #7.
-- Phase 2 deterministic financial primitives are added but are not yet integrated with the app or persistent storage.
-- The current app still stores transactions, cash and expenses in localStorage.
-- No production Firebase project is configured; no live backend is verified.
-- No APK build, Android device test or deployment has been performed in this phase.
+- Phase 2 local financial calculations, journals, stock movements, local audit snapshots, legacy migration and backup v3 are implemented on the feature branch.
+- Phase 2 callable and Firestore rules tests passed on run #13; reconciliation fixtures passed on run #14.
+- The Android WebView still stores its working data locally and does not call saveFinancialRecord; live multi-device persistence is not integrated.
+- No production Firebase project/configuration is available in this repository context; no live backend is deployed or verified.
+- No APK build or Android device test has been performed.

@@ -34,10 +34,10 @@ The Phase 1 Firestore model provides tenant-scoped records, immutable auditLogs 
 
 Phase 2 local-domain work is ready for automated validation, but it is not complete until:
 - The WebView syntax and financial domain tests pass in GitHub Actions.
-- A reviewed fixture reconciles invoice totals, cash, receivables/payables, journal totals and stock movement for buy, sale, partial settlement, edit and reversal.
-- Emulator tests verify financial record permissions and immutable audit/idempotency behavior.
-- Migration and backup round-trip tests pass.
+- The reviewed reconciliation fixture for sale, two partial settlements, purchase, expense and reversal passes in GitHub Actions run #14.
+- Emulator tests verify financial record permissions, saveFinancialRecord create/update, idempotency, stale-revision rejection and immutable audit/idempotency behavior.
+- Migration and backup round-trip tests with representative legacy data remain outstanding.
 
-GitHub Actions run #13 (52596133830) passed the callable/domain/WebView syntax suite and Firestore rules suite, including the new saveFinancialRecord create/idempotency/update/stale-version/permission cases. The new accounting reconciliation fixtures are included in the next validation run.
+GitHub Actions run #13 (52596133830) passed the callable/domain/WebView syntax suite and Firestore rules suite, including the new saveFinancialRecord create/idempotency/update/stale-version/permission cases. GitHub Actions run #14 (52596476839) passed the new reconciliation fixtures for sale, two partial settlements, purchase, expense, account balances and reversal of posted transaction/settlement entries.
 
 No APK build, Android device test or production deployment has been run.
