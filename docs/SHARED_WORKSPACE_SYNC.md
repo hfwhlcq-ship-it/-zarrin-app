@@ -8,8 +8,8 @@ Example: the owner works in Tehran and their brother works at another branch or 
 
 ## Default access
 
-- All active members of a shop receive shared read access to ordinary shop data by default: purchases, sales, invoices, customers/suppliers, inventory, cash movements and ordinary shop reports.
-- All active members may create ordinary purchases and sales by default, unless the shop owner changes that member's permission or the license is read-only/expired under the published entitlement rules.
+- All active members of a shop receive shared read access to ordinary shop data by default: purchases, sales, invoices, customers/suppliers, inventory, cash movements and ordinary shop reports. This includes records created by every other member and branch.
+- All active members may create ordinary purchases and sales by default. A restriction applies only when the shop owner explicitly turns that member's permission off or the license is read-only/expired under the published entitlement rules.
 - Each member's ability to edit, void, restore, export, manage members, change permissions, manage devices or administer licenses is separately controlled.
 - The owner can create a custom permission set for each member. Sensitive categories can be restricted deliberately, but records must never be silently hidden just because another employee created them.
 - Every write records actor UID, display name snapshot, timestamp, operation ID and revision. Audit history is visible to users who have the audit permission.
@@ -55,4 +55,4 @@ Example: the owner works in Tehran and their brother works at another branch or 
 
 ## Implementation status
 
-This file is a binding product requirement. It does not claim that real-time sync, invitations, user-seat enforcement or cloud persistence are already implemented. The current legacy WebView app stores data locally; those capabilities require a tested shared data layer and authenticated shop membership.
+This file is a binding product requirement. Firestore rules now express default shared read/create access for active members, with explicit per-member false permissions able to restrict it. This rules change has not yet been validated in the Firebase Emulator. It does not claim that real-time sync, invitations, user-seat enforcement or cloud persistence are already implemented. The current legacy WebView app stores data locally; those capabilities require a tested shared data layer and authenticated shop membership.
