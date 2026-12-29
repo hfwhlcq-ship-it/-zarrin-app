@@ -35,6 +35,30 @@ test('permission validator rejects non-boolean permission values', () => {
   });
 });
 
+
+test('member cannot grant permissions they do not hold', () => {
+  assert.equal(__test.canGrantPermissions({
+    'records.read_all': true,
+    'records.create': true,
+  }, {
+    'records.read_all': true,
+    'records.create': true,
+    'devices.revoke': true,
+  }), false);
+});
+
+test('member can grant only permissions they already hold', () => {
+  assert.equal(__test.canGrantPermissions({
+    'records.read_all': true,
+    'records.create': true,
+    'records.update': false,
+  }, {
+    'records.read_all': true,
+    'records.create': true,
+    'records.update': false,
+  }), true);
+});
+
 test('device policy contains exactly five fixed slots', () => {
   assert.deepEqual(__test.DEVICE_SLOTS, ['slot-1', 'slot-2', 'slot-3', 'slot-4', 'slot-5']);
 });
