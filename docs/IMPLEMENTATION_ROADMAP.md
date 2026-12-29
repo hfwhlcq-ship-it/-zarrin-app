@@ -28,7 +28,7 @@ Acceptance: **completed by source inspection and documentation**. Build/device b
 - [ ] Execute the emulator suite, fix all failures, and expand tests for suspended members, update/delete/restore, invite acceptance, audit forgery and query behavior.
 - [x] Add negative tests proving direct member-permission mutation and client device-slot registration are denied (not yet executed).
 
-Evidence: [Phase 1 Data Model](PHASE_1_DATA_MODEL.md), [Phase 1 Repository Audit](PHASE_1_REPOSITORY_AUDIT.md), `firestore.rules`, and `tests/firestore/rules.test.js`. The emulator harness and test cases have been added but have not been executed; the current rules are not a verified security boundary. Direct membership changes and device-slot writes are intentionally fail-closed pending trusted backend operations.
+Evidence: [Phase 1 Data Model](PHASE_1_DATA_MODEL.md), [Phase 1 Repository Audit](PHASE_1_REPOSITORY_AUDIT.md), `firestore.rules`, and `tests/firestore/rules.test.js`. The emulator harness and expanded test cases have been added but have not been executed; the rules and trusted callable functions are not a verified security boundary. Cloud Functions are local-source only and must not be deployed without explicit billing approval. Direct membership changes and device-slot writes are intentionally fail-closed pending trusted backend operations.
 
 Acceptance: **not complete**. No emulator tests have run; audit coverage and strict mutation validation remain open.
 
