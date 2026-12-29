@@ -6,8 +6,9 @@ Status: product architecture and delivery contract. This document distinguishes 
 
 - Product scope: Complete commercial gold-shop management and accounting product.
 - Commercial model: multi-tenant product sold to independent gold shops, with public product information and private shop workspaces. See [Commercial Sales Model](COMMERCIAL_SALES_MODEL.md).
-- Shared visibility: shop-wide operational information is shared with active members by default; sensitive categories can be restricted per user. Read access is separate from write/admin access. See [Shared Data Visibility](SHARED_DATA_VISIBILITY.md).
-- Authorization model: Custom per-user permissions, configurable by each shop owner/admin. There is no blanket assumption that every member has identical write access.
+- Shared workspace: each shop has one common ledger and operational workspace. All active members see ordinary shop data and can create ordinary purchases/sales by default. Per-user controls separately govern edits, voids, exports, sensitive categories and administration. See [Shared Workspace Sync](SHARED_WORKSPACE_SYNC.md).
+- Cross-city operation: a member can record a purchase or sale from any location under the same shopId; all other active members of that shop see the server-accepted record and updated shared totals.
+- Tenant isolation: independent shops never see one another's records. A person can belong to multiple shops, but each shop has a separate workspace.
 - Platforms: Android and iOS are product targets. The current repository is an Android WebView app; the separate Expo/React Native Karimi source is a reference/possible migration source, not a drop-in replacement. A platform migration requires a separate compatibility and data-preservation decision.
 - Language and UX: Persian RTL first, polished black/gold premium visual system, accessible forms, clear financial states and responsive layouts.
 
@@ -21,7 +22,7 @@ Status: product architecture and delivery contract. This document distinguishes 
 6. Parties: customer and supplier profiles, cash and gold ledgers, statements and settlement.
 7. Cash and accounting: cashboxes, bank accounts, transfers, expenses, cheques, chart of accounts, double-entry journal, general ledger, trial balance, profit/loss and balance sheet.
 8. Reporting: date-range reports, staff performance, inventory valuation, financial statements, PDF/Excel export and printing.
-9. Administration: members, custom permissions, devices, subscription entitlements, backups, restore and support diagnostics.
+9. Administration: members, custom permissions, user seats, devices, subscription entitlements, backups, restore and support diagnostics.
 10. Commercial operations: public product page, plans, trial, license activation, renewal, expiry, revocation, shop onboarding and platform support console.
 
 ## Architecture
@@ -31,36 +32,18 @@ Status: product architecture and delivery contract. This document distinguishes 
 - Identity: Google sign-in per person; email identity is not shop membership. Membership requires invitation/approval.
 - Cloud: Firebase Authentication + Firestore is the current zero-billing prototype direction, subject to quota monitoring. No billing account, paid plan, paid API, metered service or subscription checkout is to be activated without explicit user approval.
 - Authorization: Firestore rules enforce shop membership and per-user permission documents. UI hiding is not security. The API/rules must independently reject unauthorized reads and writes.
+- Shared workspace: records are scoped by shopId; branches are locations inside a shop, not separate tenants. Online clients receive shop-scoped updates; offline writes use idempotent operation IDs, revisions and explicit conflict handling.
 - Audit: every financial mutation creates an immutable audit event with actor, timestamp, operation, entity, revision and before/after state in the same atomic write.
-- Sync: idempotent operation IDs, revisions, bounded retries, conflict detection and explicit resolution. Never silently use last-write-wins for financial records.
-- Entitlements: server-owned entitlement data; five active device slots per shop; 30-day offline grace period. Client-side flags are not authoritative. A trusted issuer/revocation service is needed before production subscriptions can be claimed.
+- Entitlements: server-owned user-seat and device-seat limits; five active devices per shop is the current target; 30-day offline grace period. Client-side flags are not authoritative. A trusted issuer/revocation service is needed before production subscriptions can be claimed.
 - Platform admin: manage shop status, memberships, devices and entitlements without default unrestricted access to shop financial records.
 
-## Custom permissions
+## Permissions
 
-Membership documents contain a permission map. Use stable permission keys, not UI labels. Suggested initial keys:
-
-- shop.read, shop.update, dashboard.read
-- records.read_all, records.read_own, records.create, records.update, records.soft_delete, records.restore
-- invoices.read_all, invoices.read_own, invoices.create, invoices.update, invoices.void
-- inventory.read, inventory.create, inventory.update, inventory.adjust
-- parties.read, parties.create, parties.update
-- cash.read, cash.create, cash.update
-- bank.read, bank.create, bank.update
-- expenses.read, expenses.create, expenses.update, expenses.void
-- cheques.read, cheques.create, cheques.update
-- accounting.read, accounting.post, accounting.close_period
-- reports.read, reports.export
-- prices.read, prices.update
-- repairs.read, repairs.create, repairs.update
-- orders.read, orders.create, orders.update
-- consignments.read, consignments.create, consignments.update
-- members.read, members.invite, members.update_permissions, members.update_role, members.suspend
-- devices.read, devices.register, devices.heartbeat, devices.revoke
-- audit.read, subscription.read
-- backups.export, backups.restore
-
-Default role templates (owner, manager, accountant, salesperson, inventory clerk, custom) are templates only. The effective permissions are stored per member and checked server-side. The initial shared-workspace template should grant ordinary active staff the required shop-wide read permissions; owners can restrict sensitive categories. Write/admin permissions remain separately configurable. The owner retains mandatory shop ownership controls. Permission changes themselves are audited. Sensitive actions may require a reason or second confirmation.
+- Default active member: shop-wide read of ordinary records plus create permission for ordinary purchases and sales.
+- Per-user customization: edit, void, restore, export, member management, permission changes, device administration and sensitive categories are separate permissions.
+- Suggested permission keys include shop.read, dashboard.read, records.read_all, records.create, records.update, records.soft_delete, records.restore, invoices.read_all, invoices.create, invoices.update, invoices.void, inventory.read, inventory.create, inventory.update, parties.read, parties.create, cash.read, cash.create, reports.read, reports.export, members.read, members.invite, members.update_permissions, members.suspend, devices.read, devices.register, devices.revoke, audit.read, subscription.read and backups.export.
+- Default role templates are convenience presets only. Effective permissions are stored per member and checked server-side.
+- The owner retains mandatory shop ownership controls. Permission changes are audited.
 
 ## Financial integrity rules
 
@@ -85,9 +68,8 @@ Default role templates (owner, manager, accountant, salesperson, inventory clerk
 
 ## Commercial defaults
 
-- Maximum five active devices per shop.
-- Thirty-day offline entitlement grace period.
-- Trial, subscription and lifetime license models.
+- User seats are plan-defined and separate from the five-device target.
+- Trial, monthly, yearly and lifetime license models.
 - Server-validated entitlements and revocation.
 - A lifetime app license does not promise lifetime cloud hosting or unlimited support.
 - Public marketing content must not expose tenant data.
@@ -95,7 +77,7 @@ Default role templates (owner, manager, accountant, salesperson, inventory clerk
 
 ## Current implementation boundary
 
-The existing commercial foundation branch adds Firebase SDK dependencies, a native Google sign-in bridge, initial Firestore rules and documentation. It does not yet implement cloud record sync, shop invitation UI, effective custom permissions in rules/UI, robust device-slot registration, conflict resolution, 30-day entitlement enforcement, commercial administration or production backups. Google sign-in has not been configured or device-tested. Rules have not been validated with the Firebase Emulator Suite. The public sales and shared-visibility documents are requirements, not implemented product screens or live sales functionality. Do not call the app multi-user or commercially complete until the acceptance tests pass.
+The existing commercial foundation branch adds Firebase SDK dependencies, a native Google sign-in bridge, initial Firestore rules and documentation. It does not yet implement cloud record sync, shop invitation UI, effective custom permissions in rules/UI, robust device-slot registration, conflict resolution, user-seat enforcement, 30-day entitlement enforcement, commercial administration or production backups. Google sign-in has not been configured or device-tested. Rules have not been validated with the Firebase Emulator Suite. Do not call the app multi-user or commercially complete until the acceptance tests pass.
 
 ## Delivery sequence
 
@@ -103,7 +85,7 @@ The existing commercial foundation branch adds Firebase SDK dependencies, a nati
 2. Data model, migration contract, custom authorization schema and security tests.
 3. Financial domain engine and double-entry accounting.
 4. Gold-shop workflows and inventory.
-5. Multi-user, invitations, device registration and audit history.
+5. Shared workspace, invitations, user seats, device registration and audit history.
 6. Offline storage, idempotent synchronization and conflict resolution.
 7. Reports, exports, backup and restore.
 8. Trusted entitlement service, public product information and platform administration.
