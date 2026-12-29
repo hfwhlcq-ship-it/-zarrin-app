@@ -31,6 +31,7 @@ function restore(payload) {
   const context = {
     transactions: [{ id: 'existing' }], cashEntries: [], expenses: [],
     financeJournals: [], stockMovements: [], financeAudit: [],
+    cloudRevisions: {}, cloudSnapshots: {}, cloudTombstones: {},
     settings: {}, invoiceCounter: 0,
     $: id => elements[id], FileReader: Reader, confirm: () => true,
     alert: message => alerts.push(message),
@@ -45,13 +46,15 @@ function restore(payload) {
   return { context, elements, alerts, writes, migrated, refreshed };
 }
 
-test('backup v3 export includes every financial ledger', () => {
+test('backup v4 export includes every financial ledger and cloud sync metadata', () => {
   const anchor = { href: '', download: '', click() {} };
   class FakeBlob { constructor(parts) { this.text = parts.join(''); } }
   const context = {
     transactions: [{ id: 'sale' }], cashEntries: [{ id: 'cash' }],
     expenses: [{ id: 'expense' }], financeJournals: [{ id: 'journal' }],
     stockMovements: [{ id: 'stock' }], financeAudit: [{ id: 'audit' }],
+    cloudRevisions: { 'tx-1': 2 }, cloudSnapshots: { 'tx-1': '{"total":1}' },
+    cloudTombstones: { 'tx-2': { targetRecordId: 'tx-2', targetType: 'transaction', deletedAt: '2026-12-30T00:00:00Z', before: { id: 2 } } },
     settings: {}, invoiceCounter: 4, today: () => '1405-10-09',
     $: () => ({ value: '' }), Blob: FakeBlob,
     URL: { createObjectURL: blob => { context.backup = JSON.parse(blob.text); return 'blob:test'; }, revokeObjectURL() {} },
@@ -60,24 +63,33 @@ test('backup v3 export includes every financial ledger', () => {
   vm.createContext(context);
   vm.runInContext(extract('exportData'), context);
   context.exportData();
-  assert.equal(context.backup.backupVersion, 3);
+  assert.equal(context.backup.backupVersion, 4);
   for (const key of ['transactions', 'cashEntries', 'expenses', 'financeJournals', 'stockMovements', 'financeAudit']) {
     assert.equal(context.backup[key].length, 1, key + ' should be exported');
   }
+  assert.equal(context.backup.cloudRevisions['tx-1'], 2);
+  assert.ok(context.backup.cloudSnapshots['tx-1']);
+  assert.ok(context.backup.cloudTombstones['tx-2']);
 });
 
-test('backup v3 restore preserves journals, stock, audit and shop settings', () => {
+test('backup v4 restore preserves journals, stock, audit, cloud sync metadata and shop settings', () => {
   const result = restore({
-    backupVersion: 3,
+    backupVersion: 4,
     transactions: [{ id: 'sale-1', kind: 'sale', invoice: 'INV-9' }],
     cashEntries: [{ id: 'cash-1' }], expenses: [{ id: 'expense-1' }],
     financeJournals: [{ id: 'journal-1' }], stockMovements: [{ id: 'stock-1' }],
-    financeAudit: [{ id: 'audit-1' }], settings: { shopName: 'زرین' },
+    financeAudit: [{ id: 'audit-1' }],
+    cloudRevisions: { 'tx-sale-1': 3 }, cloudSnapshots: { 'tx-sale-1': '{"total":9}' },
+    cloudTombstones: { 'tx-old': { targetRecordId: 'tx-old', targetType: 'transaction', deletedAt: '2026-12-30T00:00:00Z', before: { id: 'old' } } },
+    settings: { shopName: 'زرین' },
     invoiceCounter: 8, market: { gold: '9000000', dollar: '80000', coin: '70000000', molten: '8800000' }
   });
   assert.equal(result.context.financeJournals[0].id, 'journal-1');
   assert.equal(result.context.stockMovements[0].id, 'stock-1');
   assert.equal(result.context.financeAudit[0].id, 'audit-1');
+  assert.equal(result.context.cloudRevisions['tx-sale-1'], 3);
+  assert.ok(result.context.cloudSnapshots['tx-sale-1']);
+  assert.ok(result.context.cloudTombstones['tx-old']);
   assert.equal(result.context.settings.shopName, 'زرین');
   assert.equal(result.context.invoiceCounter, 9);
   assert.equal(result.elements.marketGold.value, '9000000');
@@ -96,7 +108,7 @@ test('older backup is accepted and invalid backup leaves current data untouched'
   assert.equal(legacy.migrated, 1);
   assert.ok(legacy.alerts.includes('بازیابی انجام شد'));
 
-  const invalid = restore({ backupVersion: 3, transactions: 'bad', cashEntries: [], expenses: [] });
+  const invalid = restore({ backupVersion: 4, transactions: 'bad', cashEntries: [], expenses: [] });
   assert.equal(invalid.context.transactions[0].id, 'existing');
   assert.equal(invalid.writes.length, 0);
   assert.equal(invalid.migrated, 0);
