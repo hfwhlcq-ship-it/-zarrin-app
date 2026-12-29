@@ -8,7 +8,7 @@
 - Cash adjustments and paid expenses create balanced journals.
 - Gold and currency stock movements are persisted separately.
 - Editing transactions/expenses reverses prior journals and stock movements before posting the revised entries. Deletion retains audit snapshots and reversal entries.
-- Legacy localStorage transactions, expenses and cash entries are migrated once into the local ledgers. Backup v4 includes all local finance ledgers, cloud revision/snapshot metadata and deletion tombstones; older backups remain accepted.
+- Legacy localStorage transactions, expenses and cash entries are migrated once into the local ledgers. Backup v4 includes all local finance ledgers, cloud shop ID, revision/snapshot metadata and deletion tombstones; older backups remain accepted.
 - Google Credential Manager and FirebaseAuth sign-in/sign-out are implemented in Android source.
 - Android now includes the Firebase Functions SDK and a restricted native bridge for shop creation/update, invitation creation/revocation/acceptance, member access updates and saveFinancialRecord.
 - The WebView now provides shop creation, invitation creation/acceptance and an explicit manual cloud-sync action.
