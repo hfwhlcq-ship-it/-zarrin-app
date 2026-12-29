@@ -13,6 +13,8 @@ const {
   getDoc,
   getDocs,
   setDoc,
+  updateDoc,
+  deleteDoc,
   writeBatch,
 } = require('firebase/firestore');
 
@@ -445,4 +447,48 @@ test('members of a suspended shop cannot read its workspace', async () => {
   const db = signedIn('workerA');
   await assertFails(getDoc(doc(db, 'shops', 'shop-a')));
   await assertFails(getDoc(doc(db, 'shops', 'shop-a', 'records', 'sale-1')));
+});
+
+
+test('member cannot read another member profile without members.read', async () => {
+  const db = signedIn('workerA');
+  await assertFails(getDoc(doc(db, 'shops', 'shop-a', 'members', 'workerB')));
+});
+
+test('audit history is private without audit.read permission', async () => {
+  const db = signedIn('workerA');
+  await assertFails(getDocs(collection(db, 'shops', 'shop-a', 'auditLogs')));
+  const ownerDb = signedIn('owner');
+  await assertSucceeds(getDocs(collection(ownerDb, 'shops', 'shop-a', 'auditLogs')));
+});
+
+test('device slots are not readable without devices.read permission', async () => {
+  await env.withSecurityRulesDisabled(async (context) => {
+    await setDoc(doc(context.firestore(), 'shops', 'shop-a', 'deviceSlots', 'slot-1'), {
+      uid: 'owner', deviceKey: 'device-key-owner-123456', status: 'active',
+    });
+  });
+  const db = signedIn('workerA');
+  await assertFails(getDoc(doc(db, 'shops', 'shop-a', 'deviceSlots', 'slot-1')));
+});
+
+test('client cannot create or modify entitlements', async () => {
+  const db = signedIn('owner');
+  await assertFails(setDoc(doc(db, 'shops', 'shop-a', 'entitlements', 'current'), {
+    status: 'active', deviceLimit: 99,
+  }));
+});
+
+test('financial records cannot be hard-deleted', async () => {
+  const db = signedIn('workerA');
+  await assertFails(deleteDoc(doc(db, 'shops', 'shop-a', 'records', 'sale-1')));
+});
+
+test('user cannot change the email bound to their authenticated identity', async () => {
+  const db = signedIn('workerA');
+  const userRef = doc(db, 'users', 'workerA');
+  await assertSucceeds(setDoc(userRef, {
+    uid: 'workerA', email: 'workerA@example.test', displayName: 'Worker A'
+  }));
+  await assertFails(updateDoc(userRef, { email: 'other@example.test' }));
 });
