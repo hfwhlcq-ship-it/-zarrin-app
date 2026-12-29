@@ -36,7 +36,7 @@ test('WebView has an explicit shop onboarding, invitation and cloud sync path', 
 
 test('trusted backend accepts validated shared financial record types', () => {
   const backend = read('functions/index.js');
-  assert.match(backend, /new Set\(\['transaction', 'expense', 'cash_entry', 'journal', 'stock_movement', 'settlement', 'account'\]\)/);
+  assert.match(backend, /new Set\(\['transaction', 'expense', 'cash_entry', 'tombstone', 'journal', 'stock_movement', 'settlement', 'account'\]\)/);
   assert.match(backend, /if \(type === 'transaction'\)/);
   assert.match(backend, /type === 'expense'/);
   assert.match(backend, /type === 'cash_entry'/);
