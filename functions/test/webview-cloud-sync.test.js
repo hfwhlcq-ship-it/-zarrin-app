@@ -49,6 +49,7 @@ test('Firestore keeps shared financial record access behind active membership pe
   assert.match(rules, /function canReadRecord\(shopId\)/);
   assert.match(rules, /permissionEnabledByDefault\(shopId, 'records\.read_all'\)/);
   assert.match(rules, /hasPermission\(shopId, 'accounting\.post'\)/);
+  assert.match(rules, /'tombstone'/);
   assert.match(rules, /allow delete: if false/);
 });
 
