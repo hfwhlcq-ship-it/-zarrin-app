@@ -51,3 +51,69 @@ test('Firestore keeps shared financial record access behind active membership pe
   assert.match(rules, /hasPermission\(shopId, 'accounting\.post'\)/);
   assert.match(rules, /allow delete: if false/);
 });
+
+test('financial payload validator accepts the shared record contracts and rejects malformed values', () => {
+  const backend = read('functions/index.js');
+  const start = backend.indexOf('const FINANCIAL_RECORD_TYPES');
+  const end = backend.indexOf('exports.saveFinancialRecord', start);
+  assert.ok(start >= 0 && end > start, 'financial validator must be present');
+  const context = {
+    cleanText: (value, max) => typeof value === 'string' ? value.trim().slice(0, max) : '',
+    fail: (code, message) => { throw new Error(code + ': ' + message); }
+  };
+  require('node:vm').runInNewContext(
+    backend.slice(start, end) + '\nthis.validateFinancialPayload = validateFinancialPayload;',
+    context
+  );
+  const validate = context.validateFinancialPayload;
+  assert.equal(validate('transaction', { id: 1, kind: 'sale', date: '2026-12-30', total: 120000, paidAmount: 50000 }).total, 120000);
+  assert.equal(validate('expense', { id: 2, category: 'اجاره', amount: 80000, date: '2026-12-30' }).amount, 80000);
+  assert.equal(validate('cash_entry', { id: 3, direction: 'in', amount: 20000, date: '2026-12-30' }).amount, 20000);
+  assert.equal(validate('journal', { id: 'jr-1', currency: 'IRR_TOMAN', debit: 100, credit: 100, lines: [
+    { accountCode: 'CASH', debit: 100, credit: 0 },
+    { accountCode: 'SALES', debit: 0, credit: 100 }
+  ] }).id, 'jr-1');
+  assert.throws(() => validate('transaction', { id: 1, kind: 'sale', date: '2026-12-30', total: '120000' }), /invalid-argument/);
+  assert.throws(() => validate('cash_entry', { id: 3, direction: 'sideways', amount: 20, date: '2026-12-30' }), /invalid-argument/);
+});
+
+test('manual cloud sync creates new records and updates with the expected revision', async () => {
+  const html = read('app/src/main/assets/index.html');
+  const start = html.indexOf('async function syncCloudRecords(){');
+  const end = html.indexOf('\nfunction setDates()', start);
+  assert.ok(start >= 0 && end > start, 'cloud sync function must be present');
+  const source = html.slice(start, end);
+  async function run(remote, local, revisions, snapshots) {
+    const calls = [];
+    const context = {
+      zarrinAuthState: { status: 'signed_in' }, cloudShopId: 'shop-1',
+      transactions: local, expenses: [], cashEntries: [], financeJournals: [], stockMovements: [],
+      cloudRevisions: { ...revisions }, cloudSnapshots: { ...snapshots },
+      window: { crypto: null }, Math, Date, JSON, Map, Array, Number, String,
+      cloudRecordId: (type, item) => ({ transaction: 'tx-', expense: 'expense-', cash_entry: 'cash-', journal: 'journal-', stock_movement: 'stock-' }[type]) + String(item.id),
+      cloudPayload: (type, item) => { const data = JSON.parse(JSON.stringify(item)); delete data.attachments; delete data.receipt; return data; },
+      loadNativeRecords: async () => remote,
+      callNativeFunction: async (name, payload) => { calls.push({ name, payload }); return { revision: (payload.expectedRevision || 0) + 1 }; },
+      setCloudStatus: () => {}, localStorage: { setItem: () => {} }, saveAll: () => {}, refresh: () => {}, alert: () => {}
+    };
+    require('node:vm').runInNewContext(source + '\nthis.runSync = syncCloudRecords;', context);
+    await context.runSync();
+    return { calls, context };
+  }
+  const fresh = { id: 1, kind: 'sale', date: '2026-12-30', total: 100, paidAmount: 50 };
+  const created = await run([], [fresh], {}, {});
+  assert.equal(created.calls.length, 1);
+  assert.equal(created.calls[0].payload.expectedRevision, 0);
+
+  const old = { ...fresh, total: 90 };
+  const changed = { ...fresh, total: 110 };
+  const updated = await run([{ id: 'tx-1', type: 'transaction', revision: 2, data: old }], [changed],
+    { 'tx-1': 2 }, { 'tx-1': JSON.stringify(old) });
+  assert.equal(updated.calls.length, 1);
+  assert.equal(updated.calls[0].payload.expectedRevision, 2);
+
+  const conflicted = await run([{ id: 'tx-1', type: 'transaction', revision: 3, data: old }], [changed],
+    { 'tx-1': 2 }, { 'tx-1': JSON.stringify(old) });
+  assert.equal(conflicted.calls.length, 0);
+  assert.match(conflicted.context.cloudStatus || '', /conflict/);
+});
