@@ -40,10 +40,10 @@ Acceptance: **Phase 1 emulator gate passed**. No production Firebase deployment 
 - [x] Add saveFinancialRecord callable with validation, idempotency receipts and expectedRevision conflict checks.
 - [x] Verify domain, callable and Firestore security suites in GitHub Actions run #13 (callable suite and rules suite passed).
 - [x] Verify the reconciliation fixture for sale, two partial settlements, purchase, expense and reversals in GitHub Actions run #14 (52596476839).
-- [ ] Connect the Android client to the callable after an approved Firebase project/configuration and Google sign-in are available.
+- [ ] Connect the Android client to the callable after an approved Firebase project/configuration is supplied and the callable is safely deployed.
 - [x] Add Node regression tests for legacy sale/expense/cash migration idempotency and v3 backup ledger-field/older-backup compatibility (GitHub Actions run #15 pending at the time of this update).\n- [ ] Complete an actual Android export/import round-trip with representative legacy data on a device.
 
-Acceptance: the financial domain and emulator backend foundation are implemented. The full phase remains open until the migration regression suite passes, an actual Android backup/restore round-trip is verified, and the Android client is connected to an approved Firebase project. Repository inspection found no google-services.json; Firebase identifiers are read from untracked local.properties, and the Android app has no Firebase Functions dependency or WebView callable bridge yet. LocalStorage accounting remains single-device; its audit actor is not a verified identity and it is not secure multi-device persistence.
+Acceptance: the financial domain and emulator backend foundation are implemented. The full phase remains open until the migration regression suite passes, an actual Android backup/restore round-trip is verified, and the Android client is connected to an approved Firebase project. Repository inspection found no google-services.json; Firebase identifiers are read from untracked root local.properties. Native Google Credential Manager/FirebaseAuth sign-in and the WebView auth-state bridge already exist in source, but live Firebase/OAuth configuration and device verification are still missing. The Android app has no Firebase Functions dependency or WebView callable bridge yet. LocalStorage accounting remains single-device; its audit actor is not a verified identity and it is not secure multi-device persistence. See docs/FIREBASE_ANDROID_SETUP.md and local.properties.example.
 
 ## Phase 3 — Gold-shop modules
 - [ ] Jewelry, molten gold, coins, currency and exchange.
@@ -55,7 +55,7 @@ Acceptance: the financial domain and emulator backend foundation are implemented
 Acceptance: every business workflow creates traceable financial and stock effects with audit history.
 
 ## Phase 4 — Multi-user and device management
-- [ ] Google identity per individual.
+- [x] Implement native Google identity sign-in and WebView auth-state bridge in source (live Firebase/OAuth setup and device verification pending).
 - [ ] Shop creation and email-bound invitation/approval UI.
 - [ ] Per-user permission editor and reusable role templates.
 - [ ] Permission checks on screens and backend operations.
@@ -107,5 +107,5 @@ Acceptance: no unresolved critical/high defects in financial correctness, tenant
 - Phase 2 local financial calculations, journals, stock movements, local audit snapshots, legacy migration and backup v3 are implemented on the feature branch.
 - Phase 2 callable and Firestore rules tests passed on run #13; reconciliation fixtures passed on run #14.
 - The Android WebView still stores its working data locally and does not call saveFinancialRecord; live multi-device persistence is not integrated.
-- No production Firebase project/configuration is available in this repository context; no live backend is deployed or verified.
+- Google sign-in source and setup instructions are present, but no Firebase/OAuth identifiers have been supplied; no live sign-in has been verified. No production callable backend is deployed.
 - No APK build or Android device test has been performed.
