@@ -189,3 +189,31 @@ test('record creation without a matching audit event is rejected', async () => {
     total: 700000,
   }));
 });
+
+
+test('authorized shop admin cannot mutate member permissions directly without audited server operation', async () => {
+  const db = signedIn('owner');
+  await assertFails(setDoc(doc(db, 'shops', 'shop-a', 'members', 'workerA'), {
+    uid: 'workerA',
+    role: 'member',
+    status: 'active',
+    permissions: { 'records.read_all': true, 'records.create': false },
+  }));
+});
+
+test('device slot cannot be self-registered by a client even with register permission', async () => {
+  await env.withSecurityRulesDisabled(async (context) => {
+    await setDoc(doc(context.firestore(), 'shops', 'shop-a', 'members', 'workerA'), {
+      uid: 'workerA',
+      role: 'member',
+      status: 'active',
+      permissions: { 'devices.register': true },
+    });
+  });
+  const db = signedIn('workerA');
+  await assertFails(setDoc(doc(db, 'shops', 'shop-a', 'deviceSlots', 'slot-1'), {
+    uid: 'workerA',
+    deviceKey: 'device-key-1',
+    status: 'active',
+  }));
+});
