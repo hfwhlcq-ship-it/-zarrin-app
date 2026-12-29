@@ -1,0 +1,101 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const crypto = require('node:crypto');
+
+const projectId = process.env.GCLOUD_PROJECT || 'demo-zarrin-local';
+const authBase = 'http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1';
+const callableBase = `http://127.0.0.1:5001/${projectId}/us-central1`;
+const apiKey = 'fake-api-key';
+
+async function createVerifiedUser(label) {
+  const email = `${label}-${crypto.randomUUID()}@example.test`;
+  const password = 'Test-only-Password-123!';
+  const signup = await fetch(`${authBase}/accounts:signUp?key=${apiKey}`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ email, password, returnSecureToken: true })
+  });
+  assert.equal(signup.ok, true, await signup.text());
+  const account = await signup.json();
+  const verify = await fetch(`${authBase}/accounts:update?key=${apiKey}`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ idToken: account.idToken, emailVerified: true, returnSecureToken: true })
+  });
+  assert.equal(verify.ok, true, await verify.text());
+  const verified = await verify.json();
+  return { email, idToken: verified.idToken, uid: verified.localId };
+}
+
+async function call(name, idToken, data) {
+  const response = await fetch(`${callableBase}/${name}`, {
+    method: 'POST',
+    headers: {
+      'content-type': 'application/json',
+      authorization: `Bearer ${idToken}`
+    },
+    body: JSON.stringify({ data })
+  });
+  const body = await response.json();
+  return { status: response.status, body };
+}
+
+test('trusted callable lifecycle: shop, invitation, membership audit and five-device limit', async () => {
+  const owner = await createVerifiedUser('owner');
+  const invited = await createVerifiedUser('staff');
+  const created = await call('createShop', owner.idToken, { name: 'Zarrin Emulator Shop' });
+  assert.equal(created.status, 200, JSON.stringify(created.body));
+  const shopId = created.body.result.shopId;
+  assert.ok(shopId);
+
+  const invite = await call('createInvite', owner.idToken, {
+    shopId,
+    email: invited.email,
+    permissions: { 'records.read_all': true, 'records.create': true, 'devices.heartbeat': true }
+  });
+  assert.equal(invite.status, 200, JSON.stringify(invite.body));
+  const inviteId = invite.body.result.inviteId;
+  assert.ok(inviteId);
+
+  const accepted = await call('acceptInvite', invited.idToken, { shopId, inviteId });
+  assert.equal(accepted.status, 200, JSON.stringify(accepted.body));
+  assert.equal(accepted.body.result.accepted, true);
+
+  const wrongAccount = await createVerifiedUser('intruder');
+  const denied = await call('acceptInvite', wrongAccount.idToken, { shopId, inviteId });
+  assert.notEqual(denied.status, 200);
+
+  const accessChange = await call('updateMemberAccess', owner.idToken, {
+    shopId, targetUid: invited.uid, change: { status: 'suspended' }
+  });
+  assert.equal(accessChange.status, 200, JSON.stringify(accessChange.body));
+
+  const suspendedRegistration = await call('registerDevice', invited.idToken, {
+    shopId, deviceKey: crypto.randomUUID(), appVersion: 'test'
+  });
+  assert.notEqual(suspendedRegistration.status, 200);
+
+  const slots = [];
+  for (let i = 0; i < 5; i++) {
+    const result = await call('registerDevice', owner.idToken, {
+      shopId, deviceKey: crypto.randomUUID(), appVersion: 'test'
+    });
+    assert.equal(result.status, 200, JSON.stringify(result.body));
+    slots.push(result.body.result.slotId);
+  }
+  assert.equal(new Set(slots).size, 5);
+  const sixth = await call('registerDevice', owner.idToken, {
+    shopId, deviceKey: crypto.randomUUID(), appVersion: 'test'
+  });
+  assert.notEqual(sixth.status, 200);
+  assert.match(JSON.stringify(sixth.body), /resource-exhausted|ظرفیت پنج دستگاه/);
+
+  const revoke = await call('revokeDevice', owner.idToken, { shopId, slotId: slots[0] });
+  assert.equal(revoke.status, 200, JSON.stringify(revoke.body));
+  const replacement = await call('registerDevice', owner.idToken, {
+    shopId, deviceKey: crypto.randomUUID(), appVersion: 'test'
+  });
+  assert.equal(replacement.status, 200, JSON.stringify(replacement.body));
+});
