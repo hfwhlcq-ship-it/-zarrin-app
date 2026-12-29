@@ -50,9 +50,18 @@ The Spark-only foundation intentionally does not claim that subscription checkou
 3. Enable Google under Authentication → Sign-in method.
 4. Create the Firestore database in production/locked mode.
 5. Publish `firestore.rules` to Firestore Rules.
-6. Add the Android app's SHA-1/SHA-256 fingerprints and configure the Google OAuth consent screen/client as required by Firebase.
-7. Download the Android `google-services.json` only after the package and OAuth setup are correct. Do not commit credentials or service-account keys. The Firebase client config is not a server secret, but it must still be kept out of unrelated public repos if the project is private.
-8. Test sign-in, membership denial, tenant isolation, five-slot cap, and atomic audit writes with the Firebase Emulator Suite before real shop data is migrated.
+6. Add the Android app's SHA-1/SHA-256 signing fingerprints and configure the Google OAuth consent screen/client as required by Firebase.
+7. Keep the existing `sdk.dir` line in `local.properties` and add these values from Firebase Project settings and Google OAuth credentials:
+
+   ```properties
+   zarrin.firebaseApiKey=YOUR_FIREBASE_WEB_API_KEY
+   zarrin.firebaseAppId=YOUR_ANDROID_FIREBASE_APP_ID
+   zarrin.firebaseProjectId=YOUR_FIREBASE_PROJECT_ID
+   zarrin.googleWebClientId=YOUR_WEB_OAUTH_CLIENT_ID
+   ```
+
+   Gradle reads these into BuildConfig. `local.properties` is ignored by Git. This project initializes Firebase with `FirebaseOptions`, so `google-services.json` is not required for this code path. Never put a service-account key in the APK or repository.
+8. Build and test Google sign-in on an actual Android device. Then test membership denial, tenant isolation, five-slot cap, and atomic audit writes with the Firebase Emulator Suite before migrating real shop data.
 
 ## Integration status
 
