@@ -59,7 +59,7 @@ function signedIn(uid, email = uid + '@example.test') {
 test.beforeEach(async () => {
   await env.clearFirestore();
   await seedShop('shop-a', {
-    owner: { 'members.invite': true, 'members.update_permissions': true },
+    owner: { 'members.invite': true, 'members.update_permissions': true, 'audit.read': true },
     workerA: {},
     workerB: {},
   });
