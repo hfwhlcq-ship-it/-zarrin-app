@@ -1,41 +1,105 @@
-# Zarrin commercial architecture decisions
+# Zarrin commercial architecture
 
-Status: product decisions and implementation plan. This document does not claim that cloud sync, authentication, licensing, or offline synchronization are implemented.
+Status: product architecture and delivery contract. This document distinguishes implemented foundations from planned work; it does not claim production readiness.
 
-## Confirmed product requirements
+## Product decision
 
-- Preserve the existing purchase, sale, molten-gold, currency, customer, inventory, cashbox, expenses, calculator, invoices, reports, ledger, backup and restore workflows.
-- Google/Gmail sign-in for each individual staff member. Never share a shop-wide Gmail password.
-- A user must be invited or approved into a shop after signing in. A new Google account must not automatically gain access to a shop.
-- All approved members of the same shop can view, create, edit and delete business transactions.
-- Keep an audit history for transaction edits and deletions, including actor, timestamp, and before/after values. Prefer reversible soft deletion.
-- Strict tenant isolation: users in one shop must not see another shop's business records.
-- Live multi-device updates when online, plus offline transaction entry and queued synchronization after reconnect.
-- Detect concurrent edits and surface conflicts; never silently overwrite one member's changes.
-- Commercial access is enforced by the server, not by a secret embedded in the APK. Copying an APK must not grant access to cloud data.
-- A separate service-owner administration area is needed for shops, users, devices, subscription status, renewal and revocation. Platform administration must not imply unrestricted access to shop financial records.
-- Keep current data export/import compatibility and plan a safe migration from localStorage before replacing local persistence.
+- Product scope: Complete commercial gold-shop management and accounting product.
+- Authorization model: Custom per-user permissions, configurable by each shop owner/admin. There is no blanket assumption that every member has identical access.
+- Platforms: Android and iOS are product targets. The current repository is an Android WebView app; the separate Expo/React Native Karimi source is a reference/possible migration source, not a drop-in replacement. A platform migration requires a separate compatibility and data-preservation decision.
+- Language and UX: Persian RTL first, polished black/gold premium visual system, accessible forms, clear financial states and responsive layouts.
 
-## Commercial defaults confirmed by the user
+## Core product modules
 
-- Sales model: subscription and lifetime purchase.
-- Device limit: 5 registered devices per shop.
-- Offline entitlement grace period: 30 days.
-- No paid infrastructure, subscription, API, or metered service may be activated without the user's explicit approval. Evaluate free-tier limits and practical risks before selecting a provider.
+1. Dashboard: daily sales/purchases, profit and loss, inventory, cash/bank, receivables/payables, alerts and staff activity.
+2. Trade: jewelry, molten gold, coins, currency/notes, buy/sell/exchange, returns, discounts, deposits, partial settlement and final settlement.
+3. Invoices: sequential numbering, line items, printable/shareable output, revisions, voids and credit notes.
+4. Inventory: item master, karat/weight/stone/wage, cost basis, stock movements, counts, discrepancies, barcode/QR and traceability.
+5. Gold-shop workflows: assay/riگیری, karat conversion, repairs, custom orders, consignment/amanat and customer-owned/shop-owned gold tracking.
+6. Parties: customer and supplier profiles, cash and gold ledgers, statements and settlement.
+7. Cash and accounting: cashboxes, bank accounts, transfers, expenses, cheques, chart of accounts, double-entry journal, general ledger, trial balance, profit/loss and balance sheet.
+8. Reporting: date-range reports, staff performance, inventory valuation, financial statements, PDF/Excel export and printing.
+9. Administration: members, custom permissions, devices, subscription entitlements, backups, restore and support diagnostics.
 
-## Recommended implementation sequence
+## Architecture
 
-1. Preserve and test the current feature set; inventory all stored record shapes and backup formats.
-2. Add a local database and a migration path from existing localStorage data without deleting the original backup.
-3. Use Firebase Authentication + Cloud Firestore on Spark for the first prototype, subject to quota monitoring and the explicit no-billing boundary documented in `docs/FIREBASE_BACKEND.md`.
-4. Implement shop membership, Google identity, server-side row-level authorization and tenant-scoped data.
-5. Add idempotent sync operations, revisions, audit events, conflict handling and reconnect recovery.
-6. Add server-validated shop entitlements, five-device registration, trial/subscription/lifetime states, renewal and remote revocation.
-7. Add owner/admin workflows, then run unit, migration, security-isolation, offline/reconnect and multi-device tests.
-8. Build and distribute only after source-level checks and a deliberate review of free CI quota.
+- Client: retain the existing WebView/HTML app for the first safe implementation slice unless a measured migration decision proves Expo/React Native is better. Do not mix the two codebases by copying components without porting and testing.
+- Local persistence: move from localStorage to a versioned local database with explicit migration and backup. On Android, a native SQLite bridge or a carefully selected supported database layer is required. iOS requires a separate native-capable client implementation before claiming iOS support.
+- Identity: Google sign-in per person; email identity is not shop membership. Membership requires invitation/approval.
+- Cloud: Firebase Authentication + Firestore is the current zero-billing prototype direction, subject to quota monitoring. No billing account, paid plan, paid API, metered service or subscription checkout is to be activated without explicit user approval.
+- Authorization: Firestore rules enforce shop membership and per-user permission documents. UI hiding is not security. The API/rules must independently reject unauthorized reads and writes.
+- Audit: every financial mutation creates an immutable audit event with actor, timestamp, operation, entity, revision and before/after state in the same atomic write.
+- Sync: idempotent operation IDs, revisions, bounded retries, conflict detection and explicit resolution. Never silently use last-write-wins for financial records.
+- Entitlements: server-owned entitlement data; five active device slots per shop; 30-day offline grace period. Client-side flags are not authoritative. A trusted issuer/revocation service is needed before production subscriptions can be claimed.
+- Platform admin: manage shop status, memberships, devices and entitlements without default unrestricted access to shop financial records.
 
-## Important implementation boundary
+## Custom permissions
 
-The current Android app is a WebView wrapper around a single HTML asset. The supplied Expo/React Native components are a design reference, not drop-in source code for this project. The visual treatment can be translated into CSS while retaining the current WebView architecture. A full Expo migration is not assumed.
+Membership documents contain a permission map. Use stable permission keys, not UI labels. Suggested initial keys:
 
-The current app stores business data in browser localStorage. Firebase rules, a migration contract, Firebase SDK dependencies and a native Google sign-in bridge have been added. The app initializes Firebase and can attempt Google sign-in only after local Firebase/OAuth configuration is supplied; this path has not yet been built or device-tested. Record synchronization, shop/invitation UI, runtime five-device registration, conflict handling and 30-day offline entitlement validation remain unimplemented. No Firebase project is configured, and no billing account has been added.
+- dashboard.read
+- records.read_all, records.read_own, records.create, records.update, records.soft_delete
+- invoices.read_all, invoices.read_own, invoices.create, invoices.update, invoices.void
+- inventory.read, inventory.create, inventory.update, inventory.adjust
+- parties.read, parties.create, parties.update
+- cash.read, cash.create, cash.update
+- bank.read, bank.create, bank.update
+- expenses.read, expenses.create, expenses.update, expenses.void
+- cheques.read, cheques.create, cheques.update
+- accounting.read, accounting.post, accounting.close_period
+- reports.read, reports.export
+- prices.read, prices.update
+- repairs.read, repairs.create, repairs.update
+- orders.read, orders.create, orders.update
+- consignments.read, consignments.create, consignments.update
+- members.read, members.invite, members.update_permissions, members.suspend
+- devices.read, devices.revoke
+- audit.read
+- backups.export, backups.restore
+
+Default role templates (owner, manager, accountant, salesperson, inventory clerk, custom) are templates only. The effective permissions are stored per member and checked server-side. The owner retains mandatory shop ownership controls. Permission changes themselves are audited. Sensitive actions may require a reason or second confirmation.
+
+## Financial integrity rules
+
+- Store monetary amounts as integer rial/toman minor units according to one explicit currency convention; do not use floating-point money.
+- Store weights/assay values as fixed-precision decimal values, with explicit units and rounding policy.
+- Separate transaction date, creation timestamp and server acceptance timestamp.
+- Every posted accounting journal must balance debits and credits.
+- Inventory movements must be traceable to their source document; no direct silent stock overwrite.
+- Correct posted records with reversal/correction entries, not destructive edits.
+- Soft deletion/voiding is audited and must reverse or neutralize all related financial and stock effects.
+- Taxes and legal invoice compliance must be configurable and reviewed against current Iranian requirements before commercial claims.
+
+## Migration and data protection
+
+- Preserve all current localStorage keys, record properties, invoice numbers and unknown fields.
+- Create a timestamped backup before migration.
+- Never automatically merge different shops' local datasets.
+- Use stable migration IDs and idempotent bounded batches.
+- Verify record counts and representative totals before switching to cloud mode.
+- Keep original local data available until the shop owner accepts the migration report.
+- Defer cloud attachment upload until privacy, retention and storage quota are approved.
+
+## Commercial defaults
+
+- Maximum five active devices per shop.
+- Thirty-day offline entitlement grace period.
+- Trial, subscription and lifetime license models.
+- Server-validated entitlements and revocation.
+- No paid infrastructure or billing activation without explicit approval.
+
+## Current implementation boundary
+
+The existing commercial foundation branch adds Firebase SDK dependencies, a native Google sign-in bridge, initial Firestore rules and documentation. It does not yet implement cloud record sync, shop invitation UI, effective custom permissions in rules/UI, robust device-slot registration, conflict resolution, 30-day entitlement enforcement, commercial administration or production backups. Google sign-in has not been configured or device-tested. Rules have not been validated with the Firebase Emulator Suite. Do not call the app multi-user or commercially complete until the acceptance tests pass.
+
+## Delivery sequence
+
+1. Repository and data audit; establish a protected implementation branch and disable unnecessary CI.
+2. Data model, migration contract, custom authorization schema and security tests.
+3. Financial domain engine and double-entry accounting.
+4. Gold-shop workflows and inventory.
+5. Multi-user, invitations, device registration and audit history.
+6. Offline storage, idempotent synchronization and conflict resolution.
+7. Reports, exports, backup and restore.
+8. Trusted entitlement service and platform administration.
+9. End-to-end, security, migration, device and release validation.
