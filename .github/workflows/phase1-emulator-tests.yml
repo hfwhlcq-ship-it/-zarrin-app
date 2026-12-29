@@ -1,5 +1,7 @@
 name: Phase 1 Security and Emulator Tests
 
+# Re-run after the Auth Emulator test-account setup correction.
+
 on:
   push:
     branches:
