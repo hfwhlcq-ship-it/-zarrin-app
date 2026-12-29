@@ -30,7 +30,27 @@ Copy `local.properties.example` to a root-level file named `local.properties` an
 
 Do not commit `local.properties`, service-account JSON, OAuth client secrets, or signing keys. The Firebase client API key and OAuth client ID are app configuration identifiers, not substitutes for server credentials.
 
-## 3. Verification gate
+
+## 3. Configure GitHub Actions without committing Firebase files
+
+The APK workflow can generate the ignored root `local.properties` at build time. Add these four **repository Actions secrets** in GitHub → Settings → Secrets and variables → Actions:
+
+| Secret name | Value |
+| --- | --- |
+| `ZARRIN_FIREBASE_API_KEY` | `current_key` from the Firebase Android app configuration |
+| `ZARRIN_FIREBASE_APP_ID` | Android `mobilesdk_app_id` |
+| `ZARRIN_FIREBASE_PROJECT_ID` | `project_id` |
+| `ZARRIN_GOOGLE_WEB_CLIENT_ID` | OAuth client ID whose type is Web (not Android) |
+
+Do not put the JSON file, API key, or any secret value in the repository or workflow source. The workflow writes the values to the ignored `local.properties` only on the runner. If any secret is missing, the APK workflow warns that Google sign-in will not be configured; it does not print the values.
+
+For the Firebase project currently registered for this app, the Android App ID and Project ID are the values in the uploaded Firebase configuration. The Web OAuth client ID is the type-3 client ID from that same file. The Android OAuth client must retain the exact SHA-1 fingerprint of the APK signing certificate.
+
+## 4. Verification gate
+
+The workflow configuration only injects settings; it does not prove that sign-in works. After adding all four secrets, manually run the APK workflow and install that artifact. Then test Google account selection, successful Firebase sign-in, restart/session persistence, sign-out, and cancellation. Confirm the user appears in Firebase Authentication before treating sign-in as live.
+
+## 5. Cloud data is a separate step
 
 After the four values and OAuth provider are configured:
 - Build and install the Android app (requires explicit build approval).
