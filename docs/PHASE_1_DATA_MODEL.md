@@ -17,10 +17,10 @@ Stable IDs:
 | Path | Purpose | Write authority |
 |---|---|---|
 | `users/{uid}` | Minimal Google identity/profile | User may update only approved profile fields |
-| `shops/{shopId}` | Shop identity, owner, settings and status | Owner/authorized shop admin |
+| `shops/{shopId}` | Shop identity, owner, settings and status | Trusted callable only |
 | `shops/{shopId}/members/{uid}` | Active/suspended membership, role and permission map | Trusted callable only |
 | `shops/{shopId}/membersByEmail/{encodedEmail}` | Unique email-to-member index for invitation duplicate prevention | Trusted callable only |
-| `shops/{shopId}/invites/{inviteId}` | Email-bound invitation and granted permissions | Authorized inviter; invitee may accept only |
+| `shops/{shopId}/invites/{inviteId}` | Email-bound invitation and granted permissions | Trusted callable only |
 | `shops/{shopId}/branches/{branchId}` | Shop locations/cities | Authorized shop admin |
 | `shops/{shopId}/parties/{partyId}` | Customer/supplier identity and contact | Permission-controlled |
 | `shops/{shopId}/transactions/{transactionId}` | Buy, sale, molten, coin, currency, exchange, return | Permission-controlled |
@@ -32,7 +32,7 @@ Stable IDs:
 | `shops/{shopId}/journals/{journalId}` | Posted accounting journal headers | Accounting permission |
 | `shops/{shopId}/journals/{journalId}/lines/{lineId}` | Debit/credit journal lines | Accounting permission |
 | `shops/{shopId}/auditLogs/{auditId}` | Immutable financial and administrative change history | Create only through validated atomic writes |
-| `shops/{shopId}/operationReceipts/{operationId}` | Idempotency receipts for accepted operations | Trusted write path |
+| `shops/{shopId}/operationReceipts/{operationId}` | Idempotency receipts for accepted client record operations | Atomic client record batch, immutable and rule-bound |
 | `shops/{shopId}/accountCounters/{counterId}` | Server-coordinated invoice/journal counters | Trusted transaction only |
 | `shops/{shopId}/deviceSlots/{slotId}` | Active device registrations | Trusted callable only; five-slot transaction |
 | `shops/{shopId}/entitlements/{entitlementId}` | Server-issued plan and seat/device limits | Trusted issuer only |
@@ -81,7 +81,7 @@ Every accepted client record create/update/soft-delete/restore must atomically w
 
 The Firestore rules now require both the audit event and receipt in the same atomic batch. Reusing an accepted operation ID cannot create a second receipt. Trusted callable operations own shop creation, invitations, membership changes and device-slot writes; direct client writes to those collections are denied.
 
-A retry with an already accepted operation ID returns the existing result and must not create another transaction. Concurrent updates must compare the expected revision. Financial edits must surface a conflict or create a correction/reversal; never silently use last-write-wins.
+A retry must first check the receipt for its operation ID and must not create another record if that receipt already exists. The rules reject a second revision that reuses an existing receipt. The client-side retry/result recovery behavior is not yet implemented. Concurrent updates must compare the expected revision; the rules require exactly the next revision so a stale writer is rejected. Financial edits must surface a conflict or create a correction/reversal; never silently use last-write-wins.
 
 ## Legacy migration
 
@@ -121,4 +121,4 @@ The existing JSON backup is version 2. Migration must:
 
 ## Current implementation boundary
 
-The current branch has initial Firestore rules and documentation. The rules have not yet been run in the Firebase Emulator. The normalized collections above, idempotency receipts, full member-permission audit, trusted seat/device enforcement and client repository are still to be implemented. Do not connect real shop financial data until the emulator tests pass.
+The current branch has Firestore rules for the temporary generic `records` collection, atomic audit and operation-receipt checks, and trusted callable source for shop, invitation, membership and device administration. The normalized domain collections above, client repository/UI integration, robust idempotent retry recovery, module-specific rules and migration code are not implemented. The Emulator suites have not been executed and there is no configured production Firebase project. Do not connect real shop financial data until the Emulator tests pass and a cost-approved trusted deployment path exists.
