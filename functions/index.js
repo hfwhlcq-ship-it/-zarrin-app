@@ -148,7 +148,7 @@ exports.updateShop = onCall(async (request) => {
     const audit = auditRef(shopId);
     tx.create(audit, auditData({
       shopId, actorUid: actor.uid, entityId: shopId, operation: 'shop_updated',
-      before: { name: before.name, address: before.address || null, phone: before.phone || null, settings: before.settings || null },
+      before,
       after: { ...before, ...safeChange, updatedBy: actor.uid, updatedAt: after.updatedAt }
     }));
   });
@@ -165,18 +165,26 @@ exports.createInvite = onCall(async (request) => {
       permissions['members.suspend'] || permissions['shop.update'] || permissions['devices.revoke']) {
     fail('invalid-argument', 'دعوت‌نامه نمی‌تواند مجوزهای مدیریتی حساس اعطا کند.');
   }
-  const inviter = await requireMember(shopId, actor.uid, 'members.invite');
-  for (const [permission, enabled] of Object.entries(permissions)) {
-    if (enabled && inviter.data.permissions?.[permission] !== true) {
-      fail('permission-denied', 'نمی‌توانید مجوزی بالاتر از دسترسی خودتان اعطا کنید.');
-    }
-  }
   const inviteId = Buffer.from(email, 'utf8').toString('base64url');
   const inviteRef = db.doc(`shops/${shopId}/invites/${inviteId}`);
-  const existingMember = await db.doc(`shops/${shopId}/membersByEmail/${inviteId}`).get();
-  if (existingMember.exists) fail('already-exists', 'این ایمیل قبلاً عضو فروشگاه شده است.');
+  const memberRef = db.doc(`shops/${shopId}/members/${actor.uid}`);
+  const shopRef = db.doc(`shops/${shopId}`);
+  const emailIndexRef = db.doc(`shops/${shopId}/membersByEmail/${inviteId}`);
   await db.runTransaction(async tx => {
-    const current = await tx.get(inviteRef);
+    const [memberSnap, shopSnap, current, existingMember] = await Promise.all([
+      tx.get(memberRef), tx.get(shopRef), tx.get(inviteRef), tx.get(emailIndexRef)
+    ]);
+    if (!memberSnap.exists || memberSnap.data().status !== 'active' ||
+        memberSnap.data().permissions?.['members.invite'] !== true) {
+      fail('permission-denied', 'اجازه دعوت عضو را ندارید.');
+    }
+    if (!shopSnap.exists || shopSnap.data().status !== 'active') fail('not-found', 'فروشگاه فعال پیدا نشد.');
+    for (const [permission, enabled] of Object.entries(permissions)) {
+      if (enabled && memberSnap.data().permissions?.[permission] !== true) {
+        fail('permission-denied', 'نمی‌توانید مجوزی بالاتر از دسترسی خودتان اعطا کنید.');
+      }
+    }
+    if (existingMember.exists) fail('already-exists', 'این ایمیل قبلاً عضو فروشگاه شده است.');
     if (current.exists && current.data().status === 'pending' && current.data().expiresAt?.toMillis?.() > Date.now()) {
       fail('already-exists', 'برای این ایمیل دعوت‌نامه فعال وجود دارد.');
     }
@@ -230,10 +238,14 @@ exports.acceptInvite = onCall(async (request) => {
   const inviteId = cleanText(request.data?.inviteId, 256);
   if (!shopId || !inviteId) fail('invalid-argument', 'شناسه دعوت‌نامه معتبر نیست.');
   const inviteRef = db.doc(`shops/${shopId}/invites/${inviteId}`);
+  const shopRef = db.doc(`shops/${shopId}`);
   const memberRef = db.doc(`shops/${shopId}/members/${actor.uid}`);
   const emailIndexRef = db.doc(`shops/${shopId}/membersByEmail/${Buffer.from(actor.email, 'utf8').toString('base64url')}`);
   await db.runTransaction(async tx => {
-    const [inviteSnap, memberSnap, emailSnap] = await Promise.all([tx.get(inviteRef), tx.get(memberRef), tx.get(emailIndexRef)]);
+    const [shopSnap, inviteSnap, memberSnap, emailSnap] = await Promise.all([
+      tx.get(shopRef), tx.get(inviteRef), tx.get(memberRef), tx.get(emailIndexRef)
+    ]);
+    if (!shopSnap.exists || shopSnap.data().status !== 'active') fail('not-found', 'فروشگاه فعال پیدا نشد.');
     if (!inviteSnap.exists) fail('not-found', 'دعوت‌نامه پیدا نشد.');
     const invite = inviteSnap.data();
     if (invite.email !== actor.email || invite.status !== 'pending' ||
