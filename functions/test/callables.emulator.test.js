@@ -53,7 +53,7 @@ test('trusted callable lifecycle: shop, invitation, membership audit and five-de
   const invite = await call('createInvite', owner.idToken, {
     shopId,
     email: invited.email,
-    permissions: { 'records.read_all': true, 'records.create': true, 'devices.heartbeat': true }
+    permissions: { 'records.read_all': true, 'records.create': true, 'devices.register': true, 'devices.heartbeat': true }
   });
   assert.equal(invite.status, 200, JSON.stringify(invite.body));
   const inviteId = invite.body.result.inviteId;
@@ -80,13 +80,13 @@ test('trusted callable lifecycle: shop, invitation, membership audit and five-de
   });
   assert.notEqual(escalated.status, 200);
 
-  const accepted = await call('acceptInvite', invited.idToken, { shopId, inviteId });
-  assert.equal(accepted.status, 200, JSON.stringify(accepted.body));
-  assert.equal(accepted.body.result.accepted, true);
-
   const wrongAccount = await createVerifiedUser('intruder');
   const denied = await call('acceptInvite', wrongAccount.idToken, { shopId, inviteId });
   assert.notEqual(denied.status, 200);
+
+  const accepted = await call('acceptInvite', invited.idToken, { shopId, inviteId });
+  assert.equal(accepted.status, 200, JSON.stringify(accepted.body));
+  assert.equal(accepted.body.result.accepted, true);
 
   const selfChange = await call('updateMemberAccess', owner.idToken, {
     shopId, targetUid: owner.uid, change: { status: 'suspended' }
