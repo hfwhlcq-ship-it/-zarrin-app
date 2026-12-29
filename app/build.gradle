@@ -11,6 +11,13 @@ def configValue = { String key ->
     (localConfig.getProperty(key, "") ?: "").replace("\\", "\\\\").replace('"', '\\"')
 }
 
+def stableStorePath = localConfig.getProperty('zarrin.signingStoreFile', '')
+def hasStableSigning = !stableStorePath.isEmpty()
+        && !localConfig.getProperty('zarrin.signingStorePassword', '').isEmpty()
+        && !localConfig.getProperty('zarrin.signingKeyAlias', '').isEmpty()
+        && !localConfig.getProperty('zarrin.signingKeyPassword', '').isEmpty()
+        && rootProject.file(stableStorePath).exists()
+
 android {
     namespace 'com.zarrin.app'
     compileSdk 35
@@ -26,6 +33,22 @@ android {
         buildConfigField "String", "FIREBASE_APP_ID", "\"${configValue('zarrin.firebaseAppId')}\""
         buildConfigField "String", "FIREBASE_PROJECT_ID", "\"${configValue('zarrin.firebaseProjectId')}\""
         buildConfigField "String", "GOOGLE_WEB_CLIENT_ID", "\"${configValue('zarrin.googleWebClientId')}\""
+    }
+
+    if (hasStableSigning) {
+        signingConfigs {
+            stable {
+                storeFile rootProject.file(stableStorePath)
+                storePassword localConfig.getProperty('zarrin.signingStorePassword')
+                keyAlias localConfig.getProperty('zarrin.signingKeyAlias')
+                keyPassword localConfig.getProperty('zarrin.signingKeyPassword')
+            }
+        }
+        buildTypes {
+            debug {
+                signingConfig signingConfigs.stable
+            }
+        }
     }
 
     buildFeatures {
