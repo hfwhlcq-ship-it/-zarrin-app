@@ -5,7 +5,9 @@ Status: product architecture and delivery contract. This document distinguishes 
 ## Product decision
 
 - Product scope: Complete commercial gold-shop management and accounting product.
-- Authorization model: Custom per-user permissions, configurable by each shop owner/admin. There is no blanket assumption that every member has identical access.
+- Commercial model: multi-tenant product sold to independent gold shops, with public product information and private shop workspaces. See [Commercial Sales Model](COMMERCIAL_SALES_MODEL.md).
+- Shared visibility: shop-wide operational information is shared with active members by default; sensitive categories can be restricted per user. Read access is separate from write/admin access. See [Shared Data Visibility](SHARED_DATA_VISIBILITY.md).
+- Authorization model: Custom per-user permissions, configurable by each shop owner/admin. There is no blanket assumption that every member has identical write access.
 - Platforms: Android and iOS are product targets. The current repository is an Android WebView app; the separate Expo/React Native Karimi source is a reference/possible migration source, not a drop-in replacement. A platform migration requires a separate compatibility and data-preservation decision.
 - Language and UX: Persian RTL first, polished black/gold premium visual system, accessible forms, clear financial states and responsive layouts.
 
@@ -20,6 +22,7 @@ Status: product architecture and delivery contract. This document distinguishes 
 7. Cash and accounting: cashboxes, bank accounts, transfers, expenses, cheques, chart of accounts, double-entry journal, general ledger, trial balance, profit/loss and balance sheet.
 8. Reporting: date-range reports, staff performance, inventory valuation, financial statements, PDF/Excel export and printing.
 9. Administration: members, custom permissions, devices, subscription entitlements, backups, restore and support diagnostics.
+10. Commercial operations: public product page, plans, trial, license activation, renewal, expiry, revocation, shop onboarding and platform support console.
 
 ## Architecture
 
@@ -57,7 +60,7 @@ Membership documents contain a permission map. Use stable permission keys, not U
 - audit.read, subscription.read
 - backups.export, backups.restore
 
-Default role templates (owner, manager, accountant, salesperson, inventory clerk, custom) are templates only. The effective permissions are stored per member and checked server-side. The owner retains mandatory shop ownership controls. Permission changes themselves are audited. Sensitive actions may require a reason or second confirmation.
+Default role templates (owner, manager, accountant, salesperson, inventory clerk, custom) are templates only. The effective permissions are stored per member and checked server-side. The initial shared-workspace template should grant ordinary active staff the required shop-wide read permissions; owners can restrict sensitive categories. Write/admin permissions remain separately configurable. The owner retains mandatory shop ownership controls. Permission changes themselves are audited. Sensitive actions may require a reason or second confirmation.
 
 ## Financial integrity rules
 
@@ -86,11 +89,13 @@ Default role templates (owner, manager, accountant, salesperson, inventory clerk
 - Thirty-day offline entitlement grace period.
 - Trial, subscription and lifetime license models.
 - Server-validated entitlements and revocation.
-- No paid infrastructure or billing activation without explicit approval.
+- A lifetime app license does not promise lifetime cloud hosting or unlimited support.
+- Public marketing content must not expose tenant data.
+- No paid infrastructure, checkout or billing activation without explicit approval.
 
 ## Current implementation boundary
 
-The existing commercial foundation branch adds Firebase SDK dependencies, a native Google sign-in bridge, initial Firestore rules and documentation. It does not yet implement cloud record sync, shop invitation UI, effective custom permissions in rules/UI, robust device-slot registration, conflict resolution, 30-day entitlement enforcement, commercial administration or production backups. Google sign-in has not been configured or device-tested. Rules have not been validated with the Firebase Emulator Suite. Do not call the app multi-user or commercially complete until the acceptance tests pass.
+The existing commercial foundation branch adds Firebase SDK dependencies, a native Google sign-in bridge, initial Firestore rules and documentation. It does not yet implement cloud record sync, shop invitation UI, effective custom permissions in rules/UI, robust device-slot registration, conflict resolution, 30-day entitlement enforcement, commercial administration or production backups. Google sign-in has not been configured or device-tested. Rules have not been validated with the Firebase Emulator Suite. The public sales and shared-visibility documents are requirements, not implemented product screens or live sales functionality. Do not call the app multi-user or commercially complete until the acceptance tests pass.
 
 ## Delivery sequence
 
@@ -101,5 +106,5 @@ The existing commercial foundation branch adds Firebase SDK dependencies, a nati
 5. Multi-user, invitations, device registration and audit history.
 6. Offline storage, idempotent synchronization and conflict resolution.
 7. Reports, exports, backup and restore.
-8. Trusted entitlement service and platform administration.
+8. Trusted entitlement service, public product information and platform administration.
 9. End-to-end, security, migration, device and release validation.
