@@ -465,15 +465,18 @@ exports.revokeDevice = onCall(async (request) => {
 });
 
 
-const FINANCIAL_RECORD_TYPES = new Set(['journal', 'stock_movement', 'settlement', 'account']);
+const FINANCIAL_RECORD_TYPES = new Set(['transaction', 'expense', 'cash_entry', 'journal', 'stock_movement', 'settlement', 'account']);
 
 function validateFinancialPayload(type, payload) {
   if (!FINANCIAL_RECORD_TYPES.has(type) || !payload || typeof payload !== 'object' || Array.isArray(payload)) {
     fail('invalid-argument', 'نوع یا محتوای سند مالی معتبر نیست.');
   }
   const allowed = {
-    journal: ['currency', 'debit', 'credit', 'lines', 'sourceId', 'reversalOf', 'entryDate', 'memo'],
-    stock_movement: ['kind', 'quantityMilli', 'unit', 'currencyType', 'sourceId', 'reason', 'entryDate'],
+    transaction: ['id', 'kind', 'direction', 'date', 'time', 'name', 'phone', 'type', 'weight', 'carat', 'price', 'total', 'note', 'numberRate', 'nationalId', 'cardNumber', 'sheba', 'buyExtra', 'assayNo', 'lab', 'assayCarat', 'beforeWeight', 'afterWeight', 'base', 'wage', 'profit', 'tax', 'wagePercent', 'profitPercent', 'taxPercent', 'paidAmount', 'remainingAmount', 'paymentStatus', 'paymentHistory', 'invoice', 'count', 'unit'],
+    expense: ['id', 'category', 'amount', 'date', 'time', 'payer', 'method', 'note'],
+    cash_entry: ['id', 'direction', 'amount', 'note', 'date', 'time'],
+    journal: ['currency', 'debit', 'credit', 'lines', 'sourceId', 'reversalOf', 'entryDate', 'memo', 'kind', 'operation', 'reason', 'createdAt'],
+    stock_movement: ['kind', 'quantityMilli', 'unit', 'currencyType', 'sourceId', 'reason', 'entryDate', 'id', 'operation', 'reversalOf', 'createdAt'],
     settlement: ['transactionId', 'amount', 'direction', 'method', 'date', 'note'],
     account: ['accountCode', 'name', 'normalSide', 'active']
   }[type];
@@ -481,7 +484,28 @@ function validateFinancialPayload(type, payload) {
     fail('invalid-argument', 'فیلد ناشناخته در سند مالی وجود دارد.');
   }
   const data = { ...payload };
-  if (type === 'journal') {
+  if (type === 'transaction') {
+    if (!['sale', 'buy', 'molten', 'currency'].includes(data.kind) ||
+        !Number.isSafeInteger(data.total) || data.total <= 0 ||
+        typeof data.date !== 'string' || data.date.length > 32 ||
+        (data.direction !== undefined && !['sale', 'buy'].includes(data.direction)) ||
+        (data.paidAmount !== undefined && (!Number.isSafeInteger(data.paidAmount) || data.paidAmount < 0 || data.paidAmount > data.total)) ||
+        (data.id === undefined || !['string', 'number'].includes(typeof data.id))) {
+      fail('invalid-argument', 'اطلاعات معامله معتبر نیست.');
+    }
+  } else if (type === 'expense') {
+    if ((data.id === undefined || !['string', 'number'].includes(typeof data.id)) ||
+        !cleanText(data.category, 120) || !Number.isSafeInteger(data.amount) || data.amount <= 0 ||
+        typeof data.date !== 'string' || data.date.length > 32) {
+      fail('invalid-argument', 'اطلاعات هزینه معتبر نیست.');
+    }
+  } else if (type === 'cash_entry') {
+    if ((data.id === undefined || !['string', 'number'].includes(typeof data.id)) ||
+        !['in', 'out'].includes(data.direction) || !Number.isSafeInteger(data.amount) || data.amount <= 0 ||
+        typeof data.date !== 'string' || data.date.length > 32) {
+      fail('invalid-argument', 'اطلاعات صندوق معتبر نیست.');
+    }
+  } else if (type === 'journal') {
     if (data.currency !== 'IRR_TOMAN' || !Number.isSafeInteger(data.debit) ||
         !Number.isSafeInteger(data.credit) || data.debit <= 0 || data.debit !== data.credit ||
         !Array.isArray(data.lines) || data.lines.length < 2 || data.lines.length > 100) {
@@ -594,4 +618,4 @@ exports.saveFinancialRecord = onCall(async (request) => {
   return result;
 });
 
-exports.__test = { validatePermissions, canGrantPermissions, DEVICE_SLOTS, KNOWN_PERMISSIONS };
+exports.__test = { validatePermissions, canGrantPermissions, validateFinancialPayload, DEVICE_SLOTS, KNOWN_PERMISSIONS };
