@@ -149,7 +149,18 @@ hr{border:0;border-top:1px solid #3c434b}
 <section id="invoices" class="panel"><h2>فاکتورها و سوابق معاملات</h2><div id="invoiceList"></div></section>
 <section id="reports" class="panel"><h2>گزارش معاملات</h2><div class="grid2"><div><label>از تاریخ</label><input id="reportFrom" type="date"></div><div><label>تا تاریخ</label><input id="reportTo" type="date"></div></div><button class="primary" onclick="showReports()">نمایش گزارش این بازه</button><div id="reportContent" class="result"></div></section>
 <section id="ledger" class="panel"><h2>دفتر روزانه</h2><div id="ledgerContent"></div></section>
-<section id="settings" class="panel"><h2>تنظیمات برنامه</h2><div class="notice-card" id="googleAuthCard"><b>حساب کاربری زرین</b><div id="googleAuthStatus" class="small">در حال بررسی وضعیت ورود...</div><div class="actions"><button class="primary" id="googleSignInButton" onclick="signInGoogle()">ورود با Gmail</button><button class="light" id="googleSignOutButton" onclick="signOutGoogle()">خروج از حساب</button></div><p class="small">ورود Google به‌تنهایی دسترسی به اطلاعات فروشگاه ایجاد نمی‌کند؛ عضویت فروشگاه باید جداگانه تأیید شود.</p></div><label>نام فروشگاه</label><input id="shopName" placeholder="نام طلافروشی"><label>شماره تماس فروشگاه</label><input id="shopPhone"><label>درصد مالیات پیش‌فرض</label><input id="defaultTax" type="number" value="0"><button class="primary" onclick="saveSettings()">ذخیره تنظیمات</button><hr><h3>پشتیبان اطلاعات</h3><button class="light" onclick="exportData()">دریافت فایل پشتیبان</button><label>بازیابی فایل پشتیبان</label><input type="file" id="backupFile" accept=".json"><button class="light" onclick="importData()">بازیابی اطلاعات</button><p class="small">اطلاعات در حافظه همین مرورگر ذخیره می‌شود. مرتب پشتیبان بگیرید.</p></section>
+<section id="settings" class="panel"><h2>تنظیمات برنامه</h2><div class="notice-card" id="googleAuthCard"><b>حساب کاربری زرین</b><div id="googleAuthStatus" class="small">در حال بررسی وضعیت ورود...</div><div class="actions"><button class="primary" id="googleSignInButton" onclick="signInGoogle()">ورود با Gmail</button><button class="light" id="googleSignOutButton" onclick="signOutGoogle()">خروج از حساب</button></div><p class="small">ورود Google به‌تنهایی دسترسی به اطلاعات فروشگاه ایجاد نمی‌کند؛ عضویت فروشگاه باید جداگانه تأیید شود.</p></div>
+<div class="notice-card" id="cloudShopCard"><b>فروشگاه و اطلاعات مشترک</b>
+<label>شناسه فروشگاه</label><input id="cloudShopId" placeholder="پس از ساخت فروشگاه اینجا نمایش داده می‌شود">
+<div class="actions"><button class="primary" onclick="createCloudShop()">ساخت فروشگاه ابری</button><button class="light" onclick="saveCloudShopId()">ثبت شناسه فروشگاه</button></div>
+<hr><label>ایمیل عضو جدید</label><input id="inviteEmail" type="email" placeholder="name@example.com">
+<button class="light" onclick="createCloudInvite()">ساخت دعوت‌نامه با دسترسی ثبت و ویرایش</button><div class="small" id="inviteResult"></div>
+<label>شناسه دعوت‌نامه برای پذیرش</label><input id="inviteIdInput" placeholder="شناسه دریافتی از مدیر فروشگاه">
+<button class="light" onclick="acceptCloudInvite()">پذیرش دعوت‌نامه</button>
+<hr><div class="small" id="cloudStatus">برای همگام‌سازی، ابتدا وارد حساب Google شوید و فروشگاه را انتخاب کنید.</div>
+<button class="primary" onclick="syncCloudRecords()">همگام‌سازی اطلاعات مالی با فروشگاه</button>
+<p class="small">همگام‌سازی فقط با فشردن این دکمه انجام می‌شود تا مصرف شبکه و فضای ابری ناخواسته نباشد. فایل‌های پیوست فعلاً روی همین دستگاه می‌مانند.</p>
+</div><label>نام فروشگاه</label><input id="shopName" placeholder="نام طلافروشی"><label>شماره تماس فروشگاه</label><input id="shopPhone"><label>درصد مالیات پیش‌فرض</label><input id="defaultTax" type="number" value="0"><button class="primary" onclick="saveSettings()">ذخیره تنظیمات</button><hr><h3>پشتیبان اطلاعات</h3><button class="light" onclick="exportData()">دریافت فایل پشتیبان</button><label>بازیابی فایل پشتیبان</label><input type="file" id="backupFile" accept=".json"><button class="light" onclick="importData()">بازیابی اطلاعات</button><p class="small">اطلاعات در حافظه همین مرورگر ذخیره می‌شود. مرتب پشتیبان بگیرید.</p></section>
 </div>
 <footer>زرین - نسخه آزمایشی اصلاح‌شده</footer>
 
@@ -162,6 +173,9 @@ let transactions=read('zarrinTransactions');
 let cashEntries=read('zarrinCash');
 let expenses=read('zarrinExpenses');
 let settings=read('zarrinSettings',{});
+let cloudShopId=localStorage.getItem('zarrinShopId')||'';
+let cloudRevisions=read('zarrinCloudRevisions',{});
+let cloudSnapshots=read('zarrinCloudSnapshots',{});
 let invoiceCounter=Number(localStorage.getItem('zarrinInvoiceCounter')||0);
 let financeJournals=read('zarrinFinanceJournals');
 let stockMovements=read('zarrinStockMovements');
@@ -337,6 +351,106 @@ function signInGoogle(){
 function signOutGoogle(){
  if(window.ZarrinNative&&ZarrinNative.signOut)ZarrinNative.signOut();
 }
+let nativeCallSequence=0;
+const nativeCalls={};
+window.onZarrinNativeResult=function(id,raw){
+ const pending=nativeCalls[id];if(!pending)return;delete nativeCalls[id];
+ try{const result=JSON.parse(raw);if(result.ok)pending.resolve(result.data);else pending.reject(new Error(result.message||'عملیات ناموفق بود'))}
+ catch(error){pending.reject(error)}
+};
+function callNativeFunction(name,payload){
+ return new Promise((resolve,reject)=>{
+  if(!window.ZarrinNative||!ZarrinNative.callFunction){reject(new Error('این عملیات فقط در نسخه اندروید پشتیبانی‌شده در دسترس است.'));return}
+  const id='zarrin-'+Date.now()+'-'+(++nativeCallSequence);nativeCalls[id]={resolve,reject};
+  try{ZarrinNative.callFunction(name,JSON.stringify(payload||{}),id)}
+  catch(error){delete nativeCalls[id];reject(error)}
+ })
+}
+function loadNativeRecords(shopId){
+ return new Promise((resolve,reject)=>{
+  if(!window.ZarrinNative||!ZarrinNative.loadShopRecords){reject(new Error('خواندن اطلاعات ابری در این نسخه در دسترس نیست.'));return}
+  const id='zarrin-'+Date.now()+'-'+(++nativeCallSequence);nativeCalls[id]={resolve,reject};
+  try{ZarrinNative.loadShopRecords(shopId,id)}catch(error){delete nativeCalls[id];reject(error)}
+ })
+}
+function setCloudStatus(message){const el=$('cloudStatus');if(el)el.textContent=message}
+function saveCloudShopId(){
+ const value=$('cloudShopId').value.trim();
+ if(!/^[A-Za-z0-9_-]{1,128}$/.test(value)){alert('شناسه فروشگاه معتبر نیست');return}
+ cloudShopId=value;localStorage.setItem('zarrinShopId',cloudShopId);setCloudStatus('شناسه فروشگاه ذخیره شد. برای ادامه وارد حساب عضو فروشگاه شوید.');alert('شناسه فروشگاه ذخیره شد')
+}
+async function createCloudShop(){
+ if(zarrinAuthState.status!=='signed_in'){alert('ابتدا با Gmail وارد شوید');return}
+ const name=$('shopName').value.trim();if(name.length<2){alert('ابتدا نام فروشگاه را وارد کنید');return}
+ try{setCloudStatus('در حال ساخت فروشگاه...');const result=await callNativeFunction('createShop',{name});cloudShopId=result.shopId;$('cloudShopId').value=cloudShopId;localStorage.setItem('zarrinShopId',cloudShopId);setCloudStatus('فروشگاه ساخته شد. شناسه را برای اعضای مجاز ارسال کنید.');alert('فروشگاه ابری ساخته شد. شناسه فروشگاه را نگه دارید.')}
+ catch(error){setCloudStatus('خطا: '+error.message);alert(error.message)}
+}
+async function createCloudInvite(){
+ if(!cloudShopId){alert('ابتدا شناسه فروشگاه را ثبت کنید');return}
+ const email=$('inviteEmail').value.trim().toLowerCase();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){alert('ایمیل معتبر وارد کنید');return}
+ const permissions={'records.read_all':true,'records.create':true,'records.update':true,'accounting.post':true,'cash.create':true,'cash.update':true,'expenses.create':true,'expenses.update':true};
+ try{setCloudStatus('در حال ساخت دعوت‌نامه...');const result=await callNativeFunction('createInvite',{shopId:cloudShopId,email,permissions});$('inviteResult').textContent='شناسه دعوت‌نامه: '+result.inviteId+' | شناسه فروشگاه: '+cloudShopId;setCloudStatus('دعوت‌نامه ساخته شد؛ شناسه‌ها را فقط برای عضو موردنظر ارسال کنید.')}
+ catch(error){setCloudStatus('خطا: '+error.message);alert(error.message)}
+}
+async function acceptCloudInvite(){
+ if(!cloudShopId){alert('شناسه فروشگاه را ثبت کنید');return}
+ const inviteId=$('inviteIdInput').value.trim();if(!inviteId){alert('شناسه دعوت‌نامه را وارد کنید');return}
+ try{setCloudStatus('در حال بررسی و پذیرش دعوت‌نامه...');await callNativeFunction('acceptInvite',{shopId:cloudShopId,inviteId});setCloudStatus('عضویت تأیید شد. اکنون می‌توانید اطلاعات مشترک را همگام کنید.');alert('عضویت فروشگاه با موفقیت انجام شد')}
+ catch(error){setCloudStatus('خطا: '+error.message);alert(error.message)}
+}
+function cloudRecordId(type,item){const prefix={transaction:'tx-',expense:'expense-',cash_entry:'cash-',journal:'journal-',stock_movement:'stock-'}[type];return prefix+String(item.id)}
+function cloudPayload(type,item){const data=JSON.parse(JSON.stringify(item));if(type==='transaction')delete data.attachments;if(type==='expense')delete data.receipt;return data}
+async function syncCloudRecords(){
+ if(zarrinAuthState.status!=='signed_in'){alert('ابتدا با Gmail وارد شوید');return}
+ if(!cloudShopId){alert('شناسه فروشگاه را ثبت کنید');return}
+ const definitions=[
+  {type:'transaction',get:()=>transactions,set:v=>transactions=v},
+  {type:'expense',get:()=>expenses,set:v=>expenses=v},
+  {type:'cash_entry',get:()=>cashEntries,set:v=>cashEntries=v},
+  {type:'journal',get:()=>financeJournals,set:v=>financeJournals=v},
+  {type:'stock_movement',get:()=>stockMovements,set:v=>stockMovements=v}
+ ];
+ try{
+  setCloudStatus('در حال دریافت اطلاعات مشترک...');const remote=await loadNativeRecords(cloudShopId);
+  if(!Array.isArray(remote))throw new Error('پاسخ اطلاعات ابری معتبر نیست');
+  let pulled=0,pushed=0,conflicts=0;
+  const remoteById=new Map(remote.map(r=>[r.id,r]));
+  for(const def of definitions){
+   const local=def.get().slice(),localById=new Map(local.map(item=>[cloudRecordId(def.type,item),item]));
+   for(const r of remote.filter(x=>x.type===def.type)){
+    const current=localById.get(r.id),known=Number(cloudRevisions[r.id]||0),snapshot=cloudSnapshots[r.id];
+    if(!current){local.push(r.data);pulled++}
+    else if(!known||Number(r.revision)>known){
+     if(!snapshot||JSON.stringify(cloudPayload(def.type,current))===snapshot){
+      const preserved=def.type==='transaction'&&current.attachments?{attachments:current.attachments}:{};
+      const preservedReceipt=def.type==='expense'&&current.receipt?{receipt:current.receipt}:{};
+      Object.assign(current,r.data,preserved,preservedReceipt);pulled++
+     }else{conflicts++}
+    }
+    cloudRevisions[r.id]=Number(r.revision)||1;cloudSnapshots[r.id]=JSON.stringify(r.data);
+   }
+   def.set(local);
+   for(const item of def.get()){
+    const recordId=cloudRecordId(def.type,item),remoteItem=remoteById.get(recordId);
+    if(remoteItem){
+     const known=Number(cloudRevisions[recordId]||0),snapshot=cloudSnapshots[recordId],payload=cloudPayload(def.type,item),serialized=JSON.stringify(payload);
+     if(known&&Number(remoteItem.revision)===known&&snapshot&&serialized!==snapshot){
+      const result=await callNativeFunction('saveFinancialRecord',{shopId:cloudShopId,recordId,recordType:def.type,operationId:(window.crypto&&crypto.randomUUID?crypto.randomUUID():'op-'+Date.now()+'-'+Math.random().toString(36).slice(2)),expectedRevision:known,payload});
+      cloudRevisions[recordId]=Number(result.revision)||known+1;cloudSnapshots[recordId]=serialized;pushed++
+     }else if(known&&Number(remoteItem.revision)>known){conflicts++}
+    }else{
+     const payload=cloudPayload(def.type,item),serialized=JSON.stringify(payload);
+     const result=await callNativeFunction('saveFinancialRecord',{shopId:cloudShopId,recordId,recordType:def.type,operationId:(window.crypto&&crypto.randomUUID?crypto.randomUUID():'op-'+Date.now()+'-'+Math.random().toString(36).slice(2)),expectedRevision:0,payload});
+     cloudRevisions[recordId]=Number(result.revision)||1;cloudSnapshots[recordId]=serialized;pushed++
+    }
+   }
+  }
+  localStorage.setItem('zarrinCloudRevisions',JSON.stringify(cloudRevisions));localStorage.setItem('zarrinCloudSnapshots',JSON.stringify(cloudSnapshots));saveAll();refresh();
+  setCloudStatus('همگام‌سازی پایان یافت؛ دریافت: '+pulled+'، ارسال: '+pushed+'، تعارض نیازمند بررسی: '+conflicts+'.');
+  if(conflicts)alert('همگام‌سازی با '+conflicts+' تعارض متوقف شد. نسخه‌های هم‌زمان را قبل از ادامه بررسی کنید.')
+  else alert('همگام‌سازی انجام شد. دریافت: '+pulled+'، ارسال: '+pushed)
+ }catch(error){setCloudStatus('همگام‌سازی کامل نشد: '+error.message);alert('همگام‌سازی کامل نشد: '+error.message)}
+}
 function setDates(){['sDate','bDate','mDate','cDate','eDate'].forEach(id=>$(id).value=today())}
 async function readAttachments(id){const files=Array.from($(id).files||[]);return Promise.all(files.map(file=>new Promise(resolve=>{const r=new FileReader();r.onload=()=>resolve({name:file.name,type:file.type,data:r.result});r.onerror=()=>resolve({name:file.name,type:file.type,error:'read-failed'});r.readAsDataURL(file)})))}
 
@@ -346,7 +460,7 @@ async function readAttachments(id){const files=Array.from($(id).files||[]);retur
 $('marketGold').addEventListener('input',()=>{calcSale();calculateBuy();calculateGold()});
 $('cCount').addEventListener('input',calcCurrency);$('cUnit').addEventListener('input',calcCurrency);$('cRate').addEventListener('input',calcCurrency);$('cPaidAmount').addEventListener('input',calcCurrency);$('sPaidAmount').addEventListener('input',calcSale);$('bPaidAmount').addEventListener('input',calculateBuy);$('mPaidAmount').addEventListener('input',calculateMolten);['mWeight','mCarat','mPrice','marketGold','mDirection'].forEach(id=>$(id).addEventListener('input',calculateMolten));
 function calcCurrency(){try{const total=roundMoney(BigInt(scaledInteger($('cCount').value||0,1000,'تعداد'))*BigInt(scaledInteger($('cUnit').value||1,1000,'ارزش واحد'))*BigInt(scaledInteger($('cRate').value||0,1,'نرخ')),1000000n);$('currencyResult').innerHTML=money(total)+' تومان'+paymentPreview('cPaidAmount',total)}catch(e){$('currencyResult').textContent=e.message}}
-migrateLegacyFinance();saveAll();loadSettings();setDates();refresh();calcSale();calculateBuy();calculateGold();calculateMolten();calcCurrency();
+migrateLegacyFinance();saveAll();loadSettings();$('cloudShopId').value=cloudShopId;setDates();refresh();calcSale();calculateBuy();calculateGold();calculateMolten();calcCurrency();
 </script>
 </body>
 </html>
