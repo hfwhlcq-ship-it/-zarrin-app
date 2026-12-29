@@ -21,12 +21,16 @@ service cloud.firestore {
       return /databases/$(database)/documents/shops/$(shopId)/records/$(recordId);
     }
 
-    function isMember(shopId) {
+    function hasActiveMembership(shopId) {
       return signedIn()
-        && exists(shopPath(shopId))
-        && get(shopPath(shopId)).data.status == 'active'
         && exists(memberPath(shopId, request.auth.uid))
         && get(memberPath(shopId, request.auth.uid)).data.status == 'active';
+    }
+
+    function isMember(shopId) {
+      return hasActiveMembership(shopId)
+        && exists(shopPath(shopId))
+        && get(shopPath(shopId)).data.status == 'active';
     }
 
     function memberData(shopId) {
@@ -98,7 +102,7 @@ service cloud.firestore {
     }
 
     match /shops/{shopId} {
-      allow read: if isMember(shopId);
+      allow read: if resource.data.status == 'active' && hasActiveMembership(shopId);
       // Shop creation and administrative mutations are performed by trusted callables.
       allow create: if false;
       allow update: if false;
