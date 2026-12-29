@@ -3,10 +3,13 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
+const { initializeApp } = require('firebase-admin/app');
+const { getAuth } = require('firebase-admin/auth');
 
 const projectId = process.env.GCLOUD_PROJECT || 'demo-zarrin-local';
 const authBase = 'http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1';
-const authAdminBase = `http://127.0.0.1:9099/emulator/v1/projects/${projectId}/accounts`;
+const adminApp = initializeApp({ projectId }, 'callable-emulator-tests');
+const adminAuth = getAuth(adminApp);
 const callableBase = `http://127.0.0.1:5001/${projectId}/us-central1`;
 const apiKey = 'fake-api-key';
 
@@ -22,15 +25,8 @@ async function createVerifiedUser(label) {
   assert.equal(signup.ok, true, signupText);
   const account = JSON.parse(signupText);
 
-  // The Auth Emulator admin endpoint is the supported way to mark a test
-  // account verified; the public accounts:update API cannot grant this flag.
-  const verify = await fetch(`${authAdminBase}/${account.localId}`, {
-    method: 'PATCH',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ emailVerified: true })
-  });
-  const verifyText = await verify.text();
-  assert.equal(verify.ok, true, verifyText);
+  // Use the Admin SDK against the local Auth Emulator to verify test users.
+  await adminAuth.updateUser(account.localId, { emailVerified: true });
 
   const signin = await fetch(`${authBase}/accounts:signInWithPassword?key=${apiKey}`, {
     method: 'POST',
