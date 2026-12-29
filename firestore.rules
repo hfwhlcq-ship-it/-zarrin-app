@@ -1,0 +1,132 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function memberPath(shopId) {
+      return /databases/$(database)/documents/shops/$(shopId)/members/$(request.auth.uid);
+    }
+
+    function isMember(shopId) {
+      return signedIn()
+        && exists(memberPath(shopId))
+        && get(memberPath(shopId)).data.status == 'active';
+    }
+
+    function hasRole(shopId, roles) {
+      return isMember(shopId)
+        && get(memberPath(shopId)).data.role in roles;
+    }
+
+    function auditAfter(shopId, auditId, entityId, revision) {
+      let p = /databases/$(database)/documents/shops/$(shopId)/auditLogs/$(auditId);
+      return existsAfter(p)
+        && getAfter(p).data.actorUid == request.auth.uid
+        && getAfter(p).data.entityId == entityId
+        && getAfter(p).data.revision == revision;
+    }
+
+    match /users/{uid} {
+      allow read, create, update: if signedIn() && request.auth.uid == uid;
+      allow delete: if false;
+    }
+
+    match /shops/{shopId} {
+      allow read: if isMember(shopId);
+      allow create: if signedIn()
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.status == 'active';
+      allow update: if hasRole(shopId, ['owner', 'admin'])
+        && request.resource.data.ownerUid == resource.data.ownerUid;
+      allow delete: if false;
+
+      match /members/{uid} {
+        allow read: if isMember(shopId)
+          && (request.auth.uid == uid || hasRole(shopId, ['owner', 'admin']));
+        allow create: if hasRole(shopId, ['owner', 'admin'])
+          && request.resource.data.uid == uid
+          && request.resource.data.status == 'active'
+          && request.resource.data.role in ['admin', 'member'];
+        allow update: if hasRole(shopId, ['owner', 'admin'])
+          && request.resource.data.uid == resource.data.uid
+          && request.resource.data.role in ['admin', 'member']
+          && request.resource.data.status in ['active', 'suspended'];
+        allow delete: if false;
+      }
+
+      match /invites/{inviteId} {
+        allow read: if hasRole(shopId, ['owner', 'admin'])
+          || (signedIn()
+            && resource.data.email == request.auth.token.email
+            && resource.data.status == 'pending');
+        allow create: if hasRole(shopId, ['owner', 'admin'])
+          && request.resource.data.status == 'pending'
+          && request.resource.data.email is string;
+        allow update: if signedIn()
+          && resource.data.status == 'pending'
+          && resource.data.email == request.auth.token.email
+          && request.resource.data.status == 'accepted'
+          && request.resource.data.email == resource.data.email
+          && existsAfter(/databases/$(database)/documents/shops/$(shopId)/members/$(request.auth.uid))
+          && getAfter(/databases/$(database)/documents/shops/$(shopId)/members/$(request.auth.uid)).data.status == 'active';
+        allow delete: if hasRole(shopId, ['owner', 'admin']);
+      }
+
+      match /deviceSlots/{slotId} {
+        function validSlot() {
+          return slotId in ['slot-1', 'slot-2', 'slot-3', 'slot-4', 'slot-5'];
+        }
+        allow read: if isMember(shopId);
+        allow create: if isMember(shopId)
+          && validSlot()
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.deviceKey is string
+          && request.resource.data.status == 'active';
+        allow update: if isMember(shopId)
+          && validSlot()
+          && resource.data.uid == request.auth.uid
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.deviceKey == resource.data.deviceKey;
+        allow delete: if isMember(shopId)
+          && validSlot()
+          && resource.data.uid == request.auth.uid;
+      }
+
+      match /entitlements/{entitlementId} {
+        allow read: if isMember(shopId);
+        allow write: if false;
+      }
+
+      match /records/{recordId} {
+        allow read: if isMember(shopId);
+        allow create: if isMember(shopId)
+          && request.resource.data.createdBy == request.auth.uid
+          && request.resource.data.updatedBy == request.auth.uid
+          && request.resource.data.revision == 1
+          && request.resource.data.lastAuditId is string
+          && auditAfter(shopId, request.resource.data.lastAuditId, recordId, 1);
+        allow update: if isMember(shopId)
+          && request.resource.data.createdBy == resource.data.createdBy
+          && request.resource.data.updatedBy == request.auth.uid
+          && request.resource.data.revision == resource.data.revision + 1
+          && request.resource.data.lastAuditId is string
+          && auditAfter(shopId, request.resource.data.lastAuditId, recordId, request.resource.data.revision);
+        allow delete: if false;
+      }
+
+      match /auditLogs/{auditId} {
+        allow read: if isMember(shopId);
+        allow create: if isMember(shopId)
+          && request.resource.data.actorUid == request.auth.uid
+          && request.resource.data.auditId == auditId
+          && request.resource.data.entityId is string
+          && request.resource.data.revision is int
+          && existsAfter(/databases/$(database)/documents/shops/$(shopId)/records/$(request.resource.data.entityId))
+          && getAfter(/databases/$(database)/documents/shops/$(shopId)/records/$(request.resource.data.entityId)).data.lastAuditId == auditId;
+        allow update, delete: if false;
+      }
+    }
+  }
+}
