@@ -69,6 +69,7 @@ test.beforeEach(async () => {
       lastAuditId: 'audit-seed-1',
       operationId: 'seed-operation-1',
       type: 'sale',
+      createdAt: '2026-12-29T10:00:00Z',
       kind: 'sale',
       total: 1250000,
     });
@@ -305,6 +306,89 @@ test('cross-tenant record creation is rejected even with matching audit and rece
   batch.set(doc(db, 'shops', 'shop-b', 'operationReceipts', operationId), {
     shopId: 'shop-b', operationId, actorUid: 'workerA', entityId: recordId,
     revision: 1, operation: 'create',
+  });
+  await assertFails(batch.commit());
+});
+
+
+async function grantPermission(uid, permission) {
+  await env.withSecurityRulesDisabled(async (context) => {
+    const ref = doc(context.firestore(), 'shops', 'shop-a', 'members', uid);
+    const snap = await getDoc(ref);
+    const data = snap.data();
+    data.permissions = { ...data.permissions, [permission]: true };
+    await setDoc(ref, data);
+  });
+}
+
+function auditedMutationBatch(db, { recordId, before, after, operation, operationId, auditId }) {
+  const batch = writeBatch(db);
+  batch.set(doc(db, 'shops', 'shop-a', 'records', recordId), after);
+  batch.set(doc(db, 'shops', 'shop-a', 'auditLogs', auditId), {
+    shopId: 'shop-a', auditId, actorUid: 'workerA', entityId: recordId,
+    revision: after.revision, operationId, operation, before, after,
+  });
+  batch.set(doc(db, 'shops', 'shop-a', 'operationReceipts', operationId), {
+    shopId: 'shop-a', operationId, actorUid: 'workerA', entityId: recordId,
+    revision: after.revision, operation,
+  });
+  return batch;
+}
+
+test('authorized update succeeds only with matching immutable audit and receipt', async () => {
+  await grantPermission('workerA', 'records.update');
+  const db = signedIn('workerA');
+  const recordRef = doc(db, 'shops', 'shop-a', 'records', 'sale-1');
+  const before = (await getDoc(recordRef)).data();
+  const after = { ...before, total: 1500000, updatedBy: 'workerA', revision: 2,
+    operationId: 'op-valid-update', lastAuditId: 'audit-valid-update' };
+  await assertSucceeds(auditedMutationBatch(db, {
+    recordId: 'sale-1', before, after, operation: 'update',
+    operationId: 'op-valid-update', auditId: 'audit-valid-update',
+  }).commit());
+});
+
+test('authorized soft delete and restore each require a new revision and audit receipt', async () => {
+  await grantPermission('workerA', 'records.soft_delete');
+  await grantPermission('workerA', 'records.restore');
+  const db = signedIn('workerA');
+  const recordRef = doc(db, 'shops', 'shop-a', 'records', 'sale-1');
+  const beforeDelete = (await getDoc(recordRef)).data();
+  const deleted = { ...beforeDelete, deletedAt: '2026-12-29T11:00:00Z',
+    updatedBy: 'workerA', revision: 2, operationId: 'op-soft-delete',
+    lastAuditId: 'audit-soft-delete' };
+  await assertSucceeds(auditedMutationBatch(db, {
+    recordId: 'sale-1', before: beforeDelete, after: deleted,
+    operation: 'soft_delete', operationId: 'op-soft-delete', auditId: 'audit-soft-delete',
+  }).commit());
+  const beforeRestore = (await getDoc(recordRef)).data();
+  const restored = { ...beforeRestore, deletedAt: null, updatedBy: 'workerA',
+    revision: 3, operationId: 'op-restore', lastAuditId: 'audit-restore' };
+  await assertSucceeds(auditedMutationBatch(db, {
+    recordId: 'sale-1', before: beforeRestore, after: restored,
+    operation: 'restore', operationId: 'op-restore', auditId: 'audit-restore',
+  }).commit());
+});
+
+test('same operation ID cannot be replayed as a second accepted record mutation', async () => {
+  await grantPermission('workerA', 'records.update');
+  const db = signedIn('workerA');
+  const recordRef = doc(db, 'shops', 'shop-a', 'records', 'sale-1');
+  const before = (await getDoc(recordRef)).data();
+  const after = { ...before, total: 1800000, updatedBy: 'workerA', revision: 2,
+    operationId: 'op-replay', lastAuditId: 'audit-replay' };
+  await assertSucceeds(auditedMutationBatch(db, {
+    recordId: 'sale-1', before, after, operation: 'update',
+    operationId: 'op-replay', auditId: 'audit-replay',
+  }).commit());
+  const replay = { ...after, total: 1900000, revision: 3,
+    lastAuditId: 'audit-replay-2' };
+  const batch = writeBatch(db);
+  batch.set(recordRef, replay);
+  batch.set(doc(db, 'shops', 'shop-a', 'auditLogs', 'audit-replay-2'), {
+    shopId: 'shop-a', auditId: 'audit-replay-2', actorUid: 'workerA',
+    entityId: 'sale-1', revision: 3, operationId: 'op-replay',
+    operation: 'update', before: after, after: replay,
   });
   await assertFails(batch.commit());
 });
