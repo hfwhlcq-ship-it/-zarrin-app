@@ -1,0 +1,56 @@
+name: Phase 1 Security and Emulator Tests
+
+on:
+  push:
+    branches:
+      - feature/zarrin-custom-access-foundation
+    paths:
+      - 'firestore.rules'
+      - 'firebase.json'
+      - 'functions/**'
+      - 'tests/firestore/**'
+      - '.github/workflows/phase1-emulator-tests.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: zarrin-phase1-emulator-tests
+  cancel-in-progress: true
+
+jobs:
+  security-and-emulator-tests:
+    name: Firebase security and callable tests (no APK)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Set up Java 21 for Firebase Emulator
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Install trusted backend test dependencies
+        working-directory: functions
+        run: npm install --no-audit --no-fund
+
+      - name: Run callable and permission tests with Auth, Firestore and Functions emulators
+        working-directory: functions
+        run: npm test
+
+      - name: Install Firestore rules test dependencies
+        working-directory: tests/firestore
+        run: npm install --no-audit --no-fund
+
+      - name: Run Firestore security rules tests
+        working-directory: tests/firestore
+        run: npm test
