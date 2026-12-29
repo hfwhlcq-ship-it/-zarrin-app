@@ -109,33 +109,10 @@ service cloud.firestore {
               && request.resource.data.role == 'member')
           );
 
-        allow update: if isMember(shopId)
-          && request.auth.uid != uid
-          && resource.data.role != 'owner'
-          && request.resource.data.uid == resource.data.uid
-          && request.resource.data.role in ['admin', 'member']
-          && request.resource.data.status in ['active', 'suspended']
-          && validPermissionMap(request.resource.data)
-          && (
-            (hasPermission(shopId, 'members.update_permissions')
-              && request.resource.data.permissions != resource.data.permissions
-              && request.resource.data.role == resource.data.role
-              && request.resource.data.status == resource.data.status
-              && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['permissions', 'updatedAt']))
-            ||
-            (hasPermission(shopId, 'members.suspend')
-              && request.resource.data.status != resource.data.status
-              && request.resource.data.permissions == resource.data.permissions
-              && request.resource.data.role == resource.data.role
-              && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'suspendedAt', 'updatedAt']))
-            ||
-            (hasPermission(shopId, 'members.update_role')
-              && request.resource.data.role != resource.data.role
-              && request.resource.data.permissions == resource.data.permissions
-              && request.resource.data.status == resource.data.status
-              && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role', 'updatedAt']))
-          );
-        allow delete: if false;
+        // Membership permission/role/status mutations must go through a trusted
+        // server operation that writes an immutable audit event atomically.
+        // Direct client mutation stays closed until that backend exists.
+        allow update, delete: if false;
       }
 
       match /invites/{email} {
@@ -161,24 +138,10 @@ service cloud.firestore {
       }
 
       match /deviceSlots/{slotId} {
-        function validSlot() {
-          return slotId in ['slot-1', 'slot-2', 'slot-3', 'slot-4', 'slot-5'];
-        }
         allow read: if hasPermission(shopId, 'devices.read');
-        allow create: if hasPermission(shopId, 'devices.register')
-          && validSlot()
-          && request.resource.data.uid == request.auth.uid
-          && request.resource.data.deviceKey is string
-          && request.resource.data.status == 'active';
-        allow update: if hasPermission(shopId, 'devices.heartbeat')
-          && validSlot()
-          && resource.data.uid == request.auth.uid
-          && request.resource.data.uid == request.auth.uid
-          && request.resource.data.deviceKey == resource.data.deviceKey
-          && request.resource.data.status == resource.data.status
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastSeenAt', 'appVersion', 'updatedAt']);
-        allow delete: if hasPermission(shopId, 'devices.revoke')
-          && validSlot();
+        // Slot allocation, heartbeat and revocation require trusted server-side
+        // enforcement of the plan limit and uniqueness. Do not trust client writes.
+        allow create, update, delete: if false;
       }
 
       match /entitlements/{entitlementId} {
