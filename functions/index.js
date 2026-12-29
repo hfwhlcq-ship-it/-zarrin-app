@@ -475,7 +475,7 @@ function validateFinancialPayload(type, payload) {
     transaction: ['id', 'kind', 'direction', 'date', 'time', 'name', 'phone', 'type', 'weight', 'carat', 'price', 'total', 'note', 'numberRate', 'nationalId', 'cardNumber', 'sheba', 'buyExtra', 'assayNo', 'lab', 'assayCarat', 'beforeWeight', 'afterWeight', 'base', 'wage', 'profit', 'tax', 'wagePercent', 'profitPercent', 'taxPercent', 'paidAmount', 'remainingAmount', 'paymentStatus', 'paymentHistory', 'invoice', 'count', 'unit'],
     expense: ['id', 'category', 'amount', 'date', 'time', 'payer', 'method', 'note'],
     cash_entry: ['id', 'direction', 'amount', 'note', 'date', 'time'],
-    journal: ['currency', 'debit', 'credit', 'lines', 'sourceId', 'reversalOf', 'entryDate', 'memo', 'kind', 'operation', 'reason', 'createdAt'],
+    journal: ['id', 'currency', 'debit', 'credit', 'lines', 'sourceId', 'reversalOf', 'entryDate', 'memo', 'kind', 'operation', 'reason', 'createdAt'],
     stock_movement: ['kind', 'quantityMilli', 'unit', 'currencyType', 'sourceId', 'reason', 'entryDate', 'id', 'operation', 'reversalOf', 'createdAt'],
     settlement: ['transactionId', 'amount', 'direction', 'method', 'date', 'note'],
     account: ['accountCode', 'name', 'normalSide', 'active']
