@@ -103,7 +103,7 @@ exports.createShop = onCall(async (request) => {
       operationId: shopOperationId
     }));
     tx.create(memberAudit, auditData({
-      shopId: shopRef.id, actorUid: actor.uid, entityId: actor.uid,
+      shopId: shopRef.id, actorUid: actor.uid, actorEmail: actor.email, entityId: actor.uid,
       operation: 'member_joined', before: null, after: ownerMember,
       operationId: memberOperationId
     }));
@@ -209,7 +209,7 @@ exports.createInvite = onCall(async (request) => {
     };
     tx.set(inviteRef, after);
     tx.create(audit, auditData({
-      shopId, actorUid: actor.uid, entityId: inviteId, operation: 'invite_created',
+      shopId, actorUid: actor.uid, actorEmail: actor.email, entityId: inviteId, operation: 'invite_created',
       before: current.exists ? current.data() : null, after, operationId
     }));
   });
@@ -246,7 +246,7 @@ exports.revokeInvite = onCall(async (request) => {
       revision: after.revision, operationId, lastAuditId: audit.id
     });
     tx.create(audit, auditData({
-      shopId, actorUid: actor.uid, entityId: inviteId, operation: 'invite_revoked',
+      shopId, actorUid: actor.uid, actorEmail: actor.email, entityId: inviteId, operation: 'invite_revoked',
       before, after, operationId
     }));
   });
@@ -297,11 +297,11 @@ exports.acceptInvite = onCall(async (request) => {
       revision: inviteAfter.revision, operationId: inviteOperationId, lastAuditId: inviteAudit.id
     });
     tx.create(memberAudit, auditData({
-      shopId, actorUid: actor.uid, entityId: actor.uid, operation: 'member_joined',
+      shopId, actorUid: actor.uid, actorEmail: actor.email, entityId: actor.uid, operation: 'member_joined',
       before: null, after: member, operationId: memberOperationId
     }));
     tx.create(inviteAudit, auditData({
-      shopId, actorUid: actor.uid, entityId: inviteId, operation: 'invite_accepted',
+      shopId, actorUid: actor.uid, actorEmail: actor.email, entityId: inviteId, operation: 'invite_accepted',
       before: invite, after: inviteAfter, operationId: inviteOperationId
     }));
   });
@@ -358,7 +358,7 @@ exports.updateMemberAccess = onCall(async (request) => {
     after.lastAuditId = audit.id;
     tx.update(memberRef, after);
     tx.create(audit, auditData({
-      shopId, actorUid: actor.uid, entityId: targetUid, operation: 'member_access_changed',
+      shopId, actorUid: actor.uid, actorEmail: actor.email, entityId: targetUid, operation: 'member_access_changed',
       before, after, operationId
     }));
   });
@@ -397,7 +397,7 @@ exports.registerDevice = onCall(async (request) => {
     };
     tx.set(refs[index], deviceRecord);
     tx.create(audit, auditData({
-      shopId, actorUid: actor.uid, entityId: slotId, operation: 'device_registered',
+      shopId, actorUid: actor.uid, actorEmail: actor.email, entityId: slotId, operation: 'device_registered',
       before: null, after: deviceRecord, operationId
     }));
     return { slotId, alreadyRegistered: false };
@@ -457,7 +457,7 @@ exports.revokeDevice = onCall(async (request) => {
       revision: after.revision, operationId, lastAuditId: audit.id
     });
     tx.create(audit, auditData({
-      shopId, actorUid: actor.uid, entityId: slotId, operation: 'device_revoked',
+      shopId, actorUid: actor.uid, actorEmail: actor.email, entityId: slotId, operation: 'device_revoked',
       before, after, operationId
     }));
   });
@@ -614,7 +614,7 @@ exports.saveFinancialRecord = onCall(async (request) => {
     if (before) tx.update(recordRef, after);
     else tx.create(recordRef, after);
     tx.create(audit, auditData({
-      shopId, actorUid: actor.uid, entityId: recordId, operation,
+      shopId, actorUid: actor.uid, actorEmail: actor.email, entityId: recordId, operation,
       before, after, operationId
     }));
     tx.create(receiptRef, {
