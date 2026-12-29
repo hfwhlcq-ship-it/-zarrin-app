@@ -27,7 +27,7 @@ Status: product decisions and implementation plan. This document does not claim 
 
 1. Preserve and test the current feature set; inventory all stored record shapes and backup formats.
 2. Add a local database and a migration path from existing localStorage data without deleting the original backup.
-3. Select a backend only after comparing current free-tier quotas, pause policies, authentication, database, realtime, backup and overage behavior.
+3. Use Firebase Authentication + Cloud Firestore on Spark for the first prototype, subject to quota monitoring and the explicit no-billing boundary documented in `docs/FIREBASE_BACKEND.md`.
 4. Implement shop membership, Google identity, server-side row-level authorization and tenant-scoped data.
 5. Add idempotent sync operations, revisions, audit events, conflict handling and reconnect recovery.
 6. Add server-validated shop entitlements, five-device registration, trial/subscription/lifetime states, renewal and remote revocation.
@@ -38,4 +38,4 @@ Status: product decisions and implementation plan. This document does not claim 
 
 The current Android app is a WebView wrapper around a single HTML asset. The supplied Expo/React Native components are a design reference, not drop-in source code for this project. The visual treatment can be translated into CSS while retaining the current WebView architecture. A full Expo migration is not assumed.
 
-The current app stores business data in browser localStorage. A visual refresh alone does not provide multi-user cloud storage, Google sign-in, licensing, secure tenant isolation, or reliable offline synchronization. Those require the backend and native authentication/storage work described above.
+The current app stores business data in browser localStorage. Firebase rules and the data migration contract have been added, but the app does not yet initialize Firebase, perform Google sign-in, synchronize records, enforce the five-device limit at runtime, or validate the 30-day offline entitlement. Those require native authentication/storage integration and a trusted entitlement issuer. No Firebase project has been configured, and no credentials or billing account have been added.
