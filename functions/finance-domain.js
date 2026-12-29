@@ -80,7 +80,7 @@ function buildTransactionJournal(transaction) {
   const direction = transaction.direction || (kind === 'sale' ? 'sale' : 'buy');
   const lines = [];
   const add = (accountCode, debit, credit) => { if (debit || credit) lines.push({ accountCode, debit, credit }); };
-  if (kind === 'sale' || kind === 'molten' || kind === 'currency') {
+  if (kind === 'sale' || kind === 'buy' || kind === 'molten' || kind === 'currency') {
     if (direction === 'sale') {
       add('CASH', paid, 0); add('ACCOUNTS_RECEIVABLE', settlement.remaining, 0);
       add(kind === 'currency' ? 'CURRENCY_SALES' : 'GOLD_SALES', 0, total);
