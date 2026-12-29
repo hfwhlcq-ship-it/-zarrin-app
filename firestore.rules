@@ -99,9 +99,7 @@ service cloud.firestore {
       allow read: if isMember(shopId);
       // Shop creation and administrative mutations are performed by trusted callables.
       allow create: if false;
-      allow update: if hasPermission(shopId, 'shop.update')
-        && request.resource.data.ownerUid == resource.data.ownerUid
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'address', 'phone', 'updatedAt', 'settings']);
+      allow update: if false;
       allow delete: if false;
 
       match /members/{uid} {
