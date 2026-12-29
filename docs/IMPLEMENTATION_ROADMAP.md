@@ -22,10 +22,10 @@ Acceptance: **completed by source inspection and documentation**. Build/device b
 - [x] Enforce initial permission checks in Firestore rules, not only in UI.
 - [x] Restrict member creation to owner bootstrap or accepted email-bound invitations; add initial shop/member protection.
 - [ ] Complete strict field-diff protections for all membership/device/record mutations and audit every permission change.
-- [ ] Add emulator tests for allowed and denied access, including cross-tenant access.
-- [ ] Validate rules and query behavior against the Emulator Suite.
+- [x] Add an initial local Firestore Emulator test harness for shared reads, tenant isolation, anonymous denial, audited create, create restriction, invitation bypass denial and self-permission-change denial.
+- [ ] Execute the emulator suite, fix all failures, and expand tests for suspended members, update/delete/restore, invite acceptance, device slots, audit forgery and query behavior.
 
-Evidence: [Phase 1 Data Model](PHASE_1_DATA_MODEL.md), [Phase 1 Repository Audit](PHASE_1_REPOSITORY_AUDIT.md), and the current `firestore.rules`. The current rules are an initial foundation, not a verified security boundary.
+Evidence: [Phase 1 Data Model](PHASE_1_DATA_MODEL.md), [Phase 1 Repository Audit](PHASE_1_REPOSITORY_AUDIT.md), `firestore.rules`, and `tests/firestore/rules.test.js`. The emulator harness and test cases have been added but have not been executed; the current rules are not a verified security boundary.
 
 Acceptance: **not complete**. No emulator tests have run; audit coverage and strict mutation validation remain open.
 
