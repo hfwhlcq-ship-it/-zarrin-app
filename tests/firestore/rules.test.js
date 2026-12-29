@@ -162,3 +162,30 @@ test('member cannot change their own permission map', async () => {
     permissions: { 'records.read_all': true, 'records.create': false },
   }));
 });
+
+test('suspended members cannot read shared records', async () => {
+  await env.withSecurityRulesDisabled(async (context) => {
+    await setDoc(doc(context.firestore(), 'shops', 'shop-a', 'members', 'workerA'), {
+      uid: 'workerA',
+      role: 'member',
+      status: 'suspended',
+      permissions: {},
+    });
+  });
+  const db = signedIn('workerA');
+  await assertFails(getDoc(doc(db, 'shops', 'shop-a', 'records', 'sale-1')));
+});
+
+test('record creation without a matching audit event is rejected', async () => {
+  const db = signedIn('workerA');
+  await assertFails(setDoc(doc(db, 'shops', 'shop-a', 'records', 'unaudited-sale'), {
+    shopId: 'shop-a',
+    createdBy: 'workerA',
+    updatedBy: 'workerA',
+    revision: 1,
+    lastAuditId: 'missing-audit',
+    operationId: 'unaudited-operation',
+    kind: 'sale',
+    total: 700000,
+  }));
+});
