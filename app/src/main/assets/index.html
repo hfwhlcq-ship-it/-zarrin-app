@@ -413,7 +413,7 @@ async function createCloudShop(){
 async function createCloudInvite(){
  if(!cloudShopId){alert('ابتدا شناسه فروشگاه را ثبت کنید');return}
  const email=$('inviteEmail').value.trim().toLowerCase();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){alert('ایمیل معتبر وارد کنید');return}
- const permissions={'records.read_all':true,'records.create':true,'records.update':true,'accounting.post':true,'cash.create':true,'cash.update':true,'expenses.create':true,'expenses.update':true};
+ const permissions={'records.read_all':true,'records.create':true,'records.update':true,'accounting.post':true,'audit.read':true,'cash.create':true,'cash.update':true,'expenses.create':true,'expenses.update':true};
  try{setCloudStatus('در حال ساخت دعوت‌نامه...');const result=await callNativeFunction('createInvite',{shopId:cloudShopId,email,permissions});$('inviteResult').textContent='شناسه دعوت‌نامه: '+result.inviteId+' | شناسه فروشگاه: '+cloudShopId;setCloudStatus('دعوت‌نامه ساخته شد؛ شناسه‌ها را فقط برای عضو موردنظر ارسال کنید.')}
  catch(error){setCloudStatus('خطا: '+error.message);alert(error.message)}
 }
