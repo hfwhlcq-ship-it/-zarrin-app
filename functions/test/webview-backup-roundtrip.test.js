@@ -1,0 +1,104 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+const htmlPath = path.resolve(__dirname, '../../app/src/main/assets/index.html');
+const html = fs.readFileSync(htmlPath, 'utf8');
+
+function extract(name) {
+  const start = html.indexOf('function ' + name + '()');
+  assert.ok(start >= 0, name + ' must exist');
+  const end = html.indexOf('\n', start);
+  return html.slice(start, end < 0 ? html.length : end);
+}
+
+function restore(payload) {
+  const elements = {
+    backupFile: { files: [{ name: 'backup.json' }] },
+    marketGold: { value: '' }, marketDollar: { value: '' },
+    marketCoin: { value: '' }, marketMolten: { value: '' }
+  };
+  const alerts = [];
+  const writes = [];
+  let migrated = 0;
+  let refreshed = 0;
+  class Reader {
+    readAsText() { this.result = JSON.stringify(payload); this.onload(); }
+  }
+  const context = {
+    transactions: [{ id: 'existing' }], cashEntries: [], expenses: [],
+    financeJournals: [], stockMovements: [], financeAudit: [],
+    settings: {}, invoiceCounter: 0,
+    $: id => elements[id], FileReader: Reader, confirm: () => true,
+    alert: message => alerts.push(message),
+    migrateLegacyFinance: () => { migrated++; },
+    saveAll: () => writes.push('saveAll'),
+    loadSettings: () => {}, refresh: () => { refreshed++; },
+    localStorage: { setItem: (key, value) => writes.push([key, value]) }
+  };
+  vm.createContext(context);
+  vm.runInContext(extract('importData'), context);
+  context.importData();
+  return { context, elements, alerts, writes, migrated, refreshed };
+}
+
+test('backup v3 export includes every financial ledger', () => {
+  const anchor = { href: '', download: '', click() {} };
+  class FakeBlob { constructor(parts) { this.text = parts.join(''); } }
+  const context = {
+    transactions: [{ id: 'sale' }], cashEntries: [{ id: 'cash' }],
+    expenses: [{ id: 'expense' }], financeJournals: [{ id: 'journal' }],
+    stockMovements: [{ id: 'stock' }], financeAudit: [{ id: 'audit' }],
+    settings: {}, invoiceCounter: 4, today: () => '1405-10-09',
+    $: () => ({ value: '' }), Blob: FakeBlob,
+    URL: { createObjectURL: blob => { context.backup = JSON.parse(blob.text); return 'blob:test'; }, revokeObjectURL() {} },
+    document: { createElement: () => anchor }, setTimeout() {}
+  };
+  vm.createContext(context);
+  vm.runInContext(extract('exportData'), context);
+  context.exportData();
+  assert.equal(context.backup.backupVersion, 3);
+  for (const key of ['transactions', 'cashEntries', 'expenses', 'financeJournals', 'stockMovements', 'financeAudit']) {
+    assert.equal(context.backup[key].length, 1, key + ' should be exported');
+  }
+});
+
+test('backup v3 restore preserves journals, stock, audit and shop settings', () => {
+  const result = restore({
+    backupVersion: 3,
+    transactions: [{ id: 'sale-1', kind: 'sale', invoice: 'INV-9' }],
+    cashEntries: [{ id: 'cash-1' }], expenses: [{ id: 'expense-1' }],
+    financeJournals: [{ id: 'journal-1' }], stockMovements: [{ id: 'stock-1' }],
+    financeAudit: [{ id: 'audit-1' }], settings: { shopName: 'زرین' },
+    invoiceCounter: 8, market: { gold: '9000000', dollar: '80000', coin: '70000000', molten: '8800000' }
+  });
+  assert.equal(result.context.financeJournals[0].id, 'journal-1');
+  assert.equal(result.context.stockMovements[0].id, 'stock-1');
+  assert.equal(result.context.financeAudit[0].id, 'audit-1');
+  assert.equal(result.context.settings.shopName, 'زرین');
+  assert.equal(result.context.invoiceCounter, 9);
+  assert.equal(result.elements.marketGold.value, '9000000');
+  assert.equal(result.migrated, 1);
+  assert.equal(result.refreshed, 1);
+  assert.ok(result.alerts.includes('بازیابی انجام شد'));
+});
+
+test('older backup is accepted and invalid backup leaves current data untouched', () => {
+  const legacy = restore({
+    backupVersion: 1, transactions: [{ id: 'old-sale', kind: 'sale' }],
+    cashEntries: [], expenses: [], settings: { shopName: 'Legacy' }
+  });
+  assert.equal(legacy.context.settings.shopName, 'Legacy');
+  assert.equal(legacy.context.financeJournals.length, 0);
+  assert.equal(legacy.migrated, 1);
+  assert.ok(legacy.alerts.includes('بازیابی انجام شد'));
+
+  const invalid = restore({ backupVersion: 3, transactions: 'bad', cashEntries: [], expenses: [] });
+  assert.equal(invalid.context.transactions[0].id, 'existing');
+  assert.equal(invalid.writes.length, 0);
+  assert.equal(invalid.migrated, 0);
+  assert.ok(invalid.alerts.some(message => message.includes('معتبر نیست')));
+});
