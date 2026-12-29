@@ -159,6 +159,7 @@ hr{border:0;border-top:1px solid #3c434b}
 <button class="light" onclick="acceptCloudInvite()">پذیرش دعوت‌نامه</button>
 <hr><div class="small" id="cloudStatus">برای همگام‌سازی، ابتدا وارد حساب Google شوید و فروشگاه را انتخاب کنید.</div>
 <button class="primary" onclick="syncCloudRecords()">همگام‌سازی اطلاعات مالی با فروشگاه</button>
+<button class="light" onclick="showCloudAudit()">نمایش تاریخچه تغییرات کاربران</button><div id="cloudAuditHistory"></div>
 <p class="small">همگام‌سازی فقط با فشردن این دکمه انجام می‌شود تا مصرف شبکه و فضای ابری ناخواسته نباشد. فایل‌های پیوست فعلاً روی همین دستگاه می‌مانند.</p>
 </div><label>نام فروشگاه</label><input id="shopName" placeholder="نام طلافروشی"><label>شماره تماس فروشگاه</label><input id="shopPhone"><label>درصد مالیات پیش‌فرض</label><input id="defaultTax" type="number" value="0"><button class="primary" onclick="saveSettings()">ذخیره تنظیمات</button><hr><h3>پشتیبان اطلاعات</h3><button class="light" onclick="exportData()">دریافت فایل پشتیبان</button><label>بازیابی فایل پشتیبان</label><input type="file" id="backupFile" accept=".json"><button class="light" onclick="importData()">بازیابی اطلاعات</button><p class="small">اطلاعات در حافظه همین مرورگر ذخیره می‌شود. مرتب پشتیبان بگیرید.</p></section>
 </div>
@@ -375,6 +376,29 @@ function loadNativeRecords(shopId){
  })
 }
 function setCloudStatus(message){const el=$('cloudStatus');if(el)el.textContent=message}
+function loadNativeAudit(shopId){
+ return new Promise((resolve,reject)=>{
+  if(!window.ZarrinNative||!ZarrinNative.loadShopAudit){reject(new Error('خواندن تاریخچه در این نسخه در دسترس نیست.'));return}
+  const id='zarrin-'+Date.now()+'-'+(++nativeCallSequence);nativeCalls[id]={resolve,reject};
+  try{ZarrinNative.loadShopAudit(shopId,id)}catch(error){delete nativeCalls[id];reject(error)}
+ })
+}
+async function showCloudAudit(){
+ if(zarrinAuthState.status!=='signed_in'){alert('ابتدا با Gmail وارد شوید');return}
+ if(!cloudShopId){alert('شناسه فروشگاه را ثبت کنید');return}
+ const root=$('cloudAuditHistory');root.textContent='در حال دریافت تاریخچه...';
+ try{
+  const events=await loadNativeAudit(cloudShopId);
+  if(!Array.isArray(events)||!events.length){root.textContent='هنوز رویدادی در تاریخچه فروشگاه ثبت نشده است.';return}
+  const labels={create:'ثبت سند',update:'ویرایش سند',shop_created:'ساخت فروشگاه',shop_updated:'ویرایش فروشگاه',member_joined:'عضویت کاربر',invite_created:'دعوت کاربر',invite_revoked:'لغو دعوت',invite_accepted:'پذیرش دعوت',member_access_changed:'تغییر دسترسی',device_registered:'ثبت دستگاه',device_revoked:'لغو دستگاه'};
+  root.textContent='';
+  events.sort((a,b)=>String(b.createdAt||'').localeCompare(String(a.createdAt||''))).slice(0,100).forEach(event=>{
+   const row=document.createElement('div');row.className='item';
+   row.textContent=(event.actorEmail||event.actorUid||'کاربر نامشخص')+' | '+(labels[event.operation]||event.operation||'تغییر')+' | شناسه: '+(event.entityId||'—')+' | نسخه: '+(event.revision||1)+' | '+(event.createdAt||'');
+   root.appendChild(row);
+  });
+ }catch(error){root.textContent='دریافت تاریخچه ناموفق بود: '+error.message}
+}
 function saveCloudShopId(){
  const value=$('cloudShopId').value.trim();
  if(!/^[A-Za-z0-9_-]{1,128}$/.test(value)){alert('شناسه فروشگاه معتبر نیست');return}
