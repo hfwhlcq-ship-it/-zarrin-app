@@ -102,6 +102,7 @@ service cloud.firestore {
           );
 
         allow update: if isMember(shopId)
+          && request.auth.uid != uid
           && resource.data.role != 'owner'
           && request.resource.data.uid == resource.data.uid
           && request.resource.data.role in ['admin', 'member']
@@ -139,6 +140,7 @@ service cloud.firestore {
           && request.resource.data.status == 'accepted'
           && request.resource.data.email == resource.data.email
           && request.resource.data.permissions == resource.data.permissions
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'acceptedAt', 'acceptedBy'])
           && existsAfter(memberPath(shopId, request.auth.uid))
           && getAfter(memberPath(shopId, request.auth.uid)).data.status == 'active';
         allow delete: if hasPermission(shopId, 'members.invite');
