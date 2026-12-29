@@ -49,6 +49,12 @@ function validatePermissions(value) {
   if (!Object.hasOwn(out, 'records.create')) out['records.create'] = true;
   return out;
 }
+function canGrantPermissions(actorPermissions, requestedPermissions) {
+  return Object.entries(requestedPermissions).every(([permission, enabled]) =>
+    enabled !== true || actorPermissions?.[permission] === true
+  );
+}
+
 function auditRef(shopId) {
   return db.collection(`shops/${shopId}/auditLogs`).doc(crypto.randomUUID());
 }
@@ -325,6 +331,9 @@ exports.updateMemberAccess = onCall(async (request) => {
     if (change.permissions !== undefined) {
       if (actorPerms['members.update_permissions'] !== true) fail('permission-denied', 'اجازه تغییر مجوزها را ندارید.');
       after.permissions = validatePermissions(change.permissions);
+      if (!canGrantPermissions(actorPerms, after.permissions)) {
+        fail('permission-denied', 'نمی‌توانید مجوزی بالاتر از دسترسی خودتان اعطا کنید.');
+      }
       changed = JSON.stringify(after.permissions) !== JSON.stringify(before.permissions || {});
     }
     if (change.role !== undefined) {
@@ -455,4 +464,4 @@ exports.revokeDevice = onCall(async (request) => {
   return { revoked: true };
 });
 
-exports.__test = { validatePermissions, DEVICE_SLOTS, KNOWN_PERMISSIONS };
+exports.__test = { validatePermissions, canGrantPermissions, DEVICE_SLOTS, KNOWN_PERMISSIONS };
