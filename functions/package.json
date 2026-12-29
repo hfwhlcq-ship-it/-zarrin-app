@@ -5,7 +5,7 @@
   "engines": { "node": "20" },
   "main": "index.js",
   "scripts": {
-    "test": "node --test test/*.test.js",
+    "test": "firebase emulators:exec --only auth,firestore,functions --project demo-zarrin-local \"node --test test/*.test.js\"",
     "emulate": "firebase emulators:start --only auth,firestore,functions --project demo-zarrin-local"
   },
   "dependencies": {
