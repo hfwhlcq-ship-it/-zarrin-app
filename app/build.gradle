@@ -1,6 +1,14 @@
-
 plugins {
     id 'com.android.application'
+}
+
+def localConfig = new Properties()
+def localConfigFile = rootProject.file("local.properties")
+if (localConfigFile.exists()) {
+    localConfigFile.withInputStream { localConfig.load(it) }
+}
+def configValue = { String key ->
+    (localConfig.getProperty(key, "") ?: "").replace("\\", "\\\\").replace('"', '\\"')
 }
 
 android {
@@ -9,9 +17,28 @@ android {
 
     defaultConfig {
         applicationId 'com.zarrin.app'
-        minSdk 23
+        minSdk 24
         targetSdk 35
         versionCode 1
         versionName '1.0'
+
+        buildConfigField "String", "FIREBASE_API_KEY", "\"${configValue('zarrin.firebaseApiKey')}\""
+        buildConfigField "String", "FIREBASE_APP_ID", "\"${configValue('zarrin.firebaseAppId')}\""
+        buildConfigField "String", "FIREBASE_PROJECT_ID", "\"${configValue('zarrin.firebaseProjectId')}\""
+        buildConfigField "String", "GOOGLE_WEB_CLIENT_ID", "\"${configValue('zarrin.googleWebClientId')}\""
     }
+
+    buildFeatures {
+        buildConfig true
+    }
+}
+
+dependencies {
+    implementation platform('com.google.firebase:firebase-bom:35.3.0')
+    implementation 'com.google.firebase:firebase-auth'
+    implementation 'com.google.firebase:firebase-firestore'
+
+    implementation 'androidx.credentials:credentials:1.6.0'
+    implementation 'androidx.credentials:credentials-play-services-auth:1.6.0'
+    implementation 'com.google.android.libraries.identity.googleid:googleid:1.2.1'
 }

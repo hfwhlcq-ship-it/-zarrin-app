@@ -5,61 +5,66 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>زرین | مدیریت طلافروشی</title>
 <style>
-:root{--dark:#101010;--gold:#d4af37;--bg:#171717;--white:#242424;--red:#c94444;--green:#42b883}
+:root{color-scheme:dark;--gold:#e4bd58;--gold2:#f6df9a;--line:rgba(228,189,88,.20)}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);font-family:Tahoma,Arial,sans-serif;color:#f5f5f5;padding-bottom:100px}
-header{background:radial-gradient(ellipse at 50% 0%,#4a3911 0%,#090909 58%);color:white;padding:18px 14px 15px;text-align:center;border-bottom:2px solid var(--gold)}
-header h1{margin:0;color:#f5d875;font-size:34px;text-shadow:0 0 16px #b58b22}
-header small{display:block;margin-top:5px;color:#f3d982;font-weight:bold}
-#zarrinClock{color:#e8c85e;font-size:12px;margin-top:9px}
-.brand-mark{font-size:42px;line-height:1;color:#f5d875;text-shadow:0 0 16px #d4af37}
-.container{padding:12px;max-width:900px;margin:auto}
-.prices{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
-.price{background:#242424;border-radius:12px;padding:13px;text-align:center;border:1px solid #62522a}
-.price strong{display:block;color:var(--gold);margin-bottom:7px}
+html{scroll-behavior:smooth}
+body{margin:0;background:radial-gradient(ellipse at 50% -15%,#3b2e13 0%,#15191e 42%,#0d1014 100%);font-family:Tahoma,Arial,sans-serif;color:#f5f2e9;padding:0 0 calc(112px + env(safe-area-inset-bottom));line-height:1.65}
+header{position:relative;overflow:hidden;background:linear-gradient(135deg,rgba(49,39,18,.96),rgba(10,12,15,.98) 72%);padding:22px 14px 18px;text-align:center;border-bottom:1px solid rgba(228,189,88,.55);box-shadow:0 10px 32px #0007}
+header h1{margin:2px 0 0;color:var(--gold2);font-size:32px;text-shadow:0 2px 18px #d4af3766}
+header small{display:block;margin-top:3px;color:#d9c58f;font-weight:bold;font-size:12px}
+#zarrinClock{color:#c6b27d;font-size:11px;margin-top:9px}
+.brand-mark{font-size:39px;line-height:1;color:var(--gold2);filter:drop-shadow(0 0 10px #d4af3780)}
+.container{padding:14px;max-width:920px;margin:auto}
+.prices{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:12px}
+.price{background:linear-gradient(145deg,#22272d,#171b20);border-radius:16px;padding:13px;text-align:center;border:1px solid var(--line);box-shadow:0 7px 20px #0002}
+.price strong{display:block;color:var(--gold2);margin-bottom:7px;font-size:13px}
 .price input{width:100%;text-align:center}
 input,select,textarea,button{font-family:inherit;font-size:14px}
-input,select,textarea{width:100%;padding:11px;border:1px solid #555;border-radius:8px;background:#181818;color:white;margin:5px 0 12px}
-input::placeholder,textarea::placeholder{color:#999}
-textarea{min-height:75px;resize:vertical}
-label{font-size:13px;font-weight:bold;color:#eee}
-button{border:0;border-radius:9px;padding:12px;background:#333;color:white;cursor:pointer}
-button.primary{background:var(--gold);color:#171717;font-weight:bold}
-button.danger{background:var(--red)}
-button.light{background:#555;color:#fff}
-.menu{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:12px 0 96px;padding:0;background:transparent;border:0;overflow:visible}
-.menu button{min-width:0;min-height:91px;font-size:12px;font-weight:bold;padding:10px 3px;border:1px solid #92752d;border-radius:17px;background:linear-gradient(145deg,#282313,#090909 70%);box-shadow:inset 0 0 15px #8b6a1a22,0 3px 8px #000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;color:#f4d36a}
-.menu button .mi{font-size:27px;line-height:1}
-.menu button.active{background:linear-gradient(145deg,#6e5518,#171207);color:#fff1b1;border-color:#ffe28a;box-shadow:0 0 12px #d4af3766}
-.bottom-nav{position:fixed;bottom:0;right:0;left:0;z-index:1000;display:flex;justify-content:space-around;align-items:center;padding:7px 4px calc(7px + env(safe-area-inset-bottom));background:linear-gradient(#111,#030303);border-top:2px solid #b99332}
-.bottom-nav button{background:transparent;color:#e9cf79;font-size:11px;padding:5px 3px;min-width:54px;display:flex;flex-direction:column;gap:3px;align-items:center}
-.bottom-nav button span:first-child{font-size:21px}
-.dashboard-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:12px 0}
-.stat-card{border:1px solid #8e712c;border-radius:15px;padding:12px 8px;text-align:center;background:linear-gradient(145deg,#292313,#090909);box-shadow:inset 0 0 12px #b38a2022}
-.stat-card b{display:block;color:#f3d46f;font-size:13px;margin-bottom:6px}
-.stat-card strong{font-size:15px}
-.notice-card{border:1px solid #8e712c;border-radius:15px;padding:13px;margin:12px 0;background:#17140c;color:#f4dc8c}
+input,select,textarea{width:100%;padding:12px 13px;border:1px solid #3b424b;border-radius:12px;background:#11161b;color:#fff;margin:6px 0 13px;outline:none;transition:border-color .18s,box-shadow .18s}
+input:focus,select:focus,textarea:focus{border-color:#caa64e;box-shadow:0 0 0 3px #d4af371c}
+input::placeholder,textarea::placeholder{color:#78818b}
+textarea{min-height:82px;resize:vertical}
+label{font-size:12px;font-weight:bold;color:#d9d2c2}
+button{border:1px solid #3c434b;border-radius:12px;padding:12px 14px;background:#282f37;color:#f5f2e9;cursor:pointer;transition:transform .16s}
+button:active{transform:scale(.975)}
+button.primary{background:linear-gradient(135deg,#f0d47d,#c49a3b);border-color:#f1d98f;color:#17140c;font-weight:bold;box-shadow:0 5px 16px #b58b2226}
+button.danger{background:#71363b;border-color:#985057}
+button.light{background:#343c45;color:#fff}
+.menu{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:12px 0 30px;padding:0;background:transparent;border:0}
+.menu button{min-width:0;min-height:88px;font-size:11px;font-weight:bold;padding:10px 3px;border:1px solid #5b4b28;border-radius:17px;background:linear-gradient(150deg,#28261f,#171b20 75%);box-shadow:0 5px 14px #0003;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;color:#e8d39b}
+.menu button .mi{font-size:25px;line-height:1}
+.menu button.active{background:linear-gradient(145deg,#5b481e,#292216);color:#fff1b1;border-color:#e4bd58;box-shadow:0 0 0 1px #e4bd5822,0 7px 18px #0005}
+.bottom-nav{position:fixed;bottom:calc(9px + env(safe-area-inset-bottom));right:10px;left:10px;z-index:1000;display:flex;justify-content:space-around;align-items:center;padding:8px 5px;background:rgba(17,21,26,.90);border:1px solid rgba(228,189,88,.38);border-radius:22px;box-shadow:0 12px 36px #0009;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+.bottom-nav button{background:transparent;border:0;color:#d8c58f;font-size:10px;padding:6px 4px;min-width:50px;display:flex;flex-direction:column;gap:3px;align-items:center}
+.bottom-nav button span:first-child{font-size:20px}
+.dashboard-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:13px 0}
+.stat-card{border:1px solid var(--line);border-radius:17px;padding:13px 9px;text-align:center;background:linear-gradient(145deg,#252a30,#171b20);box-shadow:0 7px 20px #0002}
+.stat-card b{display:block;color:#e8ce88;font-size:12px;margin-bottom:6px}
+.stat-card strong{font-size:15px;color:#fff}
+.notice-card{border:1px solid #78602c;border-radius:16px;padding:13px;margin:12px 0;background:linear-gradient(120deg,#272215,#171a1e);color:#f4dc8c}
 .section-shortcut{font-size:12px;color:#bba96d;text-align:center;margin:0 0 6px}
 @media(min-width:600px){.dashboard-stats{grid-template-columns:repeat(4,minmax(0,1fr))}}
-.panel{display:none;background:#242424;color:#f5f5f5;padding:15px;border:1px solid #49402a;border-radius:12px;margin:12px 0;box-shadow:0 2px 8px #00000030}
-.panel.active{display:block}
-h2{font-size:19px;color:var(--gold);margin-top:0;border-bottom:1px solid #514522;padding-bottom:10px}
+.panel{display:none;background:linear-gradient(145deg,#20262d,#171b20);color:#f5f5f5;padding:16px;border:1px solid #3b4249;border-radius:18px;margin:13px 0;box-shadow:0 8px 26px #0003}
+.panel.active{display:block;animation:panelIn .22s ease-out}
+@keyframes panelIn{from{opacity:.55;transform:translateY(5px)}to{opacity:1;transform:none}}
+h2{font-size:19px;color:var(--gold2);margin-top:0;border-bottom:1px solid #514522;padding-bottom:10px}
 h3{font-size:15px;color:var(--gold)}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.result{background:#302a1b;color:#fff;padding:12px;border:1px solid #6b5828;border-radius:9px;margin:10px 0;line-height:2}
-.result strong{color:#f1c84b}
-.small{font-size:12px;color:#aaa}
-.item{border:1px solid #49402a;background:#202020;color:#eee;border-radius:9px;padding:11px;margin:8px 0;line-height:2;font-size:13px}
-.item b{color:var(--gold)}
+.result{background:#292719;color:#fff;padding:13px;border:1px solid #6b5828;border-radius:13px;margin:10px 0;line-height:2}
+.result strong{color:#f1d27b}
+.small{font-size:11px;color:#9ba3ad}
+.item{border:1px solid #343c44;background:#1a2026;color:#eee;border-radius:13px;padding:12px;margin:8px 0;line-height:2;font-size:13px}
+.item b{color:var(--gold2)}
 .actions{display:flex;gap:7px;flex-wrap:wrap}
 .actions button{flex:1}
 table{width:100%;border-collapse:collapse;font-size:12px;margin-top:10px}
-td,th{border:1px solid #555;padding:8px;text-align:right}
-th{background:#302a1b;color:var(--gold)}
+td,th{border:1px solid #414951;padding:8px;text-align:right}
+th{background:#302a1b;color:var(--gold2)}
 .hidden{display:none}
 footer{text-align:center;color:#aaa;font-size:11px;padding:20px}
-hr{border:0;border-top:1px solid #555}
-@media(max-width:450px){.grid2{grid-template-columns:1fr}.prices{grid-template-columns:1fr 1fr}}
+hr{border:0;border-top:1px solid #3c434b}
+@media(max-width:450px){.grid2{grid-template-columns:1fr}.prices{grid-template-columns:1fr 1fr}.menu{gap:7px}.menu button{min-height:82px}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
@@ -144,7 +149,7 @@ hr{border:0;border-top:1px solid #555}
 <section id="invoices" class="panel"><h2>فاکتورها و سوابق معاملات</h2><div id="invoiceList"></div></section>
 <section id="reports" class="panel"><h2>گزارش معاملات</h2><div class="grid2"><div><label>از تاریخ</label><input id="reportFrom" type="date"></div><div><label>تا تاریخ</label><input id="reportTo" type="date"></div></div><button class="primary" onclick="showReports()">نمایش گزارش این بازه</button><div id="reportContent" class="result"></div></section>
 <section id="ledger" class="panel"><h2>دفتر روزانه</h2><div id="ledgerContent"></div></section>
-<section id="settings" class="panel"><h2>تنظیمات برنامه</h2><label>نام فروشگاه</label><input id="shopName" placeholder="نام طلافروشی"><label>شماره تماس فروشگاه</label><input id="shopPhone"><label>درصد مالیات پیش‌فرض</label><input id="defaultTax" type="number" value="0"><button class="primary" onclick="saveSettings()">ذخیره تنظیمات</button><hr><h3>پشتیبان اطلاعات</h3><button class="light" onclick="exportData()">دریافت فایل پشتیبان</button><label>بازیابی فایل پشتیبان</label><input type="file" id="backupFile" accept=".json"><button class="light" onclick="importData()">بازیابی اطلاعات</button><p class="small">اطلاعات در حافظه همین مرورگر ذخیره می‌شود. مرتب پشتیبان بگیرید.</p></section>
+<section id="settings" class="panel"><h2>تنظیمات برنامه</h2><div class="notice-card" id="googleAuthCard"><b>حساب کاربری زرین</b><div id="googleAuthStatus" class="small">در حال بررسی وضعیت ورود...</div><div class="actions"><button class="primary" id="googleSignInButton" onclick="signInGoogle()">ورود با Gmail</button><button class="light" id="googleSignOutButton" onclick="signOutGoogle()">خروج از حساب</button></div><p class="small">ورود Google به‌تنهایی دسترسی به اطلاعات فروشگاه ایجاد نمی‌کند؛ عضویت فروشگاه باید جداگانه تأیید شود.</p></div><label>نام فروشگاه</label><input id="shopName" placeholder="نام طلافروشی"><label>شماره تماس فروشگاه</label><input id="shopPhone"><label>درصد مالیات پیش‌فرض</label><input id="defaultTax" type="number" value="0"><button class="primary" onclick="saveSettings()">ذخیره تنظیمات</button><hr><h3>پشتیبان اطلاعات</h3><button class="light" onclick="exportData()">دریافت فایل پشتیبان</button><label>بازیابی فایل پشتیبان</label><input type="file" id="backupFile" accept=".json"><button class="light" onclick="importData()">بازیابی اطلاعات</button><p class="small">اطلاعات در حافظه همین مرورگر ذخیره می‌شود. مرتب پشتیبان بگیرید.</p></section>
 </div>
 <footer>زرین - نسخه آزمایشی اصلاح‌شده</footer>
 
@@ -309,6 +314,33 @@ function saveSettings(){settings={shopName:$('shopName').value,shopPhone:$('shop
 function loadSettings(){$('shopName').value=settings.shopName||'';$('shopPhone').value=settings.shopPhone||'';$('defaultTax').value=settings.defaultTax||0;$('marketGold').value=localStorage.getItem('zarrinMarketGold')||'';$('marketDollar').value=localStorage.getItem('zarrinMarketDollar')||'';$('marketCoin').value=localStorage.getItem('zarrinMarketCoin')||'';$('marketMolten').value=localStorage.getItem('zarrinMarketMolten')||''}
 function exportData(){const data={backupVersion:2,createdAt:new Date().toISOString(),transactions,cashEntries,expenses,settings,invoiceCounter,market:{gold:$('marketGold').value||'',dollar:$('marketDollar').value||'',coin:$('marketCoin').value||'',molten:$('marketMolten').value||''}};const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='zarrin-backup-'+today()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
 function importData(){const file=$('backupFile').files[0];if(!file){alert('ابتدا فایل پشتیبان را انتخاب کنید');return}const reader=new FileReader();reader.onload=()=>{try{const d=JSON.parse(reader.result);if(!d||!Array.isArray(d.transactions)||!Array.isArray(d.cashEntries)||!Array.isArray(d.expenses||[]))throw Error('invalid arrays');if(!d.transactions.every(t=>t&&typeof t==='object'&&typeof t.kind==='string')||!d.cashEntries.every(c=>c&&typeof c==='object')||!(d.expenses||[]).every(e=>e&&typeof e==='object'))throw Error('invalid records');if(!confirm('اطلاعات فعلی با اطلاعات فایل جایگزین شود؟ قبل از ادامه از اطلاعات فعلی نسخه پشتیبان بگیرید.'))return;transactions=d.transactions;cashEntries=d.cashEntries;expenses=d.expenses||[];settings=d.settings&&typeof d.settings==='object'?d.settings:{};invoiceCounter=Math.max(Number(d.invoiceCounter)||0,...transactions.map(t=>Number((String(t.invoice||'').match(/(\d+)$/)||[])[1])||0));saveAll();localStorage.setItem('zarrinSettings',JSON.stringify(settings));if(d.market){$('marketGold').value=d.market.gold||'';$('marketDollar').value=d.market.dollar||'';$('marketCoin').value=d.market.coin||'';$('marketMolten').value=d.market.molten||'';localStorage.setItem('zarrinMarketGold',$('marketGold').value);localStorage.setItem('zarrinMarketDollar',$('marketDollar').value);localStorage.setItem('zarrinMarketCoin',$('marketCoin').value);localStorage.setItem('zarrinMarketMolten',$('marketMolten').value)}loadSettings();refresh();alert('بازیابی انجام شد')}catch(e){alert('فایل پشتیبان معتبر نیست یا ساختار آن ناقص است؛ اطلاعات فعلی تغییر نکرد')}};reader.readAsText(file)}
+let zarrinAuthState={status:'checking',configured:false,email:null,displayName:null,message:''};
+function renderGoogleAuth(){
+ const status=$('googleAuthStatus'),login=$('googleSignInButton'),logout=$('googleSignOutButton');
+ if(!status||!login||!logout)return;
+ if(zarrinAuthState.status==='signed_in'){
+  status.textContent='وارد شده‌اید: '+(zarrinAuthState.email||zarrinAuthState.displayName||'حساب Google');
+  login.classList.add('hidden');logout.classList.remove('hidden');
+ }else if(zarrinAuthState.status==='not_configured'){
+  status.textContent='ورود هنوز فعال نشده است؛ تنظیمات Firebase و OAuth باید در نسخه ساخت وارد شود.';
+  login.classList.remove('hidden');logout.classList.add('hidden');
+ }else{
+  status.textContent=zarrinAuthState.message||'برای ورود، حساب Google را انتخاب کنید.';
+  login.classList.remove('hidden');logout.classList.toggle('hidden',zarrinAuthState.status!=='signed_out');
+ }
+}
+window.onZarrinAuthState=function(raw){
+ try{zarrinAuthState=typeof raw==='string'?JSON.parse(raw):raw||zarrinAuthState}
+ catch(e){zarrinAuthState={status:'error',configured:false,message:'پاسخ ورود قابل خواندن نیست.'}}
+ renderGoogleAuth();
+};
+function signInGoogle(){
+ if(!window.ZarrinNative||!ZarrinNative.signInWithGoogle){alert('ورود Google فقط در نسخه اندروید پشتیبانی‌شده در دسترس است.');return}
+ ZarrinNative.signInWithGoogle();
+}
+function signOutGoogle(){
+ if(window.ZarrinNative&&ZarrinNative.signOut)ZarrinNative.signOut();
+}
 function setDates(){['sDate','bDate','mDate','cDate','eDate'].forEach(id=>$(id).value=today())}
 async function readAttachments(id){const files=Array.from($(id).files||[]);return Promise.all(files.map(file=>new Promise(resolve=>{const r=new FileReader();r.onload=()=>resolve({name:file.name,type:file.type,data:r.result});r.onerror=()=>resolve({name:file.name,type:file.type,error:'read-failed'});r.readAsDataURL(file)})))}
 
