@@ -465,7 +465,7 @@ exports.revokeDevice = onCall(async (request) => {
 });
 
 
-const FINANCIAL_RECORD_TYPES = new Set(['transaction', 'expense', 'cash_entry', 'journal', 'stock_movement', 'settlement', 'account']);
+const FINANCIAL_RECORD_TYPES = new Set(['transaction', 'expense', 'cash_entry', 'tombstone', 'journal', 'stock_movement', 'settlement', 'account']);
 
 function validateFinancialPayload(type, payload) {
   if (!FINANCIAL_RECORD_TYPES.has(type) || !payload || typeof payload !== 'object' || Array.isArray(payload)) {
@@ -475,6 +475,7 @@ function validateFinancialPayload(type, payload) {
     transaction: ['id', 'kind', 'direction', 'date', 'time', 'name', 'phone', 'type', 'weight', 'carat', 'price', 'total', 'note', 'numberRate', 'nationalId', 'cardNumber', 'sheba', 'buyExtra', 'assayNo', 'lab', 'assayCarat', 'beforeWeight', 'afterWeight', 'base', 'wage', 'profit', 'tax', 'wagePercent', 'profitPercent', 'taxPercent', 'paidAmount', 'remainingAmount', 'paymentStatus', 'paymentHistory', 'invoice', 'count', 'unit'],
     expense: ['id', 'category', 'amount', 'date', 'time', 'payer', 'method', 'note'],
     cash_entry: ['id', 'direction', 'amount', 'note', 'date', 'time'],
+    tombstone: ['targetRecordId', 'targetType', 'deletedAt', 'before'],
     journal: ['id', 'currency', 'debit', 'credit', 'lines', 'sourceId', 'reversalOf', 'entryDate', 'memo', 'kind', 'operation', 'reason', 'createdAt'],
     stock_movement: ['kind', 'quantityMilli', 'unit', 'currencyType', 'sourceId', 'reason', 'entryDate', 'id', 'operation', 'reversalOf', 'createdAt'],
     settlement: ['transactionId', 'amount', 'direction', 'method', 'date', 'note'],
@@ -504,6 +505,13 @@ function validateFinancialPayload(type, payload) {
         !['in', 'out'].includes(data.direction) || !Number.isSafeInteger(data.amount) || data.amount <= 0 ||
         typeof data.date !== 'string' || data.date.length > 32) {
       fail('invalid-argument', 'اطلاعات صندوق معتبر نیست.');
+    }
+  } else if (type === 'tombstone') {
+    if (!/^(tx|expense|cash|journal|stock)-[A-Za-z0-9_-]{1,128}$/.test(data.targetRecordId) ||
+        !['transaction', 'expense'].includes(data.targetType) ||
+        typeof data.deletedAt !== 'string' || data.deletedAt.length > 40 ||
+        !data.before || typeof data.before !== 'object' || Array.isArray(data.before)) {
+      fail('invalid-argument', 'سند حذف‌شده معتبر نیست.');
     }
   } else if (type === 'journal') {
     if (data.currency !== 'IRR_TOMAN' || !Number.isSafeInteger(data.debit) ||
