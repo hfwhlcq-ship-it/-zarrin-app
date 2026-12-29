@@ -6,6 +6,7 @@ const crypto = require('node:crypto');
 
 const projectId = process.env.GCLOUD_PROJECT || 'demo-zarrin-local';
 const authBase = 'http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1';
+const authAdminBase = `http://127.0.0.1:9099/emulator/v1/projects/${projectId}/accounts`;
 const callableBase = `http://127.0.0.1:5001/${projectId}/us-central1`;
 const apiKey = 'fake-api-key';
 
@@ -20,14 +21,25 @@ async function createVerifiedUser(label) {
   const signupText = await signup.text();
   assert.equal(signup.ok, true, signupText);
   const account = JSON.parse(signupText);
-  const verify = await fetch(`${authBase}/accounts:update?key=${apiKey}`, {
-    method: 'POST',
+
+  // The Auth Emulator admin endpoint is the supported way to mark a test
+  // account verified; the public accounts:update API cannot grant this flag.
+  const verify = await fetch(`${authAdminBase}/${account.localId}`, {
+    method: 'PATCH',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ idToken: account.idToken, emailVerified: true, returnSecureToken: true })
+    body: JSON.stringify({ emailVerified: true })
   });
   const verifyText = await verify.text();
   assert.equal(verify.ok, true, verifyText);
-  const verified = JSON.parse(verifyText);
+
+  const signin = await fetch(`${authBase}/accounts:signInWithPassword?key=${apiKey}`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ email, password, returnSecureToken: true })
+  });
+  const signinText = await signin.text();
+  assert.equal(signin.ok, true, signinText);
+  const verified = JSON.parse(signinText);
   return { email, idToken: verified.idToken, uid: verified.localId };
 }
 
