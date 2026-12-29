@@ -20,14 +20,14 @@ Acceptance: **completed by source inspection and documentation**. Build/device b
 - [x] Define effective per-member permission map and role templates.
 - [x] Add shared read/create defaults and separate update/soft-delete/restore permissions in the initial rules.
 - [x] Enforce initial permission checks in Firestore rules, not only in UI.
-- [x] Restrict member creation to owner bootstrap or accepted email-bound invitations; add initial shop/member protection.
-- [x] Close direct client mutation of member roles/permissions/status until an audited trusted backend operation exists.
-- [x] Close direct client device-slot writes until trusted server-side seat-limit and uniqueness enforcement exists.
-- [x] Implement trusted callable source for shop creation/profile updates, invitation create/accept/revoke, member access changes and device registration/heartbeat/revocation; each administrative mutation writes an audit event atomically.
-- [ ] Execute callable integration tests in local Auth/Firestore/Functions emulators and fix all failures.
-- [x] Add an initial local Firestore Emulator test harness for shared reads, tenant isolation, anonymous denial, audited create, create restriction, invitation bypass denial and self-permission-change denial.
-- [ ] Execute the emulator suite, fix all failures, and expand tests for suspended members, update/delete/restore, invite acceptance, audit forgery and query behavior.
-- [x] Add negative tests proving direct member-permission mutation and client device-slot registration are denied (not yet executed).
+- [x] Restrict shop creation, membership creation, invitation lifecycle and device administration to trusted callable operations; direct client writes are denied.
+- [x] Enforce server-side trusted callable operations for shop creation/profile update, invite create/accept/revoke, member permission/role/status changes, and device registration/heartbeat/revocation.
+- [x] Add immutable audit events for administrative changes and strict before/after audit snapshots.
+- [x] Require atomic audit events and idempotency receipts for generic record create/update/soft-delete/restore.
+- [x] Add Firestore rules tests for shared read/query, tenant isolation, suspended users/shops, create restrictions, direct admin-write denial, audit forgery, update/delete/restore and operation replay (source only).
+- [x] Add callable emulator integration test source for email-bound invitations, self-change denial, privilege-escalation denial, member suspension, shop update and the five-device limit.
+- [x] Add permission schema unit test source for defaults, invalid keys/types and fixed device slots.
+- [ ] Execute all Firestore and callable tests in local Emulator Suite and fix any failures.
 
 Evidence: [Phase 1 Data Model](PHASE_1_DATA_MODEL.md), [Phase 1 Repository Audit](PHASE_1_REPOSITORY_AUDIT.md), `firestore.rules`, `functions/index.js`, `tests/firestore/rules.test.js`, and `functions/test/`. Static JavaScript/JSON syntax checks passed in source inspection. Firestore Rules and callable integration tests have not run in Emulator; the rules and backend are not yet a verified security boundary. Firebase callable deployment is not authorized because it requires a billing-enabled plan.
 
