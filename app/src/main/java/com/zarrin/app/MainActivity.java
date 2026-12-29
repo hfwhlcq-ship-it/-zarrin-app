@@ -291,7 +291,7 @@ public class MainActivity extends Activity {
                                 item.put("revision", document.getLong("revision") == null ? 0 : document.getLong("revision"));
                                 Object createdAt = document.get("createdAt");
                                 item.put("createdAt", createdAt instanceof Timestamp
-                                        ? ((Timestamp) createdAt).toDate().toString() : "");
+                                        ? ((Timestamp) createdAt).toDate().getTime() : 0);
                                 events.put(item);
                             } catch (Exception ignored) {
                             }
