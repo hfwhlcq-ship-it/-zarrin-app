@@ -13,7 +13,7 @@
 - Android now includes the Firebase Functions SDK and a restricted native bridge for shop creation/update, invitation creation/revocation/acceptance, member access updates and saveFinancialRecord.
 - The WebView now provides shop creation, invitation creation/acceptance and an explicit manual cloud-sync action.
 - Manual sync covers transactions, expenses, cash entries, journals and stock movements. Financial deletions are represented by cloud tombstone records so deleted transactions/expenses do not reappear on another device. It reads shared records under Firestore membership rules, stores per-record cloud revisions/snapshots, and uses expectedRevision/idempotency on writes.
-- Backend payload validation now includes transaction, expense and cash_entry types. Firestore rules classify those as accounting records.
+- Backend payload validation now includes transaction, expense, cash_entry and tombstone types. Firestore rules classify these as accounting records.
 - Invitations grant ordinary members shared read, create, update and accounting.post permissions, plus cash/expense create/update permissions. Server-side financial writes retain audit logging and revision checks.
 
 ## Financial data contract
