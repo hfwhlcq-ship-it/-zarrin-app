@@ -69,6 +69,7 @@ test('financial payload validator accepts the shared record contracts and reject
   assert.equal(validate('transaction', { id: 1, kind: 'sale', date: '2026-12-30', total: 120000, paidAmount: 50000 }).total, 120000);
   assert.equal(validate('expense', { id: 2, category: 'اجاره', amount: 80000, date: '2026-12-30' }).amount, 80000);
   assert.equal(validate('cash_entry', { id: 3, direction: 'in', amount: 20000, date: '2026-12-30' }).amount, 20000);
+  assert.equal(validate('tombstone', { targetRecordId: 'tx-1', targetType: 'transaction', deletedAt: '2026-12-30T00:00:00Z', before: { id: 1, kind: 'sale', date: '2026-12-30', total: 120000 } }).targetRecordId, 'tx-1');
   assert.equal(validate('journal', { id: 'jr-1', currency: 'IRR_TOMAN', debit: 100, credit: 100, lines: [
     { accountCode: 'CASH', debit: 100, credit: 0 },
     { accountCode: 'SALES', debit: 0, credit: 100 }
@@ -116,4 +117,32 @@ test('manual cloud sync creates new records and updates with the expected revisi
     { 'tx-1': 2 }, { 'tx-1': JSON.stringify(old) });
   assert.equal(conflicted.calls.length, 0);
   assert.match(conflicted.context.cloudStatus || '', /تعارض نیازمند بررسی: 1/);
+});
+
+test('cloud tombstones prevent deleted transactions from reappearing on another device', async () => {
+  const html = read('app/src/main/assets/index.html');
+  const start = html.indexOf('async function syncCloudRecords(){');
+  const end = html.indexOf('\nfunction setDates()', start);
+  const source = html.slice(start, end);
+  const before = { id: 1, kind: 'sale', date: '2026-12-30', total: 100 };
+  const tombstone = { targetRecordId: 'tx-1', targetType: 'transaction', deletedAt: '2026-12-30T00:00:00Z', before };
+  const calls = [];
+  const context = {
+    zarrinAuthState: { status: 'signed_in' }, cloudShopId: 'shop-1',
+    transactions: [before], expenses: [], cashEntries: [], financeJournals: [], stockMovements: [],
+    cloudRevisions: { 'tx-1': 1 }, cloudSnapshots: { 'tx-1': JSON.stringify(before) }, cloudTombstones: {},
+    window: { crypto: null }, Math, Date, JSON, Map, Array, Number, String,
+    cloudRecordId: (type, item) => ({ transaction: 'tx-', expense: 'expense-', cash_entry: 'cash-', journal: 'journal-', stock_movement: 'stock-' }[type]) + String(item.id),
+    cloudPayload: (type, item) => { const data = JSON.parse(JSON.stringify(item)); delete data.attachments; delete data.receipt; return data; },
+    loadNativeRecords: async () => [
+      { id: 'tx-1', type: 'transaction', revision: 1, data: before },
+      { id: 'deleted-tx-1', type: 'tombstone', revision: 1, data: tombstone }
+    ],
+    callNativeFunction: async (name, payload) => { calls.push({ name, payload }); return { revision: 1 }; },
+    setCloudStatus: () => {}, localStorage: { setItem: () => {} }, saveAll: () => {}, refresh: () => {}, alert: () => {}
+  };
+  require('node:vm').runInNewContext(source + '\nthis.runSync = syncCloudRecords;', context);
+  await context.runSync();
+  assert.equal(context.transactions.length, 0);
+  assert.equal(calls.length, 0, 'an already-synced tombstone must not be written again');
 });
