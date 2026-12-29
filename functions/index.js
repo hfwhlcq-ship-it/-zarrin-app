@@ -175,7 +175,7 @@ exports.createInvite = onCall(async (request) => {
       permissions['members.suspend'] || permissions['shop.update'] || permissions['devices.revoke']) {
     fail('invalid-argument', 'دعوت‌نامه نمی‌تواند مجوزهای مدیریتی حساس اعطا کند.');
   }
-  const inviteId = Buffer.from(email, 'utf8').toString('base64url');
+  const inviteId = crypto.createHash('sha256').update(email, 'utf8').digest('hex');
   const inviteRef = db.doc(`shops/${shopId}/invites/${inviteId}`);
   const memberRef = db.doc(`shops/${shopId}/members/${actor.uid}`);
   const shopRef = db.doc(`shops/${shopId}`);
