@@ -103,3 +103,50 @@ test('reversal does not mutate original journal lines', () => {
   finance.createReversalJournal(original, 'rev-immutable');
   assert.deepEqual(original, snapshot);
 });
+
+test('reconciliation fixture balances sale, two partial settlements, purchase and expense', () => {
+  const sale = finance.buildTransactionJournal({ id: 'fixture-sale', kind: 'sale', total: 10000000, paidAmount: 4000000 });
+  const settleA = { id: 'settle-a', lines: [
+    { accountCode: 'CASH', debit: 2000000, credit: 0 },
+    { accountCode: 'ACCOUNTS_RECEIVABLE', debit: 0, credit: 2000000 }
+  ] };
+  const settleB = { id: 'settle-b', lines: [
+    { accountCode: 'CASH', debit: 4000000, credit: 0 },
+    { accountCode: 'ACCOUNTS_RECEIVABLE', debit: 0, credit: 4000000 }
+  ] };
+  const purchase = finance.buildTransactionJournal({ id: 'fixture-buy', kind: 'buy', total: 20000000, paidAmount: 5000000 });
+  const expense = finance.buildTransactionJournal({ id: 'fixture-expense', kind: 'expense', total: 500000, paidAmount: 500000 });
+  const journals = [sale, settleA, settleB, purchase, expense];
+  journals.forEach(journal => finance.assertBalancedJournal(journal));
+  const balances = {};
+  for (const journal of journals) for (const line of journal.lines) {
+    balances[line.accountCode] = (balances[line.accountCode] || 0) + line.debit - line.credit;
+  }
+  assert.equal(balances.CASH, 4500000);
+  assert.equal(balances.ACCOUNTS_RECEIVABLE || 0, 0);
+  assert.equal(balances.ACCOUNTS_PAYABLE, -15000000);
+  assert.equal(balances.GOLD_INVENTORY, 20000000);
+  assert.equal(balances.GOLD_SALES, -10000000);
+  assert.equal(balances.OPERATING_EXPENSE, 500000);
+  const grossDebit = journals.reduce((sum, journal) => sum + finance.assertBalancedJournal(journal).debit, 0);
+  const grossCredit = journals.reduce((sum, journal) => sum + finance.assertBalancedJournal(journal).credit, 0);
+  assert.equal(grossDebit, grossCredit);
+});
+
+test('reversing a posted transaction and its settlements clears their ledger impact', () => {
+  const sale = finance.buildTransactionJournal({ id: 'fixture-sale-reverse', kind: 'sale', total: 1000000, paidAmount: 250000 });
+  const settlement = { id: 'fixture-settlement', lines: [
+    { accountCode: 'CASH', debit: 750000, credit: 0 },
+    { accountCode: 'ACCOUNTS_RECEIVABLE', debit: 0, credit: 750000 }
+  ] };
+  const originals = [
+    { id: 'sale-post', lines: sale.lines },
+    settlement
+  ];
+  const reversals = originals.map((journal, index) => finance.createReversalJournal(journal, 'fixture-reversal-' + index));
+  const balances = {};
+  for (const journal of [...originals, ...reversals]) for (const line of journal.lines) {
+    balances[line.accountCode] = (balances[line.accountCode] || 0) + line.debit - line.credit;
+  }
+  assert.deepEqual(balances, { CASH: 0, ACCOUNTS_RECEIVABLE: 0, GOLD_SALES: 0 });
+});

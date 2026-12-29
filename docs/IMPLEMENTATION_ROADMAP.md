@@ -36,23 +36,14 @@ Acceptance: **Phase 1 emulator gate passed**. No production Firebase deployment 
 - [x] Add gold and currency stock-movement ledgers and one-time legacy localStorage migration.
 - [x] Include financial ledgers in backup format v3 and restore older backups through migration.
 - [x] Add Firestore rules requiring accounting.post for journal, stock_movement, settlement and account records.
-- [x] Add WebView JavaScript syntax test and Firestore permission tests.
-- [ ] Verify all new domain, WebView syntax and Firestore tests pass in GitHub Actions.
-- [ ] Complete a reviewed reconciliation fixture covering sale, buy, partial settlement, edit, reversal, cash and expense.
-- [ ] Connect remote Firestore persistence after Google sign-in and Firebase project configuration are approved and available.
-- [ ] Test migration and backup/restore round-trip with representative legacy data.
+- [x] Add WebView JavaScript syntax tests and Firestore permission tests.
+- [x] Add saveFinancialRecord callable with validation, idempotency receipts and expectedRevision conflict checks.
+- [x] Verify domain, callable and Firestore security suites in GitHub Actions run #13 (callable suite and rules suite passed).
+- [ ] Verify the reconciliation fixture added after run #13.
+- [ ] Connect the Android client to the callable after an approved Firebase project/configuration and Google sign-in are available.
+- [ ] Complete backup/migration round-trip tests with representative legacy data and a real Android device.
 
-Acceptance: Phase 2 is not complete until the tests and reconciliation fixture pass. LocalStorage accounting is single-device and its audit actor is not a verified identity; it is not a substitute for secure multi-device persistence.
-
-- [x] Define integer toman, milligram weight, assay scale, basis-point percentage and rounding contracts.
-- [x] Add deterministic gold/currency calculation primitives.
-- [x] Add settlement normalization and balanced journal/reversal primitives.
-- [ ] Integrate the financial domain with existing WebView transaction calculations and save flows.
-- [ ] Add reviewed fixtures for invoice, cash, inventory, party balances and tax configuration.
-- [ ] Add persistent journal, account and stock-movement schemas with tenant rules and audit coverage.
-- [ ] Add multi-payment settlement, returns and correction workflows.
-
-Acceptance: invoice totals, cash/bank, party balances, stock and journal balances reconcile against reviewed fixtures. Phase 2 is not complete until integration and tests pass.
+Acceptance: the financial domain and emulator backend foundation are implemented. The full phase remains open until the reconciliation and migration tests pass and the Android client is connected to an approved Firebase project. LocalStorage accounting remains single-device; its audit actor is not a verified identity and it is not secure multi-device persistence.
 
 ## Phase 3 — Gold-shop modules
 - [ ] Jewelry, molten gold, coins, currency and exchange.

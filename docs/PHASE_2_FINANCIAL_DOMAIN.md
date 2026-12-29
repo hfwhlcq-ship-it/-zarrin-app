@@ -38,4 +38,6 @@ Phase 2 local-domain work is ready for automated validation, but it is not compl
 - Emulator tests verify financial record permissions and immutable audit/idempotency behavior.
 - Migration and backup round-trip tests pass.
 
+GitHub Actions run #13 (52596133830) passed the callable/domain/WebView syntax suite and Firestore rules suite, including the new saveFinancialRecord create/idempotency/update/stale-version/permission cases. The new accounting reconciliation fixtures are included in the next validation run.
+
 No APK build, Android device test or production deployment has been run.
