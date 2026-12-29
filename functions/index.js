@@ -58,9 +58,9 @@ function canGrantPermissions(actorPermissions, requestedPermissions) {
 function auditRef(shopId) {
   return db.collection(`shops/${shopId}/auditLogs`).doc(crypto.randomUUID());
 }
-function auditData({ shopId, actorUid, entityId, operation, before, after, operationId }) {
+function auditData({ shopId, actorUid, actorEmail, entityId, operation, before, after, operationId }) {
   return {
-    shopId, actorUid, entityId, operation,
+    shopId, actorUid, actorEmail: cleanText(actorEmail, 254), entityId, operation,
     operationId: operationId || crypto.randomUUID(),
     revision: Number(after?.revision || 1),
     before: before ?? null,
@@ -98,7 +98,7 @@ exports.createShop = onCall(async (request) => {
       uid: actor.uid, email: actor.email
     });
     tx.create(shopAudit, auditData({
-      shopId: shopRef.id, actorUid: actor.uid, entityId: shopRef.id,
+      shopId: shopRef.id, actorUid: actor.uid, actorEmail: actor.email, entityId: shopRef.id,
       operation: 'shop_created', before: null, after: shopRecord,
       operationId: shopOperationId
     }));
@@ -158,7 +158,7 @@ exports.updateShop = onCall(async (request) => {
     const after = { ...before, ...updateFields };
     tx.update(shopRef, updateFields);
     tx.create(audit, auditData({
-      shopId, actorUid: actor.uid, entityId: shopId, operation: 'shop_updated',
+      shopId, actorUid: actor.uid, actorEmail: actor.email, entityId: shopId, operation: 'shop_updated',
       before, after, operationId
     }));
   });
