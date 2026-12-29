@@ -14,7 +14,7 @@
 - The WebView now provides shop creation, invitation creation/acceptance and an explicit manual cloud-sync action.
 - Manual sync covers transactions, expenses, cash entries, journals and stock movements. Financial deletions are represented by cloud tombstone records so deleted transactions/expenses do not reappear on another device. It reads shared records under Firestore membership rules, stores per-record cloud revisions/snapshots, and uses expectedRevision/idempotency on writes.
 - Backend payload validation now includes transaction, expense, cash_entry and tombstone types. Firestore rules classify these as accounting records.
-- Invitations grant ordinary members shared read, create, update and accounting.post permissions, plus cash/expense create/update permissions. Server-side financial writes retain audit logging and revision checks.
+- Invitations grant ordinary members shared read, create, update, accounting.post and audit.read permissions, plus cash/expense create/update permissions. Immutable server audit events now include the authenticated actor email as well as UID, operation, revision and before/after snapshots; the settings screen can display the latest audit events.
 
 ## Financial data contract
 
