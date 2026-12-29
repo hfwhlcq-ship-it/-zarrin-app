@@ -415,11 +415,32 @@ async function syncCloudRecords(){
   setCloudStatus('در حال دریافت اطلاعات مشترک...');const remote=await loadNativeRecords(cloudShopId);
   if(!Array.isArray(remote))throw new Error('پاسخ اطلاعات ابری معتبر نیست');
   let pulled=0,pushed=0,conflicts=0;const conflictIds=new Set();
+  const addConflict=id=>{if(!conflictIds.has(id)){conflictIds.add(id);conflicts++}};
   const remoteById=new Map(remote.map(r=>[r.id,r]));
+  const remoteTombstones=new Map(remote.filter(r=>r.type==='tombstone'&&r.data&&r.data.targetRecordId).map(r=>[r.data.targetRecordId,r]));
   for(const def of definitions){
-   const local=def.get().slice(),localById=new Map(local.map(item=>[cloudRecordId(def.type,item),item]));
+   let local=def.get().slice();
+   const localById=new Map(local.map(item=>[cloudRecordId(def.type,item),item]));
+   for(const [targetId,deleted] of remoteTombstones){
+    if(deleted.data.targetType!==def.type)continue;
+    const current=localById.get(targetId);
+    if(current){
+     const currentSnapshot=JSON.stringify(cloudPayload(def.type,current));
+     const beforeSnapshot=JSON.stringify(deleted.data.before);
+     const knownSnapshot=cloudSnapshots[targetId];
+     if((knownSnapshot&&currentSnapshot===knownSnapshot)||(!knownSnapshot&&currentSnapshot===beforeSnapshot)){
+      local=local.filter(item=>cloudRecordId(def.type,item)!==targetId);pulled++
+     }else addConflict(targetId);
+    }
+    cloudTombstones[targetId]=deleted.data;
+    cloudRevisions[deleted.id]=Number(deleted.revision)||1;
+    cloudSnapshots[deleted.id]=JSON.stringify(deleted.data);
+   }
+   const localIds=new Set(local.map(item=>cloudRecordId(def.type,item)));
    for(const r of remote.filter(x=>x.type===def.type)){
-    const current=localById.get(r.id),known=Number(cloudRevisions[r.id]||0),snapshot=cloudSnapshots[r.id],remoteRevision=Number(r.revision)||1;
+    if(remoteTombstones.has(r.id)||cloudTombstones[r.id])continue;
+    const current=local.find(item=>cloudRecordId(def.type,item)===r.id);
+    const known=Number(cloudRevisions[r.id]||0),snapshot=cloudSnapshots[r.id],remoteRevision=Number(r.revision)||1;
     let acceptRemote=true;
     if(!current){local.push(r.data);pulled++}
     else if(!known||remoteRevision>known){
@@ -427,19 +448,21 @@ async function syncCloudRecords(){
       const preserved=def.type==='transaction'&&current.attachments?{attachments:current.attachments}:{};
       const preservedReceipt=def.type==='expense'&&current.receipt?{receipt:current.receipt}:{};
       Object.assign(current,r.data,preserved,preservedReceipt);pulled++
-     }else{conflicts++;conflictIds.add(r.id);acceptRemote=false}
-    }else if(remoteRevision<known){conflicts++;conflictIds.add(r.id);acceptRemote=false}
+     }else{addConflict(r.id);acceptRemote=false}
+    }else if(remoteRevision<known){addConflict(r.id);acceptRemote=false}
     if(acceptRemote){cloudRevisions[r.id]=remoteRevision;cloudSnapshots[r.id]=JSON.stringify(r.data)}
    }
    def.set(local);
-   for(const item of def.get()){
-    const recordId=cloudRecordId(def.type,item),remoteItem=remoteById.get(recordId);
+   for(const item of local){
+    const recordId=cloudRecordId(def.type,item);
+    if(cloudTombstones[recordId]||remoteTombstones.has(recordId))continue;
+    const remoteItem=remoteById.get(recordId);
     if(remoteItem){
      const known=Number(cloudRevisions[recordId]||0),snapshot=cloudSnapshots[recordId],payload=cloudPayload(def.type,item),serialized=JSON.stringify(payload),remoteRevision=Number(remoteItem.revision)||1;
      if(known&&remoteRevision===known&&snapshot&&serialized!==snapshot){
       const result=await callNativeFunction('saveFinancialRecord',{shopId:cloudShopId,recordId,recordType:def.type,operationId:(window.crypto&&crypto.randomUUID?crypto.randomUUID():'op-'+Date.now()+'-'+Math.random().toString(36).slice(2)),expectedRevision:known,payload});
       cloudRevisions[recordId]=Number(result.revision)||known+1;cloudSnapshots[recordId]=serialized;pushed++
-     }else if(known&&remoteRevision!==known&&!conflictIds.has(recordId)){conflicts++;conflictIds.add(recordId)}
+     }else if(known&&remoteRevision!==known)addConflict(recordId)
     }else{
      const payload=cloudPayload(def.type,item),serialized=JSON.stringify(payload);
      const result=await callNativeFunction('saveFinancialRecord',{shopId:cloudShopId,recordId,recordType:def.type,operationId:(window.crypto&&crypto.randomUUID?crypto.randomUUID():'op-'+Date.now()+'-'+Math.random().toString(36).slice(2)),expectedRevision:0,payload});
@@ -447,7 +470,18 @@ async function syncCloudRecords(){
     }
    }
   }
-  localStorage.setItem('zarrinCloudRevisions',JSON.stringify(cloudRevisions));localStorage.setItem('zarrinCloudSnapshots',JSON.stringify(cloudSnapshots));saveAll();refresh();
+  for(const [targetId,tombstone] of Object.entries(cloudTombstones)){
+   const tombstoneId='deleted-'+targetId,existing=remoteById.get(tombstoneId);
+   if(existing){cloudRevisions[tombstoneId]=Number(existing.revision)||1;cloudSnapshots[tombstoneId]=JSON.stringify(existing.data);continue}
+   const original=remoteById.get(targetId);
+   if(original){
+    const remoteSnapshot=JSON.stringify(original.data),beforeSnapshot=JSON.stringify(tombstone.before),knownSnapshot=cloudSnapshots[targetId];
+    if(remoteSnapshot!==beforeSnapshot&&remoteSnapshot!==knownSnapshot){addConflict(targetId);continue}
+   }
+   const result=await callNativeFunction('saveFinancialRecord',{shopId:cloudShopId,recordId:tombstoneId,recordType:'tombstone',operationId:(window.crypto&&crypto.randomUUID?crypto.randomUUID():'op-'+Date.now()+'-'+Math.random().toString(36).slice(2)),expectedRevision:0,payload:tombstone});
+   cloudRevisions[tombstoneId]=Number(result.revision)||1;cloudSnapshots[tombstoneId]=JSON.stringify(tombstone);pushed++
+  }
+  localStorage.setItem('zarrinCloudRevisions',JSON.stringify(cloudRevisions));localStorage.setItem('zarrinCloudSnapshots',JSON.stringify(cloudSnapshots));localStorage.setItem('zarrinCloudTombstones',JSON.stringify(cloudTombstones));saveAll();refresh();
   setCloudStatus('همگام‌سازی پایان یافت؛ دریافت: '+pulled+'، ارسال: '+pushed+'، تعارض نیازمند بررسی: '+conflicts+'.');
   if(conflicts)alert('همگام‌سازی با '+conflicts+' تعارض متوقف شد. نسخه‌های هم‌زمان را قبل از ادامه بررسی کنید.')
   else alert('همگام‌سازی انجام شد. دریافت: '+pulled+'، ارسال: '+pushed)
