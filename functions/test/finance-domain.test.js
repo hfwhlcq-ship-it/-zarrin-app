@@ -75,3 +75,31 @@ test('reversal journal swaps debit and credit and remains balanced', () => {
   assert.deepEqual(finance.assertBalancedJournal(reversed), { debit: 1000, credit: 1000, balanced: true });
   assert.deepEqual(reversed.lines[0], { accountCode: 'CASH', debit: 0, credit: 400 });
 });
+
+test('direct gold purchase is accepted and balances inventory against cash and payable', () => {
+  const journal = finance.buildTransactionJournal({ id: 'b2', kind: 'buy', total: 2500, paidAmount: 1000 });
+  assert.deepEqual(finance.assertBalancedJournal(journal), { debit: 2500, credit: 2500, balanced: true });
+  assert.deepEqual(journal.lines, [
+    { accountCode: 'GOLD_INVENTORY', debit: 2500, credit: 0 },
+    { accountCode: 'CASH', debit: 0, credit: 1000 },
+    { accountCode: 'ACCOUNTS_PAYABLE', debit: 0, credit: 1500 }
+  ]);
+});
+test('currency sale and purchase use currency-specific ledger accounts', () => {
+  const sale = finance.buildTransactionJournal({ id: 'fx-s', kind: 'currency', direction: 'sale', total: 900, paidAmount: 400 });
+  const buy = finance.buildTransactionJournal({ id: 'fx-b', kind: 'currency', direction: 'buy', total: 900, paidAmount: 400 });
+  assert.equal(sale.lines.at(-1).accountCode, 'CURRENCY_SALES');
+  assert.equal(buy.lines[0].accountCode, 'CURRENCY_INVENTORY');
+  assert.deepEqual(finance.assertBalancedJournal(sale), { debit: 900, credit: 900, balanced: true });
+  assert.deepEqual(finance.assertBalancedJournal(buy), { debit: 900, credit: 900, balanced: true });
+});
+test('journal builder rejects unsupported direction and unsafe amounts', () => {
+  assert.throws(() => finance.buildTransactionJournal({ kind: 'molten', direction: 'transfer', total: 100, paidAmount: 100 }), /direction/);
+  assert.throws(() => finance.buildTransactionJournal({ kind: 'sale', total: Number.MAX_SAFE_INTEGER + 1 }), /safe integer/);
+});
+test('reversal does not mutate original journal lines', () => {
+  const original = finance.buildTransactionJournal({ id: 'immutable', kind: 'sale', total: 1234, paidAmount: 234 });
+  const snapshot = structuredClone(original);
+  finance.createReversalJournal(original, 'rev-immutable');
+  assert.deepEqual(original, snapshot);
+});

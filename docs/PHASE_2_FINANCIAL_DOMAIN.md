@@ -1,45 +1,41 @@
-# Phase 2 — Financial domain foundation
+# Phase 2 — Financial domain and local ledger integration
 
-Status: initial deterministic domain layer and unit tests added. This is not yet integrated with the Android UI, Firestore records, inventory or production accounting.
+## Implemented on the feature branch
 
-## Numeric contract
+- Deterministic gold calculations use integer milligrams, thousandths of a karat, basis-point percentages and round-half-up integer toman.
+- Currency totals use fixed-scale quantities and integer toman.
+- New transactions create balanced double-entry journal entries for sales, purchases, molten gold and currency.
+- Partial settlements append separate cash/receivable or payable/cash entries.
+- Cash adjustments and paid expenses create balanced journals.
+- Gold and currency stock movements are persisted separately from the transaction list.
+- Editing a transaction or expense reverses prior journals and stock movements, then posts the revised entry. Deleting a transaction or expense removes it from the active list but retains the audit snapshot and reversal entries.
+- Legacy localStorage transactions, expenses and cash entries are migrated once into the local journal/stock ledgers. Existing backup imports remain accepted; backup format v3 now includes the new ledgers.
+- The daily ledger displays journal totals, stock movement count and local audit event count.
+- A Node test parses the Android WebView inline JavaScript so syntax errors are caught without building an APK.
 
-- Currency unit in the current product UI is **integer toman**. Do not mix toman and rial in persisted values; currency code/unit must be explicit at API boundaries.
-- Money is always a safe integer. Floating-point values are forbidden for persisted money and journal lines.
-- Gold weight is stored in integer milligrams (1 g = 1,000 mg), matching the existing UI's 0.001 g precision.
-- Assay is stored in thousandths of a karat (18.000k = 18000, 24.000k = 24000).
-- Percentage inputs are stored as basis points (100 bps = 1%, 0.5% = 50 bps).
-- Rounding is round-half-up to the nearest toman. Base gold amount, wage, profit and tax are rounded separately, in that order. Profit is calculated on base + wage; tax is calculated on wage + profit, matching the existing UI's formula.
-- For a gold price quoted per gram of 18-karat gold: base = roundHalfUp(weightMg × pricePerGramToman × assayMilli / 18,000,000).
-- Currency quantity uses thousandths of a unit and is rounded to the nearest toman.
+## Financial data contract
 
-## Journal contract
+- Monetary amounts are integer toman. Persisted monetary values must be safe integers.
+- Gold weight is integer milligrams; assay is thousandths of a karat; percentages are basis points.
+- The base formula assumes the entered price is the price per gram of 18-karat gold:
+  base = roundHalfUp(weightMg × pricePerGramToman × assayMilli / 18,000,000).
+- Wage is calculated on base; profit on base + wage; tax on wage + profit. Each component is rounded separately.
+- Currency quantity is stored in thousandths of a currency unit.
+- Journal entries must balance; corrections use reversals rather than mutating posted journal lines.
+- Stock movements use milligrams of 18-karat-equivalent gold and thousandths of currency units.
 
-- A journal contains at least two lines.
-- Each line has one account code and exactly one positive side: debit or credit.
-- Debit and credit totals must be equal and greater than zero before a journal can be posted.
-- Sale: debit cash for amount paid, debit receivable for balance, credit gold/currency sales.
-- Purchase: debit gold/currency inventory, credit cash for paid amount and payable for balance.
-- Expense: debit operating expense and credit cash. Unpaid expense posting is not supported in this initial slice.
-- Corrections are represented by a separate reversal journal with debit and credit sides swapped; original posted journals are not mutated.
+## Storage and security boundary
 
-## Initial implementation
+The current Android WebView stores its ledgers in localStorage. The local audit actor is local-device, not a verified user identity. These local ledgers are useful for single-device accounting and migration, but they are not tamper-proof and are not shared across devices.
 
-functions/finance-domain.js contains pure deterministic functions for decimal scaling, gold and currency calculation, settlement normalization, journal validation, sale/purchase/expense journal construction and reversal generation. functions/test/finance-domain.test.js tests normal and invalid cases. The existing functions test command already includes test/*.test.js, so the finance tests join the emulator test suite without a separate workflow or APK build.
+The Phase 1 Firestore model already provides tenant-scoped records, immutable auditLogs and operationReceipts with permission checks. Financial documents can be represented as typed records under a shop, but this phase does not claim live Firestore persistence or multi-device sync. Google sign-in and an approved Firebase project/configuration are still required before connecting the app to the remote store. No Firebase deployment or paid infrastructure was activated.
 
-## Not implemented yet
+## Remaining acceptance boundary
 
-- No migration of existing localStorage records.
-- No change to existing WebView calculation or save flows yet.
-- No Firestore journal/ledger persistence or module-specific rules.
-- No inventory quantity/weight posting, stock movement or party ledger integration.
-- No tax-law assumptions or tax-rate defaults; configured percentages are inputs only.
-- No multi-payment settlement history, bank accounts, returns or consignment accounting.
-- No production backend deployment. Firebase callable deployment remains outside the free-tier boundary.
+Phase 2 local-domain work is ready for automated validation, but it is not complete until:
+- The WebView syntax and financial domain tests pass in GitHub Actions.
+- A reviewed fixture reconciles invoice totals, cash, receivables/payables, journal totals and stock movement for buy, sale, partial settlement, edit and reversal.
+- Emulator tests verify financial record permissions and immutable audit/idempotency behavior.
+- Migration and backup round-trip tests pass.
 
-## Acceptance checks
-
-- Deterministic integer-only calculation fixtures pass.
-- Invalid scales, negative values, unsafe integers and unbalanced journals are rejected.
-- Partial settlement creates balanced cash/receivable or inventory/cash/payable journal entries.
-- Reversal preserves balance and does not mutate the original journal.
+No APK build, Android device test or production deployment has been run.

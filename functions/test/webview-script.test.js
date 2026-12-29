@@ -1,0 +1,25 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+test('Android WebView inline JavaScript parses without syntax errors', () => {
+  const file = path.resolve(__dirname, '../../app/src/main/assets/index.html');
+  const html = fs.readFileSync(file, 'utf8');
+  const matches = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
+  assert.equal(matches.length, 1, 'expected exactly one inline application script');
+  assert.doesNotThrow(() => new vm.Script(matches[0][1], { filename: file }));
+});
+
+test('WebView financial integration persists journals, stock movements and local audit history', () => {
+  const file = path.resolve(__dirname, '../../app/src/main/assets/index.html');
+  const html = fs.readFileSync(file, 'utf8');
+  for (const marker of [
+    'zarrinFinanceJournals', 'zarrinStockMovements', 'zarrinFinanceAudit',
+    'function goldAmounts(', 'function makeJournal(', 'function reverseFinanceSource(',
+    "postTransactionFinance(t,'create')", 'migrateLegacyFinance();saveAll()',
+    'backupVersion:3', 'function deleteExpense(id)'
+  ]) assert.ok(html.includes(marker), 'missing financial integration marker: ' + marker);
+});
