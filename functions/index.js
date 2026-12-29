@@ -212,7 +212,9 @@ exports.revokeInvite = onCall(async (request) => {
   const inviteRef = db.doc(`shops/${shopId}/invites/${inviteId}`);
   await db.runTransaction(async tx => {
     const memberRef = db.doc(`shops/${shopId}/members/${actor.uid}`);
+    const shopSnap = await tx.get(db.doc(`shops/${shopId}`));
     const [memberSnap, inviteSnap] = await Promise.all([tx.get(memberRef), tx.get(inviteRef)]);
+    if (!shopSnap.exists || shopSnap.data().status !== 'active') fail('not-found', 'فروشگاه فعال پیدا نشد.');
     if (!memberSnap.exists || memberSnap.data().status !== 'active' ||
         memberSnap.data().permissions?.['members.invite'] !== true) {
       fail('permission-denied', 'اجازه لغو دعوت‌نامه را ندارید.');
@@ -281,7 +283,9 @@ exports.updateMemberAccess = onCall(async (request) => {
   const memberRef = db.doc(`shops/${shopId}/members/${targetUid}`);
   await db.runTransaction(async tx => {
     const actorRef = db.doc(`shops/${shopId}/members/${actor.uid}`);
-    const [actorSnap, targetSnap] = await Promise.all([tx.get(actorRef), tx.get(memberRef)]);
+    const shopRef = db.doc(`shops/${shopId}`);
+    const [actorSnap, targetSnap, shopSnap] = await Promise.all([tx.get(actorRef), tx.get(memberRef), tx.get(shopRef)]);
+    if (!shopSnap.exists || shopSnap.data().status !== 'active') fail('not-found', 'فروشگاه فعال پیدا نشد.');
     if (!actorSnap.exists || actorSnap.data().status !== 'active') fail('permission-denied', 'عضویت فعال لازم است.');
     if (!targetSnap.exists) fail('not-found', 'عضو پیدا نشد.');
     const actorPerms = actorSnap.data().permissions || {};
@@ -328,7 +332,8 @@ exports.registerDevice = onCall(async (request) => {
   if (!shopId || deviceKey.length < 16) fail('invalid-argument', 'شناسه نصب معتبر نیست.');
   const result = await db.runTransaction(async tx => {
     const memberRef = db.doc(`shops/${shopId}/members/${actor.uid}`);
-    const memberSnap = await tx.get(memberRef);
+    const [shopSnap, memberSnap] = await Promise.all([tx.get(db.doc(`shops/${shopId}`)), tx.get(memberRef)]);
+    if (!shopSnap.exists || shopSnap.data().status !== 'active') fail('not-found', 'فروشگاه فعال پیدا نشد.');
     if (!memberSnap.exists || memberSnap.data().status !== 'active' || memberSnap.data().permissions?.['devices.register'] !== true) {
       fail('permission-denied', 'اجازه ثبت دستگاه را ندارید.');
     }
@@ -365,7 +370,10 @@ exports.heartbeatDevice = onCall(async (request) => {
   if (!DEVICE_SLOTS.includes(slotId) || deviceKey.length < 16) fail('invalid-argument', 'دستگاه معتبر نیست.');
   const ref = db.doc(`shops/${shopId}/deviceSlots/${slotId}`);
   await db.runTransaction(async tx => {
-    const memberSnap = await tx.get(db.doc(`shops/${shopId}/members/${actor.uid}`));
+    const [shopSnap, memberSnap] = await Promise.all([
+      tx.get(db.doc(`shops/${shopId}`)), tx.get(db.doc(`shops/${shopId}/members/${actor.uid}`))
+    ]);
+    if (!shopSnap.exists || shopSnap.data().status !== 'active') fail('not-found', 'فروشگاه فعال پیدا نشد.');
     if (!memberSnap.exists || memberSnap.data().status !== 'active' || memberSnap.data().permissions?.['devices.heartbeat'] !== true) {
       fail('permission-denied', 'اجازه ثبت وضعیت دستگاه را ندارید.');
     }
@@ -385,7 +393,10 @@ exports.revokeDevice = onCall(async (request) => {
   if (!DEVICE_SLOTS.includes(slotId)) fail('invalid-argument', 'شناسه دستگاه معتبر نیست.');
   const ref = db.doc(`shops/${shopId}/deviceSlots/${slotId}`);
   await db.runTransaction(async tx => {
-    const memberSnap = await tx.get(db.doc(`shops/${shopId}/members/${actor.uid}`));
+    const [shopSnap, memberSnap] = await Promise.all([
+      tx.get(db.doc(`shops/${shopId}`)), tx.get(db.doc(`shops/${shopId}/members/${actor.uid}`))
+    ]);
+    if (!shopSnap.exists || shopSnap.data().status !== 'active') fail('not-found', 'فروشگاه فعال پیدا نشد.');
     if (!memberSnap.exists || memberSnap.data().status !== 'active' || memberSnap.data().permissions?.['devices.revoke'] !== true) {
       fail('permission-denied', 'اجازه لغو دستگاه را ندارید.');
     }
