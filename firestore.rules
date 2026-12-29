@@ -157,7 +157,7 @@ service cloud.firestore {
           && request.resource.data.shopId == resource.data.shopId
           && request.resource.data.shopId == shopId
           && request.resource.data.createdBy == resource.data.createdBy
-          && request.resource.data.createdAt == resource.data.createdAt
+          && request.resource.data.get('createdAt', null) == resource.data.get('createdAt', null)
           && request.resource.data.type == resource.data.type
           && request.resource.data.updatedBy == request.auth.uid
           && request.resource.data.revision == resource.data.revision + 1
