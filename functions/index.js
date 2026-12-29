@@ -49,15 +49,6 @@ function validatePermissions(value) {
   if (!Object.hasOwn(out, 'records.create')) out['records.create'] = true;
   return out;
 }
-async function requireMember(shopId, uid, permission) {
-  const ref = db.doc(`shops/${shopId}/members/${uid}`);
-  const snap = await ref.get();
-  if (!snap.exists || snap.data().status !== 'active') fail('permission-denied', 'عضویت فعال در این فروشگاه وجود ندارد.');
-  if (permission && snap.data().permissions?.[permission] !== true) {
-    fail('permission-denied', 'اجازه انجام این عملیات را ندارید.');
-  }
-  return { ref, data: snap.data() };
-}
 function auditRef(shopId) {
   return db.collection(`shops/${shopId}/auditLogs`).doc(crypto.randomUUID());
 }
