@@ -89,6 +89,9 @@ exports.createShop = onCall(async (request) => {
       permissions: { ...OWNER_PERMISSIONS },
       createdAt: now, updatedAt: now, createdBy: actor.uid
     });
+    tx.create(shopRef.collection('membersByEmail').doc(Buffer.from(actor.email, 'utf8').toString('base64url')), {
+      uid: actor.uid, email: actor.email
+    });
     const audit = auditRef(shopRef.id);
     tx.create(audit, auditData({
       shopId: shopRef.id, actorUid: actor.uid, entityId: actor.uid,
@@ -180,25 +183,27 @@ exports.updateMemberAccess = onCall(async (request) => {
     const before = targetSnap.data();
     if (before.role === 'owner') fail('permission-denied', 'مالک فروشگاه قابل تغییر نیست.');
     const after = { ...before, updatedAt: FieldValue.serverTimestamp(), updatedBy: actor.uid };
+    let changed = false;
     if (change.permissions !== undefined) {
       if (actorPerms['members.update_permissions'] !== true) fail('permission-denied', 'اجازه تغییر مجوزها را ندارید.');
       after.permissions = validatePermissions(change.permissions);
+      changed = JSON.stringify(after.permissions) !== JSON.stringify(before.permissions || {});
     }
     if (change.role !== undefined) {
       if (actorPerms['members.update_role'] !== true || !['admin', 'member'].includes(change.role)) {
         fail('permission-denied', 'تغییر نقش مجاز نیست.');
       }
+      if (after.role !== change.role) changed = true;
       after.role = change.role;
     }
     if (change.status !== undefined) {
       if (actorPerms['members.suspend'] !== true || !['active', 'suspended'].includes(change.status)) {
         fail('permission-denied', 'تغییر وضعیت مجاز نیست.');
       }
+      if (after.status !== change.status) changed = true;
       after.status = change.status;
     }
-    if (after.permissions === before.permissions && after.role === before.role && after.status === before.status) {
-      fail('invalid-argument', 'هیچ تغییر معتبری ارسال نشده است.');
-    }
+    if (!changed) fail('invalid-argument', 'هیچ تغییر معتبری ارسال نشده است.');
     tx.update(memberRef, after);
     const audit = auditRef(shopId);
     tx.create(audit, auditData({
@@ -216,8 +221,12 @@ exports.registerDevice = onCall(async (request) => {
   const deviceKey = cleanText(request.data?.deviceKey, 128);
   const appVersion = cleanText(request.data?.appVersion, 32);
   if (!shopId || deviceKey.length < 16) fail('invalid-argument', 'شناسه نصب معتبر نیست.');
-  await requireMember(shopId, actor.uid, 'devices.register');
   const result = await db.runTransaction(async tx => {
+    const memberRef = db.doc(`shops/${shopId}/members/${actor.uid}`);
+    const memberSnap = await tx.get(memberRef);
+    if (!memberSnap.exists || memberSnap.data().status !== 'active' || memberSnap.data().permissions?.['devices.register'] !== true) {
+      fail('permission-denied', 'اجازه ثبت دستگاه را ندارید.');
+    }
     const refs = DEVICE_SLOTS.map(id => db.doc(`shops/${shopId}/deviceSlots/${id}`));
     const snaps = await Promise.all(refs.map(ref => tx.get(ref)));
     if (snaps.some(s => s.exists && s.data().deviceKey === deviceKey)) {
@@ -248,9 +257,12 @@ exports.heartbeatDevice = onCall(async (request) => {
   const slotId = cleanText(request.data?.slotId, 32);
   const deviceKey = cleanText(request.data?.deviceKey, 128);
   if (!DEVICE_SLOTS.includes(slotId) || deviceKey.length < 16) fail('invalid-argument', 'دستگاه معتبر نیست.');
-  await requireMember(shopId, actor.uid, 'devices.heartbeat');
   const ref = db.doc(`shops/${shopId}/deviceSlots/${slotId}`);
   await db.runTransaction(async tx => {
+    const memberSnap = await tx.get(db.doc(`shops/${shopId}/members/${actor.uid}`));
+    if (!memberSnap.exists || memberSnap.data().status !== 'active' || memberSnap.data().permissions?.['devices.heartbeat'] !== true) {
+      fail('permission-denied', 'اجازه ثبت وضعیت دستگاه را ندارید.');
+    }
     const snap = await tx.get(ref);
     if (!snap.exists || snap.data().uid !== actor.uid || snap.data().deviceKey !== deviceKey || snap.data().status !== 'active') {
       fail('permission-denied', 'این دستگاه فعال نیست یا به حساب شما تعلق ندارد.');
@@ -265,9 +277,12 @@ exports.revokeDevice = onCall(async (request) => {
   const shopId = cleanText(request.data?.shopId, 128);
   const slotId = cleanText(request.data?.slotId, 32);
   if (!DEVICE_SLOTS.includes(slotId)) fail('invalid-argument', 'شناسه دستگاه معتبر نیست.');
-  await requireMember(shopId, actor.uid, 'devices.revoke');
   const ref = db.doc(`shops/${shopId}/deviceSlots/${slotId}`);
   await db.runTransaction(async tx => {
+    const memberSnap = await tx.get(db.doc(`shops/${shopId}/members/${actor.uid}`));
+    if (!memberSnap.exists || memberSnap.data().status !== 'active' || memberSnap.data().permissions?.['devices.revoke'] !== true) {
+      fail('permission-denied', 'اجازه لغو دستگاه را ندارید.');
+    }
     const snap = await tx.get(ref);
     if (!snap.exists || snap.data().status !== 'active') fail('not-found', 'دستگاه فعال پیدا نشد.');
     const before = snap.data();
