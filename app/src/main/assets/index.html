@@ -149,7 +149,7 @@ hr{border:0;border-top:1px solid #3c434b}
 <section id="invoices" class="panel"><h2>فاکتورها و سوابق معاملات</h2><div id="invoiceList"></div></section>
 <section id="reports" class="panel"><h2>گزارش معاملات</h2><div class="grid2"><div><label>از تاریخ</label><input id="reportFrom" type="date"></div><div><label>تا تاریخ</label><input id="reportTo" type="date"></div></div><button class="primary" onclick="showReports()">نمایش گزارش این بازه</button><div id="reportContent" class="result"></div></section>
 <section id="ledger" class="panel"><h2>دفتر روزانه</h2><div id="ledgerContent"></div></section>
-<section id="settings" class="panel"><h2>تنظیمات برنامه</h2><label>نام فروشگاه</label><input id="shopName" placeholder="نام طلافروشی"><label>شماره تماس فروشگاه</label><input id="shopPhone"><label>درصد مالیات پیش‌فرض</label><input id="defaultTax" type="number" value="0"><button class="primary" onclick="saveSettings()">ذخیره تنظیمات</button><hr><h3>پشتیبان اطلاعات</h3><button class="light" onclick="exportData()">دریافت فایل پشتیبان</button><label>بازیابی فایل پشتیبان</label><input type="file" id="backupFile" accept=".json"><button class="light" onclick="importData()">بازیابی اطلاعات</button><p class="small">اطلاعات در حافظه همین مرورگر ذخیره می‌شود. مرتب پشتیبان بگیرید.</p></section>
+<section id="settings" class="panel"><h2>تنظیمات برنامه</h2><div class="notice-card" id="googleAuthCard"><b>حساب کاربری زرین</b><div id="googleAuthStatus" class="small">در حال بررسی وضعیت ورود...</div><div class="actions"><button class="primary" id="googleSignInButton" onclick="signInGoogle()">ورود با Gmail</button><button class="light" id="googleSignOutButton" onclick="signOutGoogle()">خروج از حساب</button></div><p class="small">ورود Google به‌تنهایی دسترسی به اطلاعات فروشگاه ایجاد نمی‌کند؛ عضویت فروشگاه باید جداگانه تأیید شود.</p></div><label>نام فروشگاه</label><input id="shopName" placeholder="نام طلافروشی"><label>شماره تماس فروشگاه</label><input id="shopPhone"><label>درصد مالیات پیش‌فرض</label><input id="defaultTax" type="number" value="0"><button class="primary" onclick="saveSettings()">ذخیره تنظیمات</button><hr><h3>پشتیبان اطلاعات</h3><button class="light" onclick="exportData()">دریافت فایل پشتیبان</button><label>بازیابی فایل پشتیبان</label><input type="file" id="backupFile" accept=".json"><button class="light" onclick="importData()">بازیابی اطلاعات</button><p class="small">اطلاعات در حافظه همین مرورگر ذخیره می‌شود. مرتب پشتیبان بگیرید.</p></section>
 </div>
 <footer>زرین - نسخه آزمایشی اصلاح‌شده</footer>
 
@@ -314,6 +314,33 @@ function saveSettings(){settings={shopName:$('shopName').value,shopPhone:$('shop
 function loadSettings(){$('shopName').value=settings.shopName||'';$('shopPhone').value=settings.shopPhone||'';$('defaultTax').value=settings.defaultTax||0;$('marketGold').value=localStorage.getItem('zarrinMarketGold')||'';$('marketDollar').value=localStorage.getItem('zarrinMarketDollar')||'';$('marketCoin').value=localStorage.getItem('zarrinMarketCoin')||'';$('marketMolten').value=localStorage.getItem('zarrinMarketMolten')||''}
 function exportData(){const data={backupVersion:2,createdAt:new Date().toISOString(),transactions,cashEntries,expenses,settings,invoiceCounter,market:{gold:$('marketGold').value||'',dollar:$('marketDollar').value||'',coin:$('marketCoin').value||'',molten:$('marketMolten').value||''}};const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='zarrin-backup-'+today()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
 function importData(){const file=$('backupFile').files[0];if(!file){alert('ابتدا فایل پشتیبان را انتخاب کنید');return}const reader=new FileReader();reader.onload=()=>{try{const d=JSON.parse(reader.result);if(!d||!Array.isArray(d.transactions)||!Array.isArray(d.cashEntries)||!Array.isArray(d.expenses||[]))throw Error('invalid arrays');if(!d.transactions.every(t=>t&&typeof t==='object'&&typeof t.kind==='string')||!d.cashEntries.every(c=>c&&typeof c==='object')||!(d.expenses||[]).every(e=>e&&typeof e==='object'))throw Error('invalid records');if(!confirm('اطلاعات فعلی با اطلاعات فایل جایگزین شود؟ قبل از ادامه از اطلاعات فعلی نسخه پشتیبان بگیرید.'))return;transactions=d.transactions;cashEntries=d.cashEntries;expenses=d.expenses||[];settings=d.settings&&typeof d.settings==='object'?d.settings:{};invoiceCounter=Math.max(Number(d.invoiceCounter)||0,...transactions.map(t=>Number((String(t.invoice||'').match(/(\d+)$/)||[])[1])||0));saveAll();localStorage.setItem('zarrinSettings',JSON.stringify(settings));if(d.market){$('marketGold').value=d.market.gold||'';$('marketDollar').value=d.market.dollar||'';$('marketCoin').value=d.market.coin||'';$('marketMolten').value=d.market.molten||'';localStorage.setItem('zarrinMarketGold',$('marketGold').value);localStorage.setItem('zarrinMarketDollar',$('marketDollar').value);localStorage.setItem('zarrinMarketCoin',$('marketCoin').value);localStorage.setItem('zarrinMarketMolten',$('marketMolten').value)}loadSettings();refresh();alert('بازیابی انجام شد')}catch(e){alert('فایل پشتیبان معتبر نیست یا ساختار آن ناقص است؛ اطلاعات فعلی تغییر نکرد')}};reader.readAsText(file)}
+let zarrinAuthState={status:'checking',configured:false,email:null,displayName:null,message:''};
+function renderGoogleAuth(){
+ const status=$('googleAuthStatus'),login=$('googleSignInButton'),logout=$('googleSignOutButton');
+ if(!status||!login||!logout)return;
+ if(zarrinAuthState.status==='signed_in'){
+  status.textContent='وارد شده‌اید: '+(zarrinAuthState.email||zarrinAuthState.displayName||'حساب Google');
+  login.classList.add('hidden');logout.classList.remove('hidden');
+ }else if(zarrinAuthState.status==='not_configured'){
+  status.textContent='ورود هنوز فعال نشده است؛ تنظیمات Firebase و OAuth باید در نسخه ساخت وارد شود.';
+  login.classList.remove('hidden');logout.classList.add('hidden');
+ }else{
+  status.textContent=zarrinAuthState.message||'برای ورود، حساب Google را انتخاب کنید.';
+  login.classList.remove('hidden');logout.classList.toggle('hidden',zarrinAuthState.status!=='signed_out');
+ }
+}
+window.onZarrinAuthState=function(raw){
+ try{zarrinAuthState=typeof raw==='string'?JSON.parse(raw):raw||zarrinAuthState}
+ catch(e){zarrinAuthState={status:'error',configured:false,message:'پاسخ ورود قابل خواندن نیست.'}}
+ renderGoogleAuth();
+};
+function signInGoogle(){
+ if(!window.ZarrinNative||!ZarrinNative.signInWithGoogle){alert('ورود Google فقط در نسخه اندروید پشتیبانی‌شده در دسترس است.');return}
+ ZarrinNative.signInWithGoogle();
+}
+function signOutGoogle(){
+ if(window.ZarrinNative&&ZarrinNative.signOut)ZarrinNative.signOut();
+}
 function setDates(){['sDate','bDate','mDate','cDate','eDate'].forEach(id=>$(id).value=today())}
 async function readAttachments(id){const files=Array.from($(id).files||[]);return Promise.all(files.map(file=>new Promise(resolve=>{const r=new FileReader();r.onload=()=>resolve({name:file.name,type:file.type,data:r.result});r.onerror=()=>resolve({name:file.name,type:file.type,error:'read-failed'});r.readAsDataURL(file)})))}
 
