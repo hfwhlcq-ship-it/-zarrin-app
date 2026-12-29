@@ -94,7 +94,7 @@ test('manual cloud sync creates new records and updates with the expected revisi
       cloudPayload: (type, item) => { const data = JSON.parse(JSON.stringify(item)); delete data.attachments; delete data.receipt; return data; },
       loadNativeRecords: async () => remote,
       callNativeFunction: async (name, payload) => { calls.push({ name, payload }); return { revision: (payload.expectedRevision || 0) + 1 }; },
-      setCloudStatus: () => {}, localStorage: { setItem: () => {} }, saveAll: () => {}, refresh: () => {}, alert: () => {}
+      setCloudStatus: message => { context.cloudStatus = message; }, localStorage: { setItem: () => {} }, saveAll: () => {}, refresh: () => {}, alert: () => {}
     };
     require('node:vm').runInNewContext(source + '\nthis.runSync = syncCloudRecords;', context);
     await context.runSync();
@@ -115,5 +115,5 @@ test('manual cloud sync creates new records and updates with the expected revisi
   const conflicted = await run([{ id: 'tx-1', type: 'transaction', revision: 3, data: old }], [changed],
     { 'tx-1': 2 }, { 'tx-1': JSON.stringify(old) });
   assert.equal(conflicted.calls.length, 0);
-  assert.match(conflicted.context.cloudStatus || '', /conflict/);
+  assert.match(conflicted.context.cloudStatus || '', /تعارض نیازمند بررسی: 1/);
 });
