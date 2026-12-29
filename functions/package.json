@@ -1,0 +1,15 @@
+{
+  "name": "zarrin-trusted-backend",
+  "private": true,
+  "description": "Trusted Firebase callable operations for shop membership, permissions, audit and device slots.",
+  "engines": { "node": "20" },
+  "main": "index.js",
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "emulate": "firebase emulators:start --only auth,firestore,functions --project demo-zarrin-local"
+  },
+  "dependencies": {
+    "firebase-admin": "^13.0.0",
+    "firebase-functions": "^6.0.0"
+  }
+}
