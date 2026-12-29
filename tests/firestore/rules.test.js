@@ -354,16 +354,17 @@ test('authorized soft delete and restore each require a new revision and audit r
   const db = signedIn('workerA');
   const recordRef = doc(db, 'shops', 'shop-a', 'records', 'sale-1');
   const beforeDelete = (await getDoc(recordRef)).data();
-  const deleted = { ...beforeDelete, deletedAt: '2026-12-29T11:00:00Z',
-    updatedBy: 'workerA', revision: 2, operationId: 'op-soft-delete',
-    lastAuditId: 'audit-soft-delete' };
+  const deleted = { ...beforeDelete, deletedAt: new Date('2026-12-29T11:00:00Z'),
+    deletedBy: 'workerA', updatedBy: 'workerA', revision: 2,
+    operationId: 'op-soft-delete', lastAuditId: 'audit-soft-delete' };
   await assertSucceeds(auditedMutationBatch(db, {
     recordId: 'sale-1', before: beforeDelete, after: deleted,
     operation: 'soft_delete', operationId: 'op-soft-delete', auditId: 'audit-soft-delete',
   }).commit());
   const beforeRestore = (await getDoc(recordRef)).data();
-  const restored = { ...beforeRestore, deletedAt: null, updatedBy: 'workerA',
-    revision: 3, operationId: 'op-restore', lastAuditId: 'audit-restore' };
+  const restored = { ...beforeRestore, deletedAt: null, restoredBy: 'workerA',
+    updatedBy: 'workerA', revision: 3, operationId: 'op-restore',
+    lastAuditId: 'audit-restore' };
   await assertSucceeds(auditedMutationBatch(db, {
     recordId: 'sale-1', before: beforeRestore, after: restored,
     operation: 'restore', operationId: 'op-restore', auditId: 'audit-restore',
