@@ -113,6 +113,11 @@ exports.createInvite = onCall(async (request) => {
     fail('invalid-argument', 'دعوت‌نامه نمی‌تواند مجوزهای مدیریتی حساس اعطا کند.');
   }
   const inviter = await requireMember(shopId, actor.uid, 'members.invite');
+  for (const [permission, enabled] of Object.entries(permissions)) {
+    if (enabled && inviter.data.permissions?.[permission] !== true) {
+      fail('permission-denied', 'نمی‌توانید مجوزی بالاتر از دسترسی خودتان اعطا کنید.');
+    }
+  }
   const inviteId = Buffer.from(email, 'utf8').toString('base64url');
   const inviteRef = db.doc(`shops/${shopId}/invites/${inviteId}`);
   const existingMember = await db.doc(`shops/${shopId}/membersByEmail/${inviteId}`).get();
@@ -122,13 +127,47 @@ exports.createInvite = onCall(async (request) => {
     if (current.exists && current.data().status === 'pending' && current.data().expiresAt?.toMillis?.() > Date.now()) {
       fail('already-exists', 'برای این ایمیل دعوت‌نامه فعال وجود دارد.');
     }
-    tx.set(inviteRef, {
+    const after = {
       email, permissions, role: 'member', status: 'pending',
       invitedBy: actor.uid, createdAt: FieldValue.serverTimestamp(),
       expiresAt: Timestamp.fromMillis(Date.now() + 7 * 24 * 60 * 60 * 1000)
-    });
+    };
+    tx.set(inviteRef, after);
+    const audit = auditRef(shopId);
+    tx.create(audit, auditData({
+      shopId, actorUid: actor.uid, entityId: inviteId, operation: 'invite_created',
+      before: current.exists ? current.data() : null,
+      after: { email, permissions, role: 'member', status: 'pending', invitedBy: actor.uid }
+    }));
   });
   return { inviteId };
+});
+
+exports.revokeInvite = onCall(async (request) => {
+  const actor = requireAuth(request);
+  const shopId = cleanText(request.data?.shopId, 128);
+  const inviteId = cleanText(request.data?.inviteId, 256);
+  if (!shopId || !inviteId) fail('invalid-argument', 'شناسه دعوت‌نامه معتبر نیست.');
+  const inviteRef = db.doc(`shops/${shopId}/invites/${inviteId}`);
+  await db.runTransaction(async tx => {
+    const memberRef = db.doc(`shops/${shopId}/members/${actor.uid}`);
+    const [memberSnap, inviteSnap] = await Promise.all([tx.get(memberRef), tx.get(inviteRef)]);
+    if (!memberSnap.exists || memberSnap.data().status !== 'active' ||
+        memberSnap.data().permissions?.['members.invite'] !== true) {
+      fail('permission-denied', 'اجازه لغو دعوت‌نامه را ندارید.');
+    }
+    if (!inviteSnap.exists || inviteSnap.data().status !== 'pending') {
+      fail('not-found', 'دعوت‌نامه فعال پیدا نشد.');
+    }
+    const before = inviteSnap.data();
+    tx.update(inviteRef, { status: 'revoked', revokedBy: actor.uid, revokedAt: FieldValue.serverTimestamp() });
+    const audit = auditRef(shopId);
+    tx.create(audit, auditData({
+      shopId, actorUid: actor.uid, entityId: inviteId, operation: 'invite_revoked',
+      before, after: { email: before.email, status: 'revoked', revokedBy: actor.uid }
+    }));
+  });
+  return { revoked: true };
 });
 
 exports.acceptInvite = onCall(async (request) => {
