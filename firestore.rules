@@ -73,17 +73,19 @@ service cloud.firestore {
     }
 
     match /users/{uid} {
-      allow read, create, update: if signedIn() && request.auth.uid == uid;
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow create, update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.diff(resource == null ? {} : resource.data).affectedKeys().hasOnly(['displayName', 'photoURL', 'updatedAt']);
       allow delete: if false;
     }
 
     match /shops/{shopId} {
       allow read: if isMember(shopId);
-      allow create: if signedIn()
-        && request.resource.data.ownerUid == request.auth.uid
-        && request.resource.data.status == 'active';
+      // Shop creation and administrative mutations are performed by trusted callables.
+      allow create: if false;
       allow update: if hasPermission(shopId, 'shop.update')
-        && request.resource.data.ownerUid == resource.data.ownerUid;
+        && request.resource.data.ownerUid == resource.data.ownerUid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'address', 'phone', 'updatedAt', 'settings']);
       allow delete: if false;
 
       match /members/{uid} {
@@ -92,22 +94,9 @@ service cloud.firestore {
 
         // Initial owner membership is created atomically with the shop document.
         // Invited members receive exactly the permissions stored in their accepted invitation.
-        allow create: if request.resource.data.uid == uid
-          && request.resource.data.status == 'active'
-          && validPermissionMap(request.resource.data)
-          && (
-            (signedIn() && uid == request.auth.uid
-              && existsAfter(shopPath(shopId))
-              && getAfter(shopPath(shopId)).data.ownerUid == request.auth.uid
-              && request.resource.data.role == 'owner')
-            ||
-            (signedIn()
-              && exists(invitePath(shopId, request.auth.token.email))
-              && get(invitePath(shopId, request.auth.token.email)).data.status == 'pending'
-              && getAfter(invitePath(shopId, request.auth.token.email)).data.status == 'accepted'
-              && getAfter(invitePath(shopId, request.auth.token.email)).data.permissions == request.resource.data.permissions
-              && request.resource.data.role == 'member')
-          );
+        // All membership creation is performed by trusted callable operations
+        // so seat checks, email binding and immutable audit events are atomic.
+        allow create: if false;
 
         // Membership permission/role/status mutations must go through a trusted
         // server operation that writes an immutable audit event atomically.
@@ -120,21 +109,8 @@ service cloud.firestore {
           || (signedIn() && email == request.auth.token.email
             && resource.data.email == request.auth.token.email
             && resource.data.status == 'pending');
-        allow create: if hasPermission(shopId, 'members.invite')
-          && email == request.resource.data.email
-          && request.resource.data.status == 'pending'
-          && validPermissionMap(request.resource.data);
-        allow update: if signedIn()
-          && email == request.auth.token.email
-          && resource.data.email == request.auth.token.email
-          && resource.data.status == 'pending'
-          && request.resource.data.status == 'accepted'
-          && request.resource.data.email == resource.data.email
-          && request.resource.data.permissions == resource.data.permissions
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'acceptedAt', 'acceptedBy'])
-          && existsAfter(memberPath(shopId, request.auth.uid))
-          && getAfter(memberPath(shopId, request.auth.uid)).data.status == 'active';
-        allow delete: if hasPermission(shopId, 'members.invite');
+        // Invitation creation, acceptance and revocation are trusted operations.
+        allow create, update, delete: if false;
       }
 
       match /deviceSlots/{slotId} {
@@ -164,6 +140,8 @@ service cloud.firestore {
           && request.resource.data.shopId == resource.data.shopId
           && request.resource.data.shopId == shopId
           && request.resource.data.createdBy == resource.data.createdBy
+          && request.resource.data.createdAt == resource.data.createdAt
+          && request.resource.data.type == resource.data.type
           && request.resource.data.updatedBy == request.auth.uid
           && request.resource.data.revision == resource.data.revision + 1
           && request.resource.data.lastAuditId is string
