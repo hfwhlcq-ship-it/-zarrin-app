@@ -1,0 +1,164 @@
+const fs = require('node:fs');
+const path = require('node:path');
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const {
+  initializeTestEnvironment,
+  assertSucceeds,
+  assertFails,
+} = require('@firebase/rules-unit-testing');
+const {
+  doc,
+  getDoc,
+  setDoc,
+  writeBatch,
+} = require('firebase/firestore');
+
+const projectId = 'demo-zarrin-rules';
+const rules = fs.readFileSync(path.join(__dirname, '../../firestore.rules'), 'utf8');
+let env;
+
+test.before(async () => {
+  env = await initializeTestEnvironment({ projectId, firestore: { rules } });
+});
+
+test.after(async () => {
+  if (env) await env.cleanup();
+});
+
+async function seedShop(shopId, members) {
+  await env.withSecurityRulesDisabled(async (context) => {
+    const db = context.firestore();
+    await setDoc(doc(db, 'shops', shopId), {
+      ownerUid: 'owner',
+      status: 'active',
+      name: shopId,
+    });
+    for (const [uid, permissions] of Object.entries(members)) {
+      await setDoc(doc(db, 'shops', shopId, 'members', uid), {
+        uid,
+        role: uid === 'owner' ? 'owner' : 'member',
+        status: 'active',
+        permissions,
+      });
+    }
+  });
+}
+
+function signedIn(uid, email = uid + '@example.test') {
+  return env.authenticatedContext(uid, {
+    email,
+    email_verified: true,
+  }).firestore();
+}
+
+test.beforeEach(async () => {
+  await env.clearFirestore();
+  await seedShop('shop-a', {
+    owner: { 'members.invite': true, 'members.update_permissions': true },
+    workerA: {},
+    workerB: {},
+  });
+  await seedShop('shop-b', { otherOwner: {} });
+  await env.withSecurityRulesDisabled(async (context) => {
+    await setDoc(doc(context.firestore(), 'shops', 'shop-a', 'records', 'sale-1'), {
+      shopId: 'shop-a',
+      createdBy: 'workerB',
+      updatedBy: 'workerB',
+      revision: 1,
+      lastAuditId: 'audit-seed-1',
+      operationId: 'seed-operation-1',
+      kind: 'sale',
+      total: 1250000,
+    });
+  });
+});
+
+test('active members read shared records created by another member', async () => {
+  const db = signedIn('workerA');
+  await assertSucceeds(getDoc(doc(db, 'shops', 'shop-a', 'records', 'sale-1')));
+});
+
+test('members cannot read another shop', async () => {
+  const db = signedIn('workerA');
+  await assertFails(getDoc(doc(db, 'shops', 'shop-b')));
+});
+
+test('anonymous users cannot read shop records', async () => {
+  const db = env.unauthenticatedContext().firestore();
+  await assertFails(getDoc(doc(db, 'shops', 'shop-a', 'records', 'sale-1')));
+});
+
+test('ordinary member can create a shared record with a matching audit event', async () => {
+  const db = signedIn('workerA');
+  const recordId = 'sale-new';
+  const auditId = 'audit-sale-new';
+  const operationId = 'op-workerA-001';
+  const record = {
+    shopId: 'shop-a',
+    createdBy: 'workerA',
+    updatedBy: 'workerA',
+    revision: 1,
+    lastAuditId: auditId,
+    operationId,
+    kind: 'sale',
+    total: 2750000,
+  };
+  const audit = {
+    shopId: 'shop-a',
+    auditId,
+    actorUid: 'workerA',
+    entityId: recordId,
+    revision: 1,
+    operationId,
+    operation: 'create',
+    before: null,
+    after: record,
+  };
+  const batch = writeBatch(db);
+  batch.set(doc(db, 'shops', 'shop-a', 'records', recordId), record);
+  batch.set(doc(db, 'shops', 'shop-a', 'auditLogs', auditId), audit);
+  await assertSucceeds(batch.commit());
+});
+
+test('explicitly disabled create permission blocks record creation', async () => {
+  await env.withSecurityRulesDisabled(async (context) => {
+    await setDoc(doc(context.firestore(), 'shops', 'shop-a', 'members', 'workerA'), {
+      uid: 'workerA',
+      role: 'member',
+      status: 'active',
+      permissions: { 'records.create': false },
+    });
+  });
+  const db = signedIn('workerA');
+  await assertFails(setDoc(doc(db, 'shops', 'shop-a', 'records', 'blocked-sale'), {
+    shopId: 'shop-a',
+    createdBy: 'workerA',
+    updatedBy: 'workerA',
+    revision: 1,
+    lastAuditId: 'audit-blocked',
+    operationId: 'blocked-operation',
+    kind: 'sale',
+    total: 100,
+  }));
+});
+
+test('inviter cannot directly create an uninvited active member', async () => {
+  const db = signedIn('owner');
+  await assertFails(setDoc(doc(db, 'shops', 'shop-a', 'members', 'new-user'), {
+    uid: 'new-user',
+    role: 'member',
+    status: 'active',
+    permissions: { 'records.read_all': true },
+  }));
+});
+
+test('member cannot change their own permission map', async () => {
+  const db = signedIn('workerA');
+  await assertFails(setDoc(doc(db, 'shops', 'shop-a', 'members', 'workerA'), {
+    uid: 'workerA',
+    role: 'member',
+    status: 'active',
+    permissions: { 'records.read_all': true, 'records.create': false },
+  }));
+});
