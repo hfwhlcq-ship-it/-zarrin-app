@@ -14,7 +14,8 @@ test('Android exposes only the intended authenticated Firebase callables', () =>
   assert.match(java, /FirebaseFunctions\.getInstance\(\)/);
   assert.match(java, /"createShop".*"updateShop".*"createInvite"/s);
   assert.match(java, /"acceptInvite".*"updateMemberAccess".*"saveFinancialRecord"/s);
-  assert.match(java, /loadShopRecords/);\n  assert.match(java, /loadShopAudit/);
+  assert.match(java, /loadShopRecords/);
+  assert.match(java, /loadShopAudit/);
   assert.match(java, /FirebaseFirestore\.getInstance\(\)/);
   assert.match(java, /firebaseAuth\.getCurrentUser\(\) == null/);
 });
@@ -27,6 +28,8 @@ test('WebView has an explicit shop onboarding, invitation and cloud sync path', 
   assert.match(html, /function syncCloudRecords\(\)/);
   assert.match(html, /records\.update':true/);
   assert.match(html, /accounting\.post':true/);
+  assert.match(html, /audit\.read':true/);
+  assert.match(html, /showCloudAudit/);
   assert.match(html, /loadNativeRecords\(cloudShopId\)/);
   assert.match(html, /expectedRevision:known/);
   assert.match(html, /تعارض نیازمند بررسی/);
@@ -41,6 +44,7 @@ test('trusted backend accepts validated shared financial record types', () => {
   assert.match(backend, /type === 'expense'/);
   assert.match(backend, /type === 'cash_entry'/);
   assert.match(backend, /expectedRevision !== before\.revision/);
+  assert.match(backend, /actorEmail: cleanText\(actorEmail, 254\)/);
   assert.match(backend, /exports\.__test = \{[^}]*validateFinancialPayload/s);
 });
 
@@ -49,7 +53,9 @@ test('Firestore keeps shared financial record access behind active membership pe
   assert.match(rules, /function canReadRecord\(shopId\)/);
   assert.match(rules, /permissionEnabledByDefault\(shopId, 'records\.read_all'\)/);
   assert.match(rules, /hasPermission\(shopId, 'accounting\.post'\)/);
-  assert.match(rules, /'tombstone'/);\n  assert.match(rules, /request\\.resource\\.data\\.actorEmail == request\\.auth\\.token\\.email/);
+  assert.match(rules, /'tombstone'/);
+  assert.match(rules, /request\.resource\.data\.actorEmail == request\.auth\.token\.email/);
+  assert.match(rules, /request\\.resource\\.data\\.actorEmail == request\\.auth\\.token\\.email/);
   assert.match(rules, /allow delete: if false/);
 });
 
