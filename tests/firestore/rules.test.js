@@ -419,3 +419,18 @@ test('explicitly disabled shared-read permission blocks record reads and queries
   await assertFails(getDoc(doc(db, 'shops', 'shop-a', 'records', 'sale-1')));
   await assertFails(getDocs(collection(db, 'shops', 'shop-a', 'records')));
 });
+
+
+test('invitee can read only a pending invitation addressed to their verified email', async () => {
+  await env.withSecurityRulesDisabled(async (context) => {
+    await setDoc(doc(context.firestore(), 'shops', 'shop-a', 'invites', 'encoded-workerA'), {
+      email: 'workerA@example.test', status: 'pending', permissions: { 'records.create': true },
+    });
+    await setDoc(doc(context.firestore(), 'shops', 'shop-a', 'invites', 'encoded-workerB'), {
+      email: 'workerB@example.test', status: 'pending', permissions: { 'records.create': true },
+    });
+  });
+  const workerA = signedIn('workerA');
+  await assertSucceeds(getDoc(doc(workerA, 'shops', 'shop-a', 'invites', 'encoded-workerA')));
+  await assertFails(getDoc(doc(workerA, 'shops', 'shop-a', 'invites', 'encoded-workerB')));
+});
