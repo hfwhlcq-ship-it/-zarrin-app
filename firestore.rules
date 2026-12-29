@@ -13,10 +13,6 @@ service cloud.firestore {
       return /databases/$(database)/documents/shops/$(shopId)/members/$(uid);
     }
 
-    function invitePath(shopId, email) {
-      return /databases/$(database)/documents/shops/$(shopId)/invites/$(email);
-    }
-
     function recordPath(shopId, recordId) {
       return /databases/$(database)/documents/shops/$(shopId)/records/$(recordId);
     }
@@ -35,10 +31,6 @@ service cloud.firestore {
 
     function memberData(shopId) {
       return get(memberPath(shopId, request.auth.uid)).data;
-    }
-
-    function hasRole(shopId, roles) {
-      return isMember(shopId) && memberData(shopId).role in roles;
     }
 
     // Effective permissions are stored per member. UI visibility is never an authorization boundary.
@@ -82,10 +74,6 @@ service cloud.firestore {
         && getAfter(p).data.entityId == entityId
         && getAfter(p).data.revision == revision
         && getAfter(p).data.operation == operation;
-    }
-
-    function validPermissionMap(data) {
-      return ('permissions' in data) && data.permissions is map;
     }
 
     match /users/{uid} {
