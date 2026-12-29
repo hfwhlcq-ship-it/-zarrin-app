@@ -1,17 +1,20 @@
-# Phase 2 — Financial domain and local ledger integration
+# Phase 2 — Financial domain and shared shop data
 
-## Implemented on the feature branch
+## Implemented in source
 
 - Deterministic gold calculations use integer milligrams, thousandths of a karat, basis-point percentages and round-half-up integer toman.
 - Currency totals use fixed-scale quantities and integer toman.
-- New transactions create balanced double-entry journal entries for sales, purchases, molten gold and currency.
-- Partial settlements append separate cash/receivable or payable/cash entries.
+- Transactions create balanced double-entry journals; partial settlements are represented in payment history and the journal model.
 - Cash adjustments and paid expenses create balanced journals.
-- Gold and currency stock movements are persisted separately from the transaction list.
-- Editing a transaction or expense reverses prior journals and stock movements, then posts the revised entry. Deleting a transaction or expense removes it from the active list but retains the audit snapshot and reversal entries.
-- Legacy localStorage transactions, expenses and cash entries are migrated once into the local journal/stock ledgers. Existing backup imports remain accepted; backup format v3 now includes the new ledgers.
-- The daily ledger displays journal totals, stock movement count and local audit event count.
-- Node tests parse the Android WebView inline JavaScript and exercise the legacy financial migration and backup restore paths.
+- Gold and currency stock movements are persisted separately.
+- Editing transactions/expenses reverses prior journals and stock movements before posting the revised entries. Deletion retains audit snapshots and reversal entries.
+- Legacy localStorage transactions, expenses and cash entries are migrated once into the local ledgers. Backup v3 includes all local finance ledgers and older backups remain accepted.
+- Google Credential Manager and FirebaseAuth sign-in/sign-out are implemented in Android source.
+- Android now includes the Firebase Functions SDK and a restricted native bridge for shop creation/update, invitation creation/revocation/acceptance, member access updates and saveFinancialRecord.
+- The WebView now provides shop creation, invitation creation/acceptance and an explicit manual cloud-sync action.
+- Manual sync covers transactions, expenses, cash entries, journals and stock movements. It reads shared records under Firestore membership rules, stores per-record cloud revisions/snapshots, and uses expectedRevision/idempotency on writes.
+- Backend payload validation now includes transaction, expense and cash_entry types. Firestore rules classify those as accounting records.
+- Invitations grant ordinary members shared read, create, update and accounting.post permissions, plus cash/expense create/update permissions. Server-side financial writes retain audit logging and revision checks.
 
 ## Financial data contract
 
@@ -24,35 +27,29 @@
 - Journal entries must balance; corrections use reversals rather than mutating posted journal lines.
 - Stock movements use milligrams of 18-karat-equivalent gold and thousandths of currency units.
 
-## Storage and security boundary
+## Storage, synchronization and security boundary
 
-The current Android WebView stores its ledgers in localStorage. The local audit actor is local-device, not a verified user identity. These local ledgers are useful for single-device accounting and migration, but they are not tamper-proof and are not shared across devices.
+Local records remain available in WebView localStorage. The cloud sync is manual by design; it does not run in the background, to avoid uncontrolled reads/writes and Firebase quota consumption. The sync flow checks remote revisions and avoids overwriting a newer remote record when the local copy has diverged. Conflicts are reported for manual resolution. Attachments and receipts are intentionally excluded from cloud records and remain local to the device.
 
-The Phase 1 Firestore model provides tenant-scoped records, immutable auditLogs and operationReceipts. This phase adds the saveFinancialRecord callable for validated journal, stock_movement, settlement and account records. It enforces accounting.post, records.create/update, idempotency receipts and expectedRevision conflict checks in the emulator.
+The Firebase callable backend is trusted to enforce active shop membership, permissions, idempotency, expectedRevision checks and immutable audit events. Firestore direct reads are restricted by active membership and records.read_all. The local audit actor is still local-device for offline-only activity; cloud writes are attributed to the authenticated Firebase UID in server audit logs.
 
-Google Credential Manager, FirebaseAuth credential exchange, sign-out and a WebView auth-state bridge are implemented in Android source. Firebase/OAuth identifiers are configured as GitHub Actions repository secrets and the build workflow writes them into local.properties at build time. The stable signing workflow was merged, but its signing credentials were exposed in chat and must be rotated before a trusted build/release. Live Google sign-in has not been verified on a device.
+The callable client and shop/invitation UI have not yet been compiled or verified on a real device. Firebase Functions have not been deployed to production. No billing change or paid infrastructure was activated. The new signing key must replace the exposed previous signing credentials before a trusted build. See `docs/ANDROID_SIGNING_ROTATION.md`.
 
-The Android WebView still does not call saveFinancialRecord, and the Android app module does not include Firebase Functions. The callable has not been deployed to a production Firebase project. No Firebase deployment or paid infrastructure was activated. The client cannot safely post financial records until the shop identity and active membership context are available; those are supplied by the shop/membership flow in the multi-user phase.
+## Remaining pre-build and acceptance gates
 
-## Remaining acceptance boundary
-
-Phase 2 local-domain work is implemented, but full acceptance remains open until:
-- The complete emulator-free source suite passes from the repository using `cd functions && npm run test:source`.
-- The full Firebase Emulator Suite test passes; this is separate from the source-only test and should be run only when its resource/quota impact is approved.
-- An actual Android export/import round-trip is verified on a device. This requires an approved APK build and device access; no APK has been built for this task.
-- The Android client is connected to saveFinancialRecord after the shopId/member context and callable deployment are available. Deploying Firebase Functions is an external project action and is not performed without explicit approval; no billing or paid service has been activated.
-- Live multi-device persistence and conflict handling are verified after backend deployment.
+1. Run the full source-only test command: `cd functions && npm run test:source`.
+2. Run the full Firebase Emulator Suite against current backend and rules, and fix any failures.
+3. Resolve Android compile/dependency issues for Firebase Functions and verify JSON conversion in the native bridge.
+4. Verify shop creation, invite acceptance, manual sync, cross-device record merge, edit propagation and revision conflicts on two Android devices after an approved build and backend deployment.
+5. Deploy Firebase Functions only after a separate approval and a check of the Firebase plan and quotas. No production deployment has been performed.
+6. Verify Google sign-in using the new signing certificate. Replace the four GitHub signing secrets with the replacement key values and add the new SHA-1 in Firebase before the next trusted build.
+7. Decide whether attachments require a separate storage design. They are currently not uploaded.
 
 ## Existing verification evidence
 
 - GitHub Actions run #13 (52596133830) passed the callable/domain/WebView syntax suite and Firestore rules suite, including saveFinancialRecord create/idempotency/update/stale-version/permission cases.
-- GitHub Actions run #14 (52596476839) passed reconciliation fixtures for sale, two partial settlements, purchase, expense, account balances and reversal of posted transaction/settlement entries.
+- GitHub Actions run #14 (52596476839) passed reconciliation fixtures for sale, two partial settlements, purchase, expense, account balances and reversal.
 - GitHub Actions run #15 (52597499130) passed legacy sale/expense/cash migration idempotency and v3 backup ledger-field/older-backup compatibility tests.
-- The existing migration test is source-level Node validation; it does not replace an actual Android export/import round-trip.
-- The new backup test's three cases passed in a local isolated Node harness using the exact `exportData` and `importData` function bodies from the WebView source. This was not a full repository run or an Android device test.
-
-## Additional work in progress
-
-- Added `functions/test/webview-backup-roundtrip.test.js` to exercise v3 backup export, v3 restore, legacy backup restore and invalid-backup rejection using the actual WebView function bodies.
-- Added `npm run test:source` so both WebView source test files can be run without starting Firebase emulators. The repository-level command remains to be run.
-- No GitHub Actions run, APK build or Firebase deployment was started for this work.
+- The new backup test's three cases passed in a local isolated Node harness using the exact exportData/importData function bodies. This was not a full repository run or an Android device test.
+- Added source-level cloud-sync coverage for the Android callable bridge, shop/invitation UI, backend financial record types and Firestore permission boundary. The full repository source command has not yet been run.
+- No GitHub Actions run, APK build or Firebase deployment was started for the current changes.
