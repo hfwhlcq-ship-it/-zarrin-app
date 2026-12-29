@@ -14,7 +14,7 @@ test('Android exposes only the intended authenticated Firebase callables', () =>
   assert.match(java, /FirebaseFunctions\.getInstance\(\)/);
   assert.match(java, /"createShop".*"updateShop".*"createInvite"/s);
   assert.match(java, /"acceptInvite".*"updateMemberAccess".*"saveFinancialRecord"/s);
-  assert.match(java, /loadShopRecords/);
+  assert.match(java, /loadShopRecords/);\n  assert.match(java, /loadShopAudit/);
   assert.match(java, /FirebaseFirestore\.getInstance\(\)/);
   assert.match(java, /firebaseAuth\.getCurrentUser\(\) == null/);
 });
@@ -49,7 +49,7 @@ test('Firestore keeps shared financial record access behind active membership pe
   assert.match(rules, /function canReadRecord\(shopId\)/);
   assert.match(rules, /permissionEnabledByDefault\(shopId, 'records\.read_all'\)/);
   assert.match(rules, /hasPermission\(shopId, 'accounting\.post'\)/);
-  assert.match(rules, /'tombstone'/);
+  assert.match(rules, /'tombstone'/);\n  assert.match(rules, /request\\.resource\\.data\\.actorEmail == request\\.auth\\.token\\.email/);
   assert.match(rules, /allow delete: if false/);
 });
 
