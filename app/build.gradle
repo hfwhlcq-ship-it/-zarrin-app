@@ -29,10 +29,10 @@ android {
         versionCode 1
         versionName '1.0'
 
-        buildConfigField "String", "FIREBASE_API_KEY", "\"\${configValue('zarrin.firebaseApiKey')}\""
-        buildConfigField "String", "FIREBASE_APP_ID", "\"\${configValue('zarrin.firebaseAppId')}\""
-        buildConfigField "String", "FIREBASE_PROJECT_ID", "\"\${configValue('zarrin.firebaseProjectId')}\""
-        buildConfigField "String", "GOOGLE_WEB_CLIENT_ID", "\"\${configValue('zarrin.googleWebClientId')}\""
+        buildConfigField "String", "FIREBASE_API_KEY", "\"${configValue('zarrin.firebaseApiKey')}\""
+        buildConfigField "String", "FIREBASE_APP_ID", "\"${configValue('zarrin.firebaseAppId')}\""
+        buildConfigField "String", "FIREBASE_PROJECT_ID", "\"${configValue('zarrin.firebaseProjectId')}\""
+        buildConfigField "String", "GOOGLE_WEB_CLIENT_ID", "\"${configValue('zarrin.googleWebClientId')}\""
     }
 
     if (hasStableSigning) {
