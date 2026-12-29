@@ -38,10 +38,10 @@ jobs:
           fi
 
           {
-            printf 'zarrin.firebaseApiKey=%s\\n' "$FIREBASE_API_KEY"
-            printf 'zarrin.firebaseAppId=%s\\n' "$FIREBASE_APP_ID"
-            printf 'zarrin.firebaseProjectId=%s\\n' "$FIREBASE_PROJECT_ID"
-            printf 'zarrin.googleWebClientId=%s\\n' "$GOOGLE_WEB_CLIENT_ID"
+            printf 'zarrin.firebaseApiKey=%s\n' "$FIREBASE_API_KEY"
+            printf 'zarrin.firebaseAppId=%s\n' "$FIREBASE_APP_ID"
+            printf 'zarrin.firebaseProjectId=%s\n' "$FIREBASE_PROJECT_ID"
+            printf 'zarrin.googleWebClientId=%s\n' "$GOOGLE_WEB_CLIENT_ID"
           } > local.properties
           chmod 600 local.properties
 
