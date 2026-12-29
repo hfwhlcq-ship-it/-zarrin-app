@@ -492,3 +492,31 @@ test('user cannot change the email bound to their authenticated identity', async
   }));
   await assertFails(updateDoc(userRef, { email: 'other@example.test' }));
 });
+
+
+test('audit events are immutable after creation', async () => {
+  await env.withSecurityRulesDisabled(async (context) => {
+    await setDoc(doc(context.firestore(), 'shops', 'shop-a', 'auditLogs', 'seed-audit'), {
+      shopId: 'shop-a', auditId: 'seed-audit', actorUid: 'owner',
+      entityId: 'sale-1', revision: 1, operationId: 'seed-op',
+      operation: 'create', before: null, after: { id: 'sale-1' },
+    });
+  });
+  const db = signedIn('owner');
+  const ref = doc(db, 'shops', 'shop-a', 'auditLogs', 'seed-audit');
+  await assertFails(updateDoc(ref, { operation: 'update' }));
+  await assertFails(deleteDoc(ref));
+});
+
+test('idempotency receipts are immutable after creation', async () => {
+  await env.withSecurityRulesDisabled(async (context) => {
+    await setDoc(doc(context.firestore(), 'shops', 'shop-a', 'operationReceipts', 'seed-receipt'), {
+      shopId: 'shop-a', operationId: 'seed-receipt', actorUid: 'owner',
+      entityId: 'sale-1', revision: 1, operation: 'create',
+    });
+  });
+  const db = signedIn('owner');
+  const ref = doc(db, 'shops', 'shop-a', 'operationReceipts', 'seed-receipt');
+  await assertFails(updateDoc(ref, { revision: 2 }));
+  await assertFails(deleteDoc(ref));
+});
