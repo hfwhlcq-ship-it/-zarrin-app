@@ -59,6 +59,21 @@ test('trusted callable lifecycle: shop, invitation, membership audit and five-de
   const inviteId = invite.body.result.inviteId;
   assert.ok(inviteId);
 
+  const revokedInvite = await call('createInvite', owner.idToken, {
+    shopId, email: `revoke-${crypto.randomUUID()}@example.test`,
+    permissions: { 'records.read_all': true }
+  });
+  assert.equal(revokedInvite.status, 200, JSON.stringify(revokedInvite.body));
+  const revokeInviteResult = await call('revokeInvite', owner.idToken, {
+    shopId, inviteId: revokedInvite.body.result.inviteId
+  });
+  assert.equal(revokeInviteResult.status, 200, JSON.stringify(revokeInviteResult.body));
+
+  const shopUpdate = await call('updateShop', owner.idToken, {
+    shopId, change: { name: 'Zarrin Emulator Shop Updated', phone: '+3580000000' }
+  });
+  assert.equal(shopUpdate.status, 200, JSON.stringify(shopUpdate.body));
+
   const escalated = await call('createInvite', owner.idToken, {
     shopId, email: `elevated-${crypto.randomUUID()}@example.test`,
     permissions: { 'devices.revoke': true }
