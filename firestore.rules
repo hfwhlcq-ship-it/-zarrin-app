@@ -145,6 +145,8 @@ service cloud.firestore {
         allow create: if permissionEnabledByDefault(shopId, 'records.create')
           && request.resource.data.shopId == shopId
           && request.resource.data.type is string
+          && request.resource.data.operationId is string
+          && request.resource.data.lastAuditId is string
           && request.resource.data.type.size() > 0
           && request.resource.data.operationId.size() > 0
           && request.resource.data.lastAuditId.size() > 0
