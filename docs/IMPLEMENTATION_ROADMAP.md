@@ -23,14 +23,15 @@ Acceptance: **completed by source inspection and documentation**. Build/device b
 - [x] Restrict member creation to owner bootstrap or accepted email-bound invitations; add initial shop/member protection.
 - [x] Close direct client mutation of member roles/permissions/status until an audited trusted backend operation exists.
 - [x] Close direct client device-slot writes until trusted server-side seat-limit and uniqueness enforcement exists.
-- [ ] Implement trusted audited membership mutations and trusted atomic device-slot allocation/revocation.
+- [x] Implement trusted callable source for shop creation/profile updates, invitation create/accept/revoke, member access changes and device registration/heartbeat/revocation; each administrative mutation writes an audit event atomically.
+- [ ] Execute callable integration tests in local Auth/Firestore/Functions emulators and fix all failures.
 - [x] Add an initial local Firestore Emulator test harness for shared reads, tenant isolation, anonymous denial, audited create, create restriction, invitation bypass denial and self-permission-change denial.
 - [ ] Execute the emulator suite, fix all failures, and expand tests for suspended members, update/delete/restore, invite acceptance, audit forgery and query behavior.
 - [x] Add negative tests proving direct member-permission mutation and client device-slot registration are denied (not yet executed).
 
-Evidence: [Phase 1 Data Model](PHASE_1_DATA_MODEL.md), [Phase 1 Repository Audit](PHASE_1_REPOSITORY_AUDIT.md), `firestore.rules`, and `tests/firestore/rules.test.js`. The emulator harness and expanded test cases have been added but have not been executed; the rules and trusted callable functions are not a verified security boundary. Cloud Functions are local-source only and must not be deployed without explicit billing approval. Direct membership changes and device-slot writes are intentionally fail-closed pending trusted backend operations.
+Evidence: [Phase 1 Data Model](PHASE_1_DATA_MODEL.md), [Phase 1 Repository Audit](PHASE_1_REPOSITORY_AUDIT.md), `firestore.rules`, `functions/index.js`, `tests/firestore/rules.test.js`, and `functions/test/`. Static JavaScript/JSON syntax checks passed in source inspection. Firestore Rules and callable integration tests have not run in Emulator; the rules and backend are not yet a verified security boundary. Firebase callable deployment is not authorized because it requires a billing-enabled plan.
 
-Acceptance: **not complete**. No emulator tests have run; audit coverage and strict mutation validation remain open.
+Acceptance: **not complete**. Implementation source and test cases exist, but no emulator tests have run. Do not connect real shop data or claim production security until the local emulator suites pass and a cost-approved trusted deployment path is selected.
 
 ## Phase 2 — Financial domain and accounting
 - [ ] Use integer money units and fixed-precision weights/assay values.
