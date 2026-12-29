@@ -59,6 +59,12 @@ test('trusted callable lifecycle: shop, invitation, membership audit and five-de
   const inviteId = invite.body.result.inviteId;
   assert.ok(inviteId);
 
+  const escalated = await call('createInvite', owner.idToken, {
+    shopId, email: `elevated-${crypto.randomUUID()}@example.test`,
+    permissions: { 'devices.revoke': true }
+  });
+  assert.notEqual(escalated.status, 200);
+
   const accepted = await call('acceptInvite', invited.idToken, { shopId, inviteId });
   assert.equal(accepted.status, 200, JSON.stringify(accepted.body));
   assert.equal(accepted.body.result.accepted, true);
@@ -66,6 +72,11 @@ test('trusted callable lifecycle: shop, invitation, membership audit and five-de
   const wrongAccount = await createVerifiedUser('intruder');
   const denied = await call('acceptInvite', wrongAccount.idToken, { shopId, inviteId });
   assert.notEqual(denied.status, 200);
+
+  const selfChange = await call('updateMemberAccess', owner.idToken, {
+    shopId, targetUid: owner.uid, change: { status: 'suspended' }
+  });
+  assert.notEqual(selfChange.status, 200);
 
   const accessChange = await call('updateMemberAccess', owner.idToken, {
     shopId, targetUid: invited.uid, change: { status: 'suspended' }
