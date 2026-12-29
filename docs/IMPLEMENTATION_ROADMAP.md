@@ -16,15 +16,18 @@ Evidence: [Phase 1 Repository Audit](PHASE_1_REPOSITORY_AUDIT.md). The audit ide
 Acceptance: **completed by source inspection and documentation**. Build/device behavior remains unverified.
 
 ## Phase 1 — Data model and authorization
-- [ ] Define tenant-scoped collections and stable IDs.
-- [ ] Define effective per-member permission map and role templates.
-- [ ] Add read-all/read-own and create/update/soft-delete permissions separately.
-- [ ] Enforce permissions in Firestore rules, not only in UI.
-- [ ] Protect shop ownership, invites, membership and permission updates.
+- [x] Define tenant-scoped collections and stable IDs (schema contract documented).
+- [x] Define effective per-member permission map and role templates.
+- [x] Add shared read/create defaults and separate update/soft-delete/restore permissions in the initial rules.
+- [x] Enforce initial permission checks in Firestore rules, not only in UI.
+- [x] Restrict member creation to owner bootstrap or accepted email-bound invitations; add initial shop/member protection.
+- [ ] Complete strict field-diff protections for all membership/device/record mutations and audit every permission change.
 - [ ] Add emulator tests for allowed and denied access, including cross-tenant access.
-- [ ] Add audit events for permission changes.
+- [ ] Validate rules and query behavior against the Emulator Suite.
 
-Acceptance: direct unauthorized reads/writes are denied; shop A cannot access shop B; a member cannot elevate their own permissions.
+Evidence: [Phase 1 Data Model](PHASE_1_DATA_MODEL.md), [Phase 1 Repository Audit](PHASE_1_REPOSITORY_AUDIT.md), and the current `firestore.rules`. The current rules are an initial foundation, not a verified security boundary.
+
+Acceptance: **not complete**. No emulator tests have run; audit coverage and strict mutation validation remain open.
 
 ## Phase 2 — Financial domain and accounting
 - [ ] Use integer money units and fixed-precision weights/assay values.
