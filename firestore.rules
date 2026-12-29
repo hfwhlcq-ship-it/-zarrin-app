@@ -13,6 +13,9 @@ service cloud.firestore {
     function invitePath(shopId, email) {
       return /databases/$(database)/documents/shops/$(shopId)/invites/$(email);
     }
+    function recordPath(shopId, recordId) {
+      return /databases/$(database)/documents/shops/$(shopId)/records/$(recordId);
+    }
     function isMember(shopId) {
       return signedIn() && exists(memberPath(shopId, request.auth.uid))
         && get(memberPath(shopId, request.auth.uid)).data.status == 'active';
@@ -136,8 +139,18 @@ service cloud.firestore {
           && request.resource.data.auditId == auditId
           && request.resource.data.entityId is string
           && request.resource.data.revision is int
-          && existsAfter(/databases/$(database)/documents/shops/$(shopId)/records/$(request.resource.data.entityId))
-          && getAfter(/databases/$(database)/documents/shops/$(shopId)/records/$(request.resource.data.entityId)).data.lastAuditId == auditId;
+          && request.resource.data.operation in ['create', 'update', 'soft_delete']
+          && request.resource.data.after == getAfter(recordPath(shopId, request.resource.data.entityId)).data
+          && getAfter(recordPath(shopId, request.resource.data.entityId)).data.lastAuditId == auditId
+          && (
+            (request.resource.data.operation == 'create'
+              && !exists(recordPath(shopId, request.resource.data.entityId))
+              && request.resource.data.before == null)
+            ||
+            (request.resource.data.operation in ['update', 'soft_delete']
+              && exists(recordPath(shopId, request.resource.data.entityId))
+              && request.resource.data.before == get(recordPath(shopId, request.resource.data.entityId)).data)
+          );
         allow update, delete: if false;
       }
     }
