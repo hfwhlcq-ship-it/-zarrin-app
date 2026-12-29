@@ -17,15 +17,17 @@ async function createVerifiedUser(label) {
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ email, password, returnSecureToken: true })
   });
-  assert.equal(signup.ok, true, await signup.text());
-  const account = await signup.json();
+  const signupText = await signup.text();
+  assert.equal(signup.ok, true, signupText);
+  const account = JSON.parse(signupText);
   const verify = await fetch(`${authBase}/accounts:update?key=${apiKey}`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ idToken: account.idToken, emailVerified: true, returnSecureToken: true })
   });
-  assert.equal(verify.ok, true, await verify.text());
-  const verified = await verify.json();
+  const verifyText = await verify.text();
+  assert.equal(verify.ok, true, verifyText);
+  const verified = JSON.parse(verifyText);
   return { email, idToken: verified.idToken, uid: verified.localId };
 }
 
