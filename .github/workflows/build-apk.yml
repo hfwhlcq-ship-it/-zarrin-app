@@ -32,17 +32,42 @@ jobs:
           FIREBASE_PROJECT_ID: ${{ secrets.ZARRIN_FIREBASE_PROJECT_ID }}
           GOOGLE_WEB_CLIENT_ID: ${{ secrets.ZARRIN_GOOGLE_WEB_CLIENT_ID }}
         run: |
+          set -euo pipefail
           if [ -z "$FIREBASE_API_KEY" ] || [ -z "$FIREBASE_APP_ID" ] || [ -z "$FIREBASE_PROJECT_ID" ] || [ -z "$GOOGLE_WEB_CLIENT_ID" ]; then
-            echo "::warning::Firebase secrets are incomplete. This APK will build without Google sign-in configuration."
-            exit 0
+            echo "::error::Firebase secrets are incomplete. Refusing to build an APK without Google sign-in configuration."
+            exit 1
           fi
 
           {
-            printf 'zarrin.firebaseApiKey=%s\n' "$FIREBASE_API_KEY"
-            printf 'zarrin.firebaseAppId=%s\n' "$FIREBASE_APP_ID"
-            printf 'zarrin.firebaseProjectId=%s\n' "$FIREBASE_PROJECT_ID"
-            printf 'zarrin.googleWebClientId=%s\n' "$GOOGLE_WEB_CLIENT_ID"
+            printf 'zarrin.firebaseApiKey=%s\\n' "$FIREBASE_API_KEY"
+            printf 'zarrin.firebaseAppId=%s\\n' "$FIREBASE_APP_ID"
+            printf 'zarrin.firebaseProjectId=%s\\n' "$FIREBASE_PROJECT_ID"
+            printf 'zarrin.googleWebClientId=%s\\n' "$GOOGLE_WEB_CLIENT_ID"
           } > local.properties
+          chmod 600 local.properties
+
+      - name: Configure stable Android signing
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ZARRIN_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ZARRIN_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ZARRIN_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ZARRIN_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$KEYSTORE_PASSWORD" ] || [ -z "$KEY_ALIAS" ] || [ -z "$KEY_PASSWORD" ]; then
+            echo "::error::Stable signing secrets are incomplete. Refusing to create an APK with a temporary debug certificate."
+            exit 1
+          fi
+
+          mkdir -p keystore
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > keystore/zarrin-upload.jks
+          chmod 600 keystore/zarrin-upload.jks
+          {
+            printf 'zarrin.signingStoreFile=keystore/zarrin-upload.jks\\n'
+            printf 'zarrin.signingStorePassword=%s\\n' "$KEYSTORE_PASSWORD"
+            printf 'zarrin.signingKeyAlias=%s\\n' "$KEY_ALIAS"
+            printf 'zarrin.signingKeyPassword=%s\\n' "$KEY_PASSWORD"
+          } >> local.properties
           chmod 600 local.properties
 
       - name: Build APK
