@@ -46,8 +46,11 @@ service cloud.firestore {
     // Shared shop records are visible to every active member by default.
     // An explicit false permission can restrict a member if the owner configures it.
     function permissionEnabledByDefault(shopId, permission) {
-      let permissions = memberData(shopId).permissions;
-      return !(permission in permissions) || permissions[permission] == true;
+      return isMember(shopId)
+        && ('permissions' in memberData(shopId))
+        && memberData(shopId).permissions is map
+        && (!(permission in memberData(shopId).permissions)
+          || memberData(shopId).permissions[permission] == true);
     }
 
     function canReadRecord(shopId) {
@@ -73,7 +76,7 @@ service cloud.firestore {
     }
 
     match /shops/{shopId} {
-      allow read: if hasPermission(shopId, 'shop.read');
+      allow read: if isMember(shopId);
       allow create: if signedIn()
         && request.resource.data.ownerUid == request.auth.uid
         && request.resource.data.status == 'active';
@@ -95,9 +98,6 @@ service cloud.firestore {
               && existsAfter(shopPath(shopId))
               && getAfter(shopPath(shopId)).data.ownerUid == request.auth.uid
               && request.resource.data.role == 'owner')
-            ||
-            (hasPermission(shopId, 'members.invite')
-              && request.resource.data.role in ['admin', 'member'])
             ||
             (signedIn()
               && exists(invitePath(shopId, request.auth.token.email))
