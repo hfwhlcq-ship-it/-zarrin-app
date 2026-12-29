@@ -36,8 +36,8 @@ Phase 2 local-domain work is ready for automated validation, but it is not compl
 - The WebView syntax and financial domain tests pass in GitHub Actions.
 - The reviewed reconciliation fixture for sale, two partial settlements, purchase, expense and reversal passes in GitHub Actions run #14.
 - Emulator tests verify financial record permissions, saveFinancialRecord create/update, idempotency, stale-revision rejection and immutable audit/idempotency behavior.
-- Migration and backup round-trip tests with representative legacy data remain outstanding.
+- Added `functions/test/webview-finance-migration.test.js` to exercise legacy sale/expense/cash migration, verify repeated migration is idempotent, and assert v3 backup ledger fields plus compatibility with older backup payloads. This is a source-level Node test; it does not replace a real Android export/import round-trip test.
 
 GitHub Actions run #13 (52596133830) passed the callable/domain/WebView syntax suite and Firestore rules suite, including the new saveFinancialRecord create/idempotency/update/stale-version/permission cases. GitHub Actions run #14 (52596476839) passed the new reconciliation fixtures for sale, two partial settlements, purchase, expense, account balances and reversal of posted transaction/settlement entries.
 
-No APK build, Android device test or production deployment has been run.
+The repository has no `google-services.json` and no `local.properties` is committed (correctly); the Android build reads Firebase API key, app ID, project ID and Google Web Client ID from local properties. The WebView also has no call to `saveFinancialRecord`, and the Android app module does not include Firebase Functions. Therefore live callable integration cannot be configured or verified from the current repository state. No APK build, Android device test or production deployment has been run.
