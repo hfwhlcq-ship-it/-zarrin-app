@@ -126,6 +126,10 @@ exports.updateShop = onCall(async (request) => {
   if (change.settings !== undefined && (!change.settings || typeof change.settings !== 'object' || Array.isArray(change.settings))) {
     fail('invalid-argument', 'تنظیمات فروشگاه معتبر نیست.');
   }
+  const safeChange = { ...change };
+  if (safeChange.name !== undefined) safeChange.name = cleanText(safeChange.name, 120);
+  if (safeChange.address !== undefined) safeChange.address = cleanText(safeChange.address, 500);
+  if (safeChange.phone !== undefined) safeChange.phone = cleanText(safeChange.phone, 40);
   const shopRef = db.doc(`shops/${shopId}`);
   await db.runTransaction(async tx => {
     const memberRef = db.doc(`shops/${shopId}/members/${actor.uid}`);
@@ -136,13 +140,13 @@ exports.updateShop = onCall(async (request) => {
     }
     if (!shopSnap.exists || shopSnap.data().status !== 'active') fail('not-found', 'فروشگاه فعال پیدا نشد.');
     const before = shopSnap.data();
-    const after = { ...change, updatedAt: FieldValue.serverTimestamp(), updatedBy: actor.uid };
+    const after = { ...safeChange, updatedAt: FieldValue.serverTimestamp(), updatedBy: actor.uid };
     tx.update(shopRef, after);
     const audit = auditRef(shopId);
     tx.create(audit, auditData({
       shopId, actorUid: actor.uid, entityId: shopId, operation: 'shop_updated',
       before: { name: before.name, address: before.address || null, phone: before.phone || null, settings: before.settings || null },
-      after: { ...after, updatedAt: undefined }
+      after: { ...before, ...safeChange, updatedBy: actor.uid }
     }));
   });
   return { updated: true };
