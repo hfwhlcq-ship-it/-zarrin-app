@@ -147,3 +147,30 @@ test('cloud tombstones prevent deleted transactions from reappearing on another 
   assert.equal(context.transactions.length, 0);
   assert.equal(calls.length, 0, 'an already-synced tombstone must not be written again');
 });
+
+test('local offline deletion is uploaded as a tombstone without resurrecting the record', async () => {
+  const html = read('app/src/main/assets/index.html');
+  const start = html.indexOf('async function syncCloudRecords(){');
+  const end = html.indexOf('\nfunction setDates()', start);
+  const source = html.slice(start, end);
+  const before = { id: 7, kind: 'sale', date: '2026-12-30', total: 700 };
+  const tombstone = { targetRecordId: 'tx-7', targetType: 'transaction', deletedAt: '2026-12-30T00:00:00Z', before };
+  const calls = [];
+  const context = {
+    zarrinAuthState: { status: 'signed_in' }, cloudShopId: 'shop-1',
+    transactions: [], expenses: [], cashEntries: [], financeJournals: [], stockMovements: [],
+    cloudRevisions: { 'tx-7': 1 }, cloudSnapshots: { 'tx-7': JSON.stringify(before) }, cloudTombstones: { 'tx-7': tombstone },
+    window: { crypto: null }, Math, Date, JSON, Map, Array, Number, String,
+    cloudRecordId: (type, item) => ({ transaction: 'tx-', expense: 'expense-', cash_entry: 'cash-', journal: 'journal-', stock_movement: 'stock-' }[type]) + String(item.id),
+    cloudPayload: (type, item) => { const data = JSON.parse(JSON.stringify(item)); delete data.attachments; delete data.receipt; return data; },
+    loadNativeRecords: async () => [{ id: 'tx-7', type: 'transaction', revision: 1, data: before }],
+    callNativeFunction: async (name, payload) => { calls.push({ name, payload }); return { revision: 1 }; },
+    setCloudStatus: () => {}, localStorage: { setItem: () => {} }, saveAll: () => {}, refresh: () => {}, alert: () => {}
+  };
+  require('node:vm').runInNewContext(source + '\nthis.runSync = syncCloudRecords;', context);
+  await context.runSync();
+  assert.equal(context.transactions.length, 0);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].payload.recordType, 'tombstone');
+  assert.equal(calls[0].payload.payload.targetRecordId, 'tx-7');
+});
