@@ -68,6 +68,16 @@ service cloud.firestore {
         && getAfter(p).data.operationId == operationId;
     }
 
+    function receiptAfter(shopId, operationId, entityId, revision, operation) {
+      let p = /databases/$(database)/documents/shops/$(shopId)/operationReceipts/$(operationId);
+      return existsAfter(p)
+        && getAfter(p).data.operationId == operationId
+        && getAfter(p).data.actorUid == request.auth.uid
+        && getAfter(p).data.entityId == entityId
+        && getAfter(p).data.revision == revision
+        && getAfter(p).data.operation == operation;
+    }
+
     function validPermissionMap(data) {
       return ('permissions' in data) && data.permissions is map;
     }
@@ -141,7 +151,8 @@ service cloud.firestore {
           && request.resource.data.revision == 1
           && request.resource.data.lastAuditId is string
           && request.resource.data.operationId is string
-          && auditAfter(shopId, request.resource.data.lastAuditId, recordId, 1, 'create', request.resource.data.operationId);
+          && auditAfter(shopId, request.resource.data.lastAuditId, recordId, 1, 'create', request.resource.data.operationId)
+          && receiptAfter(shopId, request.resource.data.operationId, recordId, 1, 'create');
         allow update: if isMember(shopId)
           && request.resource.data.shopId == resource.data.shopId
           && request.resource.data.shopId == shopId
@@ -156,6 +167,10 @@ service cloud.firestore {
             request.resource.data.get('deletedAt', null) != resource.data.get('deletedAt', null)
               ? (request.resource.data.get('deletedAt', null) == null ? 'restore' : 'soft_delete')
               : 'update', request.resource.data.operationId)
+          && receiptAfter(shopId, request.resource.data.operationId, recordId, request.resource.data.revision,
+            request.resource.data.get('deletedAt', null) != resource.data.get('deletedAt', null)
+              ? (request.resource.data.get('deletedAt', null) == null ? 'restore' : 'soft_delete')
+              : 'update')
           && (
             (request.resource.data.get('deletedAt', null) != resource.data.get('deletedAt', null)
               && request.resource.data.get('deletedAt', null) != null
@@ -169,6 +184,22 @@ service cloud.firestore {
               && hasPermission(shopId, 'records.update'))
           );
         allow delete: if false;
+      }
+
+      match /operationReceipts/{operationId} {
+        allow read: if isMember(shopId)
+          && (resource.data.actorUid == request.auth.uid || hasPermission(shopId, 'audit.read'));
+        allow create: if isMember(shopId)
+          && request.resource.data.shopId == shopId
+          && request.resource.data.operationId == operationId
+          && request.resource.data.actorUid == request.auth.uid
+          && request.resource.data.entityId is string
+          && request.resource.data.revision is int
+          && request.resource.data.operation in ['create', 'update', 'soft_delete', 'restore']
+          && getAfter(recordPath(shopId, request.resource.data.entityId)).data.operationId == operationId
+          && getAfter(recordPath(shopId, request.resource.data.entityId)).data.revision == request.resource.data.revision
+          && getAfter(recordPath(shopId, request.resource.data.entityId)).data.lastAuditId is string;
+        allow update, delete: if false;
       }
 
       match /auditLogs/{auditId} {
