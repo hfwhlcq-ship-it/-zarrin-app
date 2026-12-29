@@ -4,22 +4,22 @@ service cloud.firestore {
     function signedIn() {
       return request.auth != null && request.auth.token.email_verified == true;
     }
-
-    function memberPath(shopId) {
-      return /databases/$(database)/documents/shops/$(shopId)/members/$(request.auth.uid);
+    function shopPath(shopId) {
+      return /databases/$(database)/documents/shops/$(shopId);
     }
-
+    function memberPath(shopId, uid) {
+      return /databases/$(database)/documents/shops/$(shopId)/members/$(uid);
+    }
+    function invitePath(shopId, email) {
+      return /databases/$(database)/documents/shops/$(shopId)/invites/$(email);
+    }
     function isMember(shopId) {
-      return signedIn()
-        && exists(memberPath(shopId))
-        && get(memberPath(shopId)).data.status == 'active';
+      return signedIn() && exists(memberPath(shopId, request.auth.uid))
+        && get(memberPath(shopId, request.auth.uid)).data.status == 'active';
     }
-
     function hasRole(shopId, roles) {
-      return isMember(shopId)
-        && get(memberPath(shopId)).data.role in roles;
+      return isMember(shopId) && get(memberPath(shopId, request.auth.uid)).data.role in roles;
     }
-
     function auditAfter(shopId, auditId, entityId, revision) {
       let p = /databases/$(database)/documents/shops/$(shopId)/auditLogs/$(auditId);
       return existsAfter(p)
@@ -45,32 +45,48 @@ service cloud.firestore {
       match /members/{uid} {
         allow read: if isMember(shopId)
           && (request.auth.uid == uid || hasRole(shopId, ['owner', 'admin']));
-        allow create: if hasRole(shopId, ['owner', 'admin'])
-          && request.resource.data.uid == uid
+        allow create: if request.resource.data.uid == uid
           && request.resource.data.status == 'active'
-          && request.resource.data.role in ['admin', 'member'];
+          && (
+            (signedIn() && uid == request.auth.uid
+              && existsAfter(shopPath(shopId))
+              && getAfter(shopPath(shopId)).data.ownerUid == request.auth.uid
+              && request.resource.data.role == 'owner')
+            ||
+            (hasRole(shopId, ['owner', 'admin'])
+              && request.resource.data.role in ['admin', 'member'])
+            ||
+            (signedIn()
+              && exists(invitePath(shopId, request.auth.token.email))
+              && get(invitePath(shopId, request.auth.token.email)).data.status == 'pending'
+              && get(invitePath(shopId, request.auth.token.email)).data.status == 'pending'
+              && request.resource.data.role == 'member'
+              && getAfter(invitePath(shopId, request.auth.token.email)).data.status == 'accepted')
+          );
         allow update: if hasRole(shopId, ['owner', 'admin'])
+          && resource.data.role != 'owner'
           && request.resource.data.uid == resource.data.uid
           && request.resource.data.role in ['admin', 'member']
           && request.resource.data.status in ['active', 'suspended'];
         allow delete: if false;
       }
 
-      match /invites/{inviteId} {
+      match /invites/{email} {
         allow read: if hasRole(shopId, ['owner', 'admin'])
-          || (signedIn()
+          || (signedIn() && email == request.auth.token.email
             && resource.data.email == request.auth.token.email
             && resource.data.status == 'pending');
         allow create: if hasRole(shopId, ['owner', 'admin'])
-          && request.resource.data.status == 'pending'
-          && request.resource.data.email is string;
+          && email == request.resource.data.email
+          && request.resource.data.status == 'pending';
         allow update: if signedIn()
-          && resource.data.status == 'pending'
+          && email == request.auth.token.email
           && resource.data.email == request.auth.token.email
+          && resource.data.status == 'pending'
           && request.resource.data.status == 'accepted'
           && request.resource.data.email == resource.data.email
-          && existsAfter(/databases/$(database)/documents/shops/$(shopId)/members/$(request.auth.uid))
-          && getAfter(/databases/$(database)/documents/shops/$(shopId)/members/$(request.auth.uid)).data.status == 'active';
+          && existsAfter(memberPath(shopId, request.auth.uid))
+          && getAfter(memberPath(shopId, request.auth.uid)).data.status == 'active';
         allow delete: if hasRole(shopId, ['owner', 'admin']);
       }
 
@@ -79,19 +95,16 @@ service cloud.firestore {
           return slotId in ['slot-1', 'slot-2', 'slot-3', 'slot-4', 'slot-5'];
         }
         allow read: if isMember(shopId);
-        allow create: if isMember(shopId)
-          && validSlot()
+        allow create: if isMember(shopId) && validSlot()
           && request.resource.data.uid == request.auth.uid
           && request.resource.data.deviceKey is string
           && request.resource.data.status == 'active';
-        allow update: if isMember(shopId)
-          && validSlot()
+        allow update: if isMember(shopId) && validSlot()
           && resource.data.uid == request.auth.uid
           && request.resource.data.uid == request.auth.uid
           && request.resource.data.deviceKey == resource.data.deviceKey;
-        allow delete: if isMember(shopId)
-          && validSlot()
-          && resource.data.uid == request.auth.uid;
+        allow delete: if hasRole(shopId, ['owner', 'admin'])
+          && validSlot();
       }
 
       match /entitlements/{entitlementId} {
