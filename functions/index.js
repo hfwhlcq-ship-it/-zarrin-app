@@ -96,7 +96,10 @@ exports.createShop = onCall(async (request) => {
     tx.create(audit, auditData({
       shopId: shopRef.id, actorUid: actor.uid, entityId: actor.uid,
       operation: 'member_joined', before: null,
-      after: { uid: actor.uid, role: 'owner', status: 'active', permissions: { ...OWNER_PERMISSIONS } }
+      after: {
+        uid: actor.uid, email: actor.email, role: 'owner', status: 'active',
+        permissions: { ...OWNER_PERMISSIONS }, createdAt: now, updatedAt: now, createdBy: actor.uid
+      }
     }));
   });
   return { shopId: shopRef.id };
@@ -146,7 +149,7 @@ exports.updateShop = onCall(async (request) => {
     tx.create(audit, auditData({
       shopId, actorUid: actor.uid, entityId: shopId, operation: 'shop_updated',
       before: { name: before.name, address: before.address || null, phone: before.phone || null, settings: before.settings || null },
-      after: { ...before, ...safeChange, updatedBy: actor.uid }
+      after: { ...before, ...safeChange, updatedBy: actor.uid, updatedAt: after.updatedAt }
     }));
   });
   return { updated: true };
@@ -187,7 +190,7 @@ exports.createInvite = onCall(async (request) => {
     tx.create(audit, auditData({
       shopId, actorUid: actor.uid, entityId: inviteId, operation: 'invite_created',
       before: current.exists ? current.data() : null,
-      after: { email, permissions, role: 'member', status: 'pending', invitedBy: actor.uid }
+      after
     }));
   });
   return { inviteId };
@@ -214,7 +217,8 @@ exports.revokeInvite = onCall(async (request) => {
     const audit = auditRef(shopId);
     tx.create(audit, auditData({
       shopId, actorUid: actor.uid, entityId: inviteId, operation: 'invite_revoked',
-      before, after: { email: before.email, status: 'revoked', revokedBy: actor.uid }
+      before,
+      after: { ...before, status: 'revoked', revokedBy: actor.uid, revokedAt: FieldValue.serverTimestamp() }
     }));
   });
   return { revoked: true };
@@ -249,7 +253,7 @@ exports.acceptInvite = onCall(async (request) => {
     const audit = auditRef(shopId);
     tx.create(audit, auditData({
       shopId, actorUid: actor.uid, entityId: actor.uid, operation: 'member_joined',
-      before: null, after: { uid: actor.uid, email: actor.email, role: 'member', status: 'active', permissions: member.permissions }
+      before: null, after: member
     }));
   });
   return { accepted: true };
@@ -297,8 +301,8 @@ exports.updateMemberAccess = onCall(async (request) => {
     const audit = auditRef(shopId);
     tx.create(audit, auditData({
       shopId, actorUid: actor.uid, entityId: targetUid, operation: 'member_access_changed',
-      before: { uid: targetUid, role: before.role, status: before.status, permissions: before.permissions },
-      after: { uid: targetUid, role: after.role, status: after.status, permissions: after.permissions }
+      before,
+      after
     }));
   });
   return { updated: true };
@@ -333,7 +337,11 @@ exports.registerDevice = onCall(async (request) => {
     const audit = auditRef(shopId);
     tx.create(audit, auditData({
       shopId, actorUid: actor.uid, entityId: slotId, operation: 'device_registered',
-      before: null, after: { uid: actor.uid, deviceKey, status: 'active' }
+      before: null,
+      after: {
+        uid: actor.uid, deviceKey, appVersion, status: 'active',
+        registeredAt: FieldValue.serverTimestamp(), lastSeenAt: FieldValue.serverTimestamp()
+      }
     }));
     return { slotId, alreadyRegistered: false };
   });
@@ -379,8 +387,8 @@ exports.revokeDevice = onCall(async (request) => {
     const audit = auditRef(shopId);
     tx.create(audit, auditData({
       shopId, actorUid: actor.uid, entityId: slotId, operation: 'device_revoked',
-      before: { uid: before.uid, deviceKey: before.deviceKey, status: before.status },
-      after: { uid: before.uid, deviceKey: before.deviceKey, status: 'revoked' }
+      before,
+      after: { ...before, status: 'revoked', revokedBy: actor.uid, revokedAt: FieldValue.serverTimestamp() }
     }));
   });
   return { revoked: true };
