@@ -79,27 +79,36 @@ exports.createShop = onCall(async (request) => {
   const shopRef = db.collection('shops').doc();
   const memberRef = shopRef.collection('members').doc(actor.uid);
   const now = FieldValue.serverTimestamp();
+  const shopAudit = auditRef(shopRef.id);
+  const memberAudit = auditRef(shopRef.id);
+  const shopOperationId = crypto.randomUUID();
+  const memberOperationId = crypto.randomUUID();
+  const shopRecord = {
+    ownerUid: actor.uid, name, status: 'active',
+    createdAt: now, updatedAt: now, schemaVersion: 1,
+    revision: 1, operationId: shopOperationId, lastAuditId: shopAudit.id
+  };
+  const ownerMember = {
+    uid: actor.uid, email: actor.email, role: 'owner', status: 'active',
+    permissions: { ...OWNER_PERMISSIONS },
+    createdAt: now, updatedAt: now, createdBy: actor.uid,
+    revision: 1, operationId: memberOperationId, lastAuditId: memberAudit.id
+  };
   await db.runTransaction(async tx => {
-    tx.create(shopRef, {
-      ownerUid: actor.uid, name, status: 'active',
-      createdAt: now, updatedAt: now, schemaVersion: 1
-    });
-    tx.create(memberRef, {
-      uid: actor.uid, email: actor.email, role: 'owner', status: 'active',
-      permissions: { ...OWNER_PERMISSIONS },
-      createdAt: now, updatedAt: now, createdBy: actor.uid
-    });
+    tx.create(shopRef, shopRecord);
+    tx.create(memberRef, ownerMember);
     tx.create(shopRef.collection('membersByEmail').doc(Buffer.from(actor.email, 'utf8').toString('base64url')), {
       uid: actor.uid, email: actor.email
     });
-    const audit = auditRef(shopRef.id);
-    tx.create(audit, auditData({
+    tx.create(shopAudit, auditData({
+      shopId: shopRef.id, actorUid: actor.uid, entityId: shopRef.id,
+      operation: 'shop_created', before: null, after: shopRecord,
+      operationId: shopOperationId
+    }));
+    tx.create(memberAudit, auditData({
       shopId: shopRef.id, actorUid: actor.uid, entityId: actor.uid,
-      operation: 'member_joined', before: null,
-      after: {
-        uid: actor.uid, email: actor.email, role: 'owner', status: 'active',
-        permissions: { ...OWNER_PERMISSIONS }, createdAt: now, updatedAt: now, createdBy: actor.uid
-      }
+      operation: 'member_joined', before: null, after: ownerMember,
+      operationId: memberOperationId
     }));
   });
   return { shopId: shopRef.id };
@@ -143,13 +152,17 @@ exports.updateShop = onCall(async (request) => {
     }
     if (!shopSnap.exists || shopSnap.data().status !== 'active') fail('not-found', 'فروشگاه فعال پیدا نشد.');
     const before = shopSnap.data();
-    const after = { ...safeChange, updatedAt: FieldValue.serverTimestamp(), updatedBy: actor.uid };
-    tx.update(shopRef, after);
     const audit = auditRef(shopId);
+    const operationId = crypto.randomUUID();
+    const updateFields = {
+      ...safeChange, updatedAt: FieldValue.serverTimestamp(), updatedBy: actor.uid,
+      revision: Number(before.revision || 1) + 1, operationId, lastAuditId: audit.id
+    };
+    const after = { ...before, ...updateFields };
+    tx.update(shopRef, updateFields);
     tx.create(audit, auditData({
       shopId, actorUid: actor.uid, entityId: shopId, operation: 'shop_updated',
-      before,
-      after: { ...before, ...safeChange, updatedBy: actor.uid, updatedAt: after.updatedAt }
+      before, after, operationId
     }));
   });
   return { updated: true };
@@ -188,17 +201,19 @@ exports.createInvite = onCall(async (request) => {
     if (current.exists && current.data().status === 'pending' && current.data().expiresAt?.toMillis?.() > Date.now()) {
       fail('already-exists', 'برای این ایمیل دعوت‌نامه فعال وجود دارد.');
     }
+    const audit = auditRef(shopId);
+    const operationId = crypto.randomUUID();
     const after = {
       email, permissions, role: 'member', status: 'pending',
       invitedBy: actor.uid, createdAt: FieldValue.serverTimestamp(),
-      expiresAt: Timestamp.fromMillis(Date.now() + 7 * 24 * 60 * 60 * 1000)
+      expiresAt: Timestamp.fromMillis(Date.now() + 7 * 24 * 60 * 60 * 1000),
+      revision: Number(current.exists ? current.data().revision || 1 : 0) + 1,
+      operationId, lastAuditId: audit.id
     };
     tx.set(inviteRef, after);
-    const audit = auditRef(shopId);
     tx.create(audit, auditData({
       shopId, actorUid: actor.uid, entityId: inviteId, operation: 'invite_created',
-      before: current.exists ? current.data() : null,
-      after
+      before: current.exists ? current.data() : null, after, operationId
     }));
   });
   return { inviteId };
@@ -223,12 +238,19 @@ exports.revokeInvite = onCall(async (request) => {
       fail('not-found', 'دعوت‌نامه فعال پیدا نشد.');
     }
     const before = inviteSnap.data();
-    const after = { ...before, status: 'revoked', revokedBy: actor.uid, revokedAt: FieldValue.serverTimestamp() };
-    tx.update(inviteRef, { status: after.status, revokedBy: after.revokedBy, revokedAt: after.revokedAt });
     const audit = auditRef(shopId);
+    const operationId = crypto.randomUUID();
+    const after = {
+      ...before, status: 'revoked', revokedBy: actor.uid, revokedAt: FieldValue.serverTimestamp(),
+      revision: Number(before.revision || 1) + 1, operationId, lastAuditId: audit.id
+    };
+    tx.update(inviteRef, {
+      status: after.status, revokedBy: after.revokedBy, revokedAt: after.revokedAt,
+      revision: after.revision, operationId, lastAuditId: audit.id
+    });
     tx.create(audit, auditData({
       shopId, actorUid: actor.uid, entityId: inviteId, operation: 'invite_revoked',
-      before, after
+      before, after, operationId
     }));
   });
   return { revoked: true };
@@ -255,19 +277,35 @@ exports.acceptInvite = onCall(async (request) => {
       fail('permission-denied', 'دعوت‌نامه منقضی یا متعلق به این حساب نیست.');
     }
     if (memberSnap.exists || emailSnap.exists) fail('already-exists', 'این حساب قبلاً عضو فروشگاه شده است.');
+    const memberAudit = auditRef(shopId);
+    const inviteAudit = auditRef(shopId);
+    const memberOperationId = crypto.randomUUID();
+    const inviteOperationId = crypto.randomUUID();
     const member = {
       uid: actor.uid, email: actor.email, role: 'member', status: 'active',
       permissions: validatePermissions(invite.permissions),
       createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp(),
-      createdBy: actor.uid, invitedBy: invite.invitedBy
+      createdBy: actor.uid, invitedBy: invite.invitedBy,
+      revision: 1, operationId: memberOperationId, lastAuditId: memberAudit.id
+    };
+    const inviteAfter = {
+      ...invite, status: 'accepted', acceptedBy: actor.uid,
+      acceptedAt: FieldValue.serverTimestamp(), revision: Number(invite.revision || 1) + 1,
+      operationId: inviteOperationId, lastAuditId: inviteAudit.id
     };
     tx.create(memberRef, member);
     tx.create(emailIndexRef, { uid: actor.uid, email: actor.email });
-    tx.update(inviteRef, { status: 'accepted', acceptedBy: actor.uid, acceptedAt: FieldValue.serverTimestamp() });
-    const audit = auditRef(shopId);
-    tx.create(audit, auditData({
+    tx.update(inviteRef, {
+      status: inviteAfter.status, acceptedBy: inviteAfter.acceptedBy, acceptedAt: inviteAfter.acceptedAt,
+      revision: inviteAfter.revision, operationId: inviteOperationId, lastAuditId: inviteAudit.id
+    });
+    tx.create(memberAudit, auditData({
       shopId, actorUid: actor.uid, entityId: actor.uid, operation: 'member_joined',
-      before: null, after: member
+      before: null, after: member, operationId: memberOperationId
+    }));
+    tx.create(inviteAudit, auditData({
+      shopId, actorUid: actor.uid, entityId: inviteId, operation: 'invite_accepted',
+      before: invite, after: inviteAfter, operationId: inviteOperationId
     }));
   });
   return { accepted: true };
@@ -313,12 +351,15 @@ exports.updateMemberAccess = onCall(async (request) => {
       after.status = change.status;
     }
     if (!changed) fail('invalid-argument', 'هیچ تغییر معتبری ارسال نشده است.');
-    tx.update(memberRef, after);
     const audit = auditRef(shopId);
+    const operationId = crypto.randomUUID();
+    after.revision = Number(before.revision || 1) + 1;
+    after.operationId = operationId;
+    after.lastAuditId = audit.id;
+    tx.update(memberRef, after);
     tx.create(audit, auditData({
       shopId, actorUid: actor.uid, entityId: targetUid, operation: 'member_access_changed',
-      before,
-      after
+      before, after, operationId
     }));
   });
   return { updated: true };
@@ -347,15 +388,17 @@ exports.registerDevice = onCall(async (request) => {
     const index = snaps.findIndex(s => !s.exists || s.data().status !== 'active');
     if (index < 0) fail('resource-exhausted', 'ظرفیت پنج دستگاه فروشگاه تکمیل است.');
     const slotId = DEVICE_SLOTS[index];
+    const audit = auditRef(shopId);
+    const operationId = crypto.randomUUID();
     const deviceRecord = {
       uid: actor.uid, deviceKey, appVersion, status: 'active',
-      registeredAt: FieldValue.serverTimestamp(), lastSeenAt: FieldValue.serverTimestamp()
+      registeredAt: FieldValue.serverTimestamp(), lastSeenAt: FieldValue.serverTimestamp(),
+      revision: 1, operationId, lastAuditId: audit.id
     };
     tx.set(refs[index], deviceRecord);
-    const audit = auditRef(shopId);
     tx.create(audit, auditData({
       shopId, actorUid: actor.uid, entityId: slotId, operation: 'device_registered',
-      before: null, after: deviceRecord
+      before: null, after: deviceRecord, operationId
     }));
     return { slotId, alreadyRegistered: false };
   });
@@ -403,12 +446,19 @@ exports.revokeDevice = onCall(async (request) => {
     const snap = await tx.get(ref);
     if (!snap.exists || snap.data().status !== 'active') fail('not-found', 'دستگاه فعال پیدا نشد.');
     const before = snap.data();
-    const after = { ...before, status: 'revoked', revokedAt: FieldValue.serverTimestamp(), revokedBy: actor.uid };
-    tx.update(ref, { status: after.status, revokedAt: after.revokedAt, revokedBy: after.revokedBy });
     const audit = auditRef(shopId);
+    const operationId = crypto.randomUUID();
+    const after = {
+      ...before, status: 'revoked', revokedAt: FieldValue.serverTimestamp(), revokedBy: actor.uid,
+      revision: Number(before.revision || 1) + 1, operationId, lastAuditId: audit.id
+    };
+    tx.update(ref, {
+      status: after.status, revokedAt: after.revokedAt, revokedBy: after.revokedBy,
+      revision: after.revision, operationId, lastAuditId: audit.id
+    });
     tx.create(audit, auditData({
       shopId, actorUid: actor.uid, entityId: slotId, operation: 'device_revoked',
-      before, after
+      before, after, operationId
     }));
   });
   return { revoked: true };
