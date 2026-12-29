@@ -18,7 +18,8 @@ Stable IDs:
 |---|---|---|
 | `users/{uid}` | Minimal Google identity/profile | User may update only approved profile fields |
 | `shops/{shopId}` | Shop identity, owner, settings and status | Owner/authorized shop admin |
-| `shops/{shopId}/members/{uid}` | Active/suspended membership, role and permission map | Owner/authorized member administrator |
+| `shops/{shopId}/members/{uid}` | Active/suspended membership, role and permission map | Trusted callable only |
+| `shops/{shopId}/membersByEmail/{encodedEmail}` | Unique email-to-member index for invitation duplicate prevention | Trusted callable only |
 | `shops/{shopId}/invites/{inviteId}` | Email-bound invitation and granted permissions | Authorized inviter; invitee may accept only |
 | `shops/{shopId}/branches/{branchId}` | Shop locations/cities | Authorized shop admin |
 | `shops/{shopId}/parties/{partyId}` | Customer/supplier identity and contact | Permission-controlled |
@@ -33,10 +34,10 @@ Stable IDs:
 | `shops/{shopId}/auditLogs/{auditId}` | Immutable financial and administrative change history | Create only through validated atomic writes |
 | `shops/{shopId}/operationReceipts/{operationId}` | Idempotency receipts for accepted operations | Trusted write path |
 | `shops/{shopId}/accountCounters/{counterId}` | Server-coordinated invoice/journal counters | Trusted transaction only |
-| `shops/{shopId}/deviceSlots/{slotId}` | Active device registrations | Permission-controlled, atomic slot claim |
+| `shops/{shopId}/deviceSlots/{slotId}` | Active device registrations | Trusted callable only; five-slot transaction |
 | `shops/{shopId}/entitlements/{entitlementId}` | Server-issued plan and seat/device limits | Trusted issuer only |
 
-The current `records/{recordId}` collection in the rules is a temporary foundation. It must not be mistaken for the final normalized accounting schema. Migration from that temporary path and the legacy localStorage arrays requires explicit versioned migration code.
+The current `records/{recordId}` collection in the rules is a temporary foundation. Shop creation/profile updates, invitations, membership creation/access changes and device-slot registration/heartbeat/revocation are routed through Firebase callable functions in `functions/index.js`; direct client writes to those administrative collections are denied. It must not be mistaken for the final normalized accounting schema. Migration from that temporary path and the legacy localStorage arrays requires explicit versioned migration code.
 
 ## Shared-workspace policy
 
