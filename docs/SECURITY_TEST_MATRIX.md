@@ -11,8 +11,7 @@ This matrix is required before connecting real shop data. It is not evidence tha
 
 ## Custom permissions
 - [ ] Member with records.read_all can query all permitted records.
-- [ ] Member with records.read_own can read only records created by their UID.
-- [ ] Member without records.read_all/read_own cannot read records.
+- [ ] Member with records.read_all = false is denied shared record reads and queries.
 - [ ] Member with records.create can create a record with correct actor/revision/audit.
 - [ ] Member without records.create is denied even when calling Firestore directly.
 - [ ] Member with records.update can update a record with next revision and matching audit.
@@ -20,7 +19,7 @@ This matrix is required before connecting real shop data. It is not evidence tha
 - [ ] Restore requires records.restore.
 - [ ] User cannot update their own membership permissions or role.
 - [ ] User cannot grant permissions to themselves.
-- [ ] Invitation acceptance cannot alter permissions granted by inviter.
+- [ ] Invitation acceptance is bound to the verified email; direct invite writes and permission escalation are denied.
 - [ ] Member/invite administration requires explicit member permissions.
 - [ ] Device read/register/heartbeat/revoke require their corresponding permissions.
 - [ ] Audit logs are readable only with audit.read and cannot be updated/deleted.
@@ -43,12 +42,13 @@ This matrix is required before connecting real shop data. It is not evidence tha
 - [ ] Backup restore preserves IDs, invoice numbers, balances and audit trail.
 
 ## Device and entitlement
-- [ ] Exactly five device slots can be occupied.
+- [ ] Exactly five device slots can be occupied by trusted atomic allocation.
 - [ ] Sixth device registration is rejected atomically.
 - [ ] Revoked device cannot continue cloud access.
+- [ ] Direct client shop/member/invite/device administration writes are denied.
 - [ ] Offline entitlement expires after the server-issued 30-day grace period.
 - [ ] Client cannot write or extend entitlement documents.
 - [ ] Platform admin actions are logged and do not grant default access to financial records.
 
 ## Test execution requirements
-Run these against the Firebase Emulator Suite using test identities and isolated fixtures. Do not use a production shop or real financial data. Record command, tool versions, test count, pass/fail and commit SHA. A green build alone is not a security test.
+Current source includes Firestore rules tests and callable integration tests for these cases, but they have not yet been executed. Run them against the Firebase Emulator Suite using test identities and isolated fixtures. Do not use a production shop or real financial data. Record command, tool versions, test count, pass/fail and commit SHA. A green build alone is not a security test.
