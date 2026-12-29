@@ -436,7 +436,6 @@ async function syncCloudRecords(){
     cloudRevisions[deleted.id]=Number(deleted.revision)||1;
     cloudSnapshots[deleted.id]=JSON.stringify(deleted.data);
    }
-   const localIds=new Set(local.map(item=>cloudRecordId(def.type,item)));
    for(const r of remote.filter(x=>x.type===def.type)){
     if(remoteTombstones.has(r.id)||cloudTombstones[r.id])continue;
     const current=local.find(item=>cloudRecordId(def.type,item)===r.id);
