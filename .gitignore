@@ -1,0 +1,18 @@
+# Android / Gradle
+.gradle/
+**/build/
+local.properties
+*.iml
+.idea/
+.DS_Store
+
+# Firebase local configuration
+google-services.json
+service-account*.json
+firebase-adminsdk*.json
+.env
+.env.*
+
+# Signing material
+*.jks
+*.keystore
