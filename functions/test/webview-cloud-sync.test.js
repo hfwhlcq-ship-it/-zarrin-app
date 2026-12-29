@@ -180,3 +180,28 @@ test('local offline deletion is uploaded as a tombstone without resurrecting the
   assert.equal(calls[0].payload.recordType, 'tombstone');
   assert.equal(calls[0].payload.payload.targetRecordId, 'tx-7');
 });
+
+test('server audit records retain the authenticated email identity', () => {
+  const backend = read('functions/index.js');
+  const start = backend.indexOf('function auditData(');
+  const end = backend.indexOf('\n\nexports.createShop', start);
+  assert.ok(start >= 0 && end > start, 'auditData must exist');
+  const context = {
+    cleanText: (value, max) => typeof value === 'string' ? value.trim().slice(0, max) : '',
+    FieldValue: { serverTimestamp: () => 'server-time' },
+    crypto: { randomUUID: () => 'operation-123' }
+  };
+  require('node:vm').runInNewContext(
+    backend.slice(start, end) + '\nthis.auditData = auditData;',
+    context
+  );
+  const event = context.auditData({
+    shopId: 'shop-1', actorUid: 'uid-1', actorEmail: 'owner@example.com',
+    entityId: 'record-1', operation: 'update', before: { revision: 1 },
+    after: { revision: 2 }, operationId: 'op-12345678'
+  });
+  assert.equal(event.actorUid, 'uid-1');
+  assert.equal(event.actorEmail, 'owner@example.com');
+  assert.equal(event.operation, 'update');
+  assert.equal(event.revision, 2);
+});
