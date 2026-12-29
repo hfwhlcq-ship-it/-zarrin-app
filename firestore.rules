@@ -120,7 +120,7 @@ service cloud.firestore {
 
       match /invites/{email} {
         allow read: if hasPermission(shopId, 'members.invite')
-          || (signedIn() && email == request.auth.token.email
+          || (signedIn()
             && resource.data.email == request.auth.token.email
             && resource.data.status == 'pending');
         // Invitation creation, acceptance and revocation are trusted operations.
