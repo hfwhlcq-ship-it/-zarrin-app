@@ -138,6 +138,8 @@ service cloud.firestore {
         allow read: if canReadRecord(shopId);
         // All active members can register shared shop records unless explicitly restricted.
         allow create: if permissionEnabledByDefault(shopId, 'records.create')
+          && (request.resource.data.type in ['journal', 'stock_movement', 'settlement', 'account']
+            ? hasPermission(shopId, 'accounting.post') : true)
           && request.resource.data.shopId == shopId
           && request.resource.data.type is string
           && request.resource.data.operationId is string
@@ -153,6 +155,8 @@ service cloud.firestore {
           && auditAfter(shopId, request.resource.data.lastAuditId, recordId, 1, 'create', request.resource.data.operationId)
           && receiptAfter(shopId, request.resource.data.operationId, recordId, 1, 'create');
         allow update: if isMember(shopId)
+          && (resource.data.type in ['journal', 'stock_movement', 'settlement', 'account']
+            ? hasPermission(shopId, 'accounting.post') : true)
           && request.resource.data.shopId == resource.data.shopId
           && request.resource.data.shopId == shopId
           && request.resource.data.createdBy == resource.data.createdBy

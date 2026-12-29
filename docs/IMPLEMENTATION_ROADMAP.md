@@ -29,6 +29,22 @@ Acceptance: **Phase 1 emulator gate passed**. No production Firebase deployment 
 
 ## Phase 2 — Financial domain and accounting
 - [x] Define integer toman, milligram weight, assay scale, basis-point percentage and rounding contracts.
+- [x] Add deterministic gold/currency calculation primitives and domain tests.
+- [x] Integrate integer-based gold and currency calculation into WebView entry, preview and edit flows.
+- [x] Add local double-entry journals for sales, purchases, molten gold, currency, cash and paid expenses.
+- [x] Add partial settlement journal entries, reversal entries for edits/deletions and local audit snapshots.
+- [x] Add gold and currency stock-movement ledgers and one-time legacy localStorage migration.
+- [x] Include financial ledgers in backup format v3 and restore older backups through migration.
+- [x] Add Firestore rules requiring accounting.post for journal, stock_movement, settlement and account records.
+- [x] Add WebView JavaScript syntax test and Firestore permission tests.
+- [ ] Verify all new domain, WebView syntax and Firestore tests pass in GitHub Actions.
+- [ ] Complete a reviewed reconciliation fixture covering sale, buy, partial settlement, edit, reversal, cash and expense.
+- [ ] Connect remote Firestore persistence after Google sign-in and Firebase project configuration are approved and available.
+- [ ] Test migration and backup/restore round-trip with representative legacy data.
+
+Acceptance: Phase 2 is not complete until the tests and reconciliation fixture pass. LocalStorage accounting is single-device and its audit actor is not a verified identity; it is not a substitute for secure multi-device persistence.
+
+- [x] Define integer toman, milligram weight, assay scale, basis-point percentage and rounding contracts.
 - [x] Add deterministic gold/currency calculation primitives.
 - [x] Add settlement normalization and balanced journal/reversal primitives.
 - [ ] Integrate the financial domain with existing WebView transaction calculations and save flows.

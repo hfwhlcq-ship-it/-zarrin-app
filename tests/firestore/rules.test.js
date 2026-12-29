@@ -520,3 +520,41 @@ test('idempotency receipts are immutable after creation', async () => {
   await assertFails(updateDoc(ref, { revision: 2 }));
   await assertFails(deleteDoc(ref));
 });
+
+test('financial journal records require accounting.post permission', async () => {
+  const writeFinancialRecord = async (uid, recordId) => {
+    const db = signedIn(uid);
+    const auditId = 'audit-' + recordId;
+    const operationId = 'op-' + recordId;
+    const record = {
+      shopId: 'shop-a', createdBy: uid, updatedBy: uid, revision: 1,
+      lastAuditId: auditId, operationId, type: 'journal',
+      currency: 'IRR_TOMAN', debit: 100, credit: 100,
+      lines: [
+        { accountCode: 'CASH', debit: 100, credit: 0 },
+        { accountCode: 'SALES', debit: 0, credit: 100 },
+      ],
+    };
+    const audit = {
+      shopId: 'shop-a', auditId, actorUid: uid, entityId: recordId,
+      revision: 1, operationId, operation: 'create', before: null, after: record,
+    };
+    const receipt = {
+      shopId: 'shop-a', operationId, actorUid: uid, entityId: recordId,
+      revision: 1, operation: 'create',
+    };
+    const batch = writeBatch(db);
+    batch.set(doc(db, 'shops', 'shop-a', 'records', recordId), record);
+    batch.set(doc(db, 'shops', 'shop-a', 'auditLogs', auditId), audit);
+    batch.set(doc(db, 'shops', 'shop-a', 'operationReceipts', operationId), receipt);
+    return batch.commit();
+  };
+  await assertFails(writeFinancialRecord('workerA', 'journal-worker'));
+  await env.withSecurityRulesDisabled(async (context) => {
+    await setDoc(doc(context.firestore(), 'shops', 'shop-a', 'members', 'workerA'), {
+      uid: 'workerA', role: 'member', status: 'active',
+      permissions: { 'records.create': true, 'accounting.post': true },
+    });
+  });
+  await assertSucceeds(writeFinancialRecord('workerA', 'journal-authorized'));
+});
