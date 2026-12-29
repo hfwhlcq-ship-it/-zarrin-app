@@ -23,6 +23,8 @@ service cloud.firestore {
 
     function isMember(shopId) {
       return signedIn()
+        && exists(shopPath(shopId))
+        && get(shopPath(shopId)).data.status == 'active'
         && exists(memberPath(shopId, request.auth.uid))
         && get(memberPath(shopId, request.auth.uid)).data.status == 'active';
     }
