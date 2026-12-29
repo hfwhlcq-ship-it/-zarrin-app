@@ -58,13 +58,14 @@ service cloud.firestore {
         && permissionEnabledByDefault(shopId, 'records.read_all');
     }
 
-    function auditAfter(shopId, auditId, entityId, revision, operation) {
+    function auditAfter(shopId, auditId, entityId, revision, operation, operationId) {
       let p = /databases/$(database)/documents/shops/$(shopId)/auditLogs/$(auditId);
       return existsAfter(p)
         && getAfter(p).data.actorUid == request.auth.uid
         && getAfter(p).data.entityId == entityId
         && getAfter(p).data.revision == revision
-        && getAfter(p).data.operation == operation;
+        && getAfter(p).data.operation == operation
+        && getAfter(p).data.operationId == operationId;
     }
 
     function validPermissionMap(data) {
@@ -193,7 +194,7 @@ service cloud.firestore {
           && request.resource.data.revision == 1
           && request.resource.data.lastAuditId is string
           && request.resource.data.operationId is string
-          && auditAfter(shopId, request.resource.data.lastAuditId, recordId, 1, 'create');
+          && auditAfter(shopId, request.resource.data.lastAuditId, recordId, 1, 'create', request.resource.data.operationId);
         allow update: if isMember(shopId)
           && request.resource.data.shopId == resource.data.shopId
           && request.resource.data.shopId == shopId
@@ -205,7 +206,7 @@ service cloud.firestore {
           && auditAfter(shopId, request.resource.data.lastAuditId, recordId, request.resource.data.revision,
             request.resource.data.get('deletedAt', null) != resource.data.get('deletedAt', null)
               ? (request.resource.data.get('deletedAt', null) == null ? 'restore' : 'soft_delete')
-              : 'update')
+              : 'update', request.resource.data.operationId)
           && (
             (request.resource.data.get('deletedAt', null) != resource.data.get('deletedAt', null)
               && request.resource.data.get('deletedAt', null) != null
@@ -233,6 +234,7 @@ service cloud.firestore {
           && request.resource.data.operation in ['create', 'update', 'soft_delete', 'restore']
           && request.resource.data.after == getAfter(recordPath(shopId, request.resource.data.entityId)).data
           && getAfter(recordPath(shopId, request.resource.data.entityId)).data.lastAuditId == auditId
+          && getAfter(recordPath(shopId, request.resource.data.entityId)).data.operationId == request.resource.data.operationId
           && (
             (request.resource.data.operation == 'create'
               && !exists(recordPath(shopId, request.resource.data.entityId))
