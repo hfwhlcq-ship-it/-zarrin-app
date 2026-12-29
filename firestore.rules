@@ -38,6 +38,7 @@ service cloud.firestore {
       return isMember(shopId)
         && ('permissions' in memberData(shopId))
         && memberData(shopId).permissions is map
+        && (permission in memberData(shopId).permissions)
         && memberData(shopId).permissions[permission] == true;
     }
 
