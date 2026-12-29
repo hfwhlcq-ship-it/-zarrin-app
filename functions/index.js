@@ -102,6 +102,52 @@ exports.createShop = onCall(async (request) => {
   return { shopId: shopRef.id };
 });
 
+
+exports.updateShop = onCall(async (request) => {
+  const actor = requireAuth(request);
+  const shopId = cleanText(request.data?.shopId, 128);
+  const change = request.data?.change;
+  if (!shopId || !change || typeof change !== 'object' || Array.isArray(change)) {
+    fail('invalid-argument', 'اطلاعات ویرایش فروشگاه معتبر نیست.');
+  }
+  const allowed = new Set(['name', 'address', 'phone', 'settings']);
+  if (Object.keys(change).length === 0 || Object.keys(change).some(key => !allowed.has(key))) {
+    fail('invalid-argument', 'فیلد غیرمجاز برای ویرایش فروشگاه ارسال شده است.');
+  }
+  if (change.name !== undefined && cleanText(change.name, 120).length < 2) {
+    fail('invalid-argument', 'نام فروشگاه معتبر نیست.');
+  }
+  if (change.address !== undefined && typeof change.address !== 'string') {
+    fail('invalid-argument', 'نشانی فروشگاه معتبر نیست.');
+  }
+  if (change.phone !== undefined && typeof change.phone !== 'string') {
+    fail('invalid-argument', 'شماره تماس فروشگاه معتبر نیست.');
+  }
+  if (change.settings !== undefined && (!change.settings || typeof change.settings !== 'object' || Array.isArray(change.settings))) {
+    fail('invalid-argument', 'تنظیمات فروشگاه معتبر نیست.');
+  }
+  const shopRef = db.doc(`shops/${shopId}`);
+  await db.runTransaction(async tx => {
+    const memberRef = db.doc(`shops/${shopId}/members/${actor.uid}`);
+    const [memberSnap, shopSnap] = await Promise.all([tx.get(memberRef), tx.get(shopRef)]);
+    if (!memberSnap.exists || memberSnap.data().status !== 'active' ||
+        memberSnap.data().permissions?.['shop.update'] !== true) {
+      fail('permission-denied', 'اجازه ویرایش فروشگاه را ندارید.');
+    }
+    if (!shopSnap.exists || shopSnap.data().status !== 'active') fail('not-found', 'فروشگاه فعال پیدا نشد.');
+    const before = shopSnap.data();
+    const after = { ...change, updatedAt: FieldValue.serverTimestamp(), updatedBy: actor.uid };
+    tx.update(shopRef, after);
+    const audit = auditRef(shopId);
+    tx.create(audit, auditData({
+      shopId, actorUid: actor.uid, entityId: shopId, operation: 'shop_updated',
+      before: { name: before.name, address: before.address || null, phone: before.phone || null, settings: before.settings || null },
+      after: { ...after, updatedAt: undefined }
+    }));
+  });
+  return { updated: true };
+});
+
 exports.createInvite = onCall(async (request) => {
   const actor = requireAuth(request);
   const shopId = cleanText(request.data?.shopId, 128);
