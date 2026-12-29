@@ -26,8 +26,19 @@ import com.google.firebase.auth.AuthCredential;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.GoogleAuthProvider;
 import com.google.firebase.auth.FirebaseUser;
+import com.google.firebase.functions.FirebaseFunctions;
+import com.google.firebase.firestore.FirebaseFirestore;
+import com.google.firebase.firestore.QueryDocumentSnapshot;
 
 import org.json.JSONObject;
+import org.json.JSONArray;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Map;
 
 import java.util.concurrent.Executor;
 
@@ -132,10 +143,125 @@ public class MainActivity extends Activity {
         ));
     }
 
+    private void sendNativeResult(String callbackId, JSONObject payload) {
+        if (webView == null) return;
+        String id = JSONObject.quote(callbackId == null ? "" : callbackId);
+        String json = JSONObject.quote(payload.toString());
+        runOnUiThread(() -> webView.evaluateJavascript(
+                "if(window.onZarrinNativeResult)window.onZarrinNativeResult(" + id + "," + json + ");",
+                null
+        ));
+    }
+
+    private Map<String, Object> jsonObjectToMap(JSONObject object) throws Exception {
+        Map<String, Object> map = new HashMap<>();
+        Iterator<String> keys = object.keys();
+        while (keys.hasNext()) {
+            String key = keys.next();
+            Object value = object.get(key);
+            if (value == JSONObject.NULL) value = null;
+            else if (value instanceof JSONObject) value = jsonObjectToMap((JSONObject) value);
+            else if (value instanceof JSONArray) value = jsonArrayToList((JSONArray) value);
+            map.put(key, value);
+        }
+        return map;
+    }
+
+    private List<Object> jsonArrayToList(JSONArray array) throws Exception {
+        List<Object> list = new ArrayList<>();
+        for (int i = 0; i < array.length(); i++) {
+            Object value = array.get(i);
+            if (value == JSONObject.NULL) value = null;
+            else if (value instanceof JSONObject) value = jsonObjectToMap((JSONObject) value);
+            else if (value instanceof JSONArray) value = jsonArrayToList((JSONArray) value);
+            list.add(value);
+        }
+        return list;
+    }
+
+    private JSONObject nativeResult(boolean ok, Object data, String message) {
+        JSONObject result = new JSONObject();
+        try {
+            result.put("ok", ok);
+            result.put("data", data == null ? JSONObject.NULL : data);
+            result.put("message", message == null ? "" : message);
+        } catch (Exception ignored) {
+        }
+        return result;
+    }
+
     private final class ZarrinBridge {
         @JavascriptInterface
         public void getAuthState() {
             publishAuthState("");
+        }
+
+        @JavascriptInterface
+        public void callFunction(String name, String payload, String callbackId) {
+            List<String> allowed = Arrays.asList(
+                    "createShop", "updateShop", "createInvite", "revokeInvite",
+                    "acceptInvite", "updateMemberAccess", "saveFinancialRecord"
+            );
+            if (!allowed.contains(name)) {
+                sendNativeResult(callbackId, nativeResult(false, null, "عملیات درخواستی مجاز نیست."));
+                return;
+            }
+            if (!firebaseConfigured || firebaseAuth == null || firebaseAuth.getCurrentUser() == null) {
+                sendNativeResult(callbackId, nativeResult(false, null, "ابتدا با حساب Google وارد شوید."));
+                return;
+            }
+            try {
+                Map<String, Object> args = jsonObjectToMap(new JSONObject(payload));
+                runOnUiThread(() -> FirebaseFunctions.getInstance()
+                        .getHttpsCallable(name)
+                        .call(args)
+                        .addOnCompleteListener(task -> {
+                            if (task.isSuccessful()) {
+                                sendNativeResult(callbackId, nativeResult(true, task.getResult().getData(), ""));
+                            } else {
+                                String message = task.getException() == null
+                                        ? "ارتباط با سرویس انجام نشد."
+                                        : task.getException().getMessage();
+                                sendNativeResult(callbackId, nativeResult(false, null, message));
+                            }
+                        }));
+            } catch (Exception error) {
+                sendNativeResult(callbackId, nativeResult(false, null, "داده ارسالی معتبر نیست."));
+            }
+        }
+
+        @JavascriptInterface
+        public void loadShopRecords(String shopId, String callbackId) {
+            if (!firebaseConfigured || firebaseAuth == null || firebaseAuth.getCurrentUser() == null) {
+                sendNativeResult(callbackId, nativeResult(false, null, "ابتدا با حساب Google وارد شوید."));
+                return;
+            }
+            if (shopId == null || !shopId.matches("[A-Za-z0-9_-]{1,128}")) {
+                sendNativeResult(callbackId, nativeResult(false, null, "شناسه فروشگاه معتبر نیست."));
+                return;
+            }
+            runOnUiThread(() -> FirebaseFirestore.getInstance()
+                    .collection("shops").document(shopId).collection("records")
+                    .get()
+                    .addOnSuccessListener(snapshot -> {
+                        JSONArray records = new JSONArray();
+                        for (QueryDocumentSnapshot document : snapshot) {
+                            try {
+                                JSONObject item = new JSONObject();
+                                item.put("id", document.getId());
+                                item.put("type", document.getString("type"));
+                                Object data = document.get("data");
+                                item.put("data", data instanceof Map ? new JSONObject((Map<?, ?>) data) : JSONObject.NULL);
+                                item.put("revision", document.getLong("revision") == null ? 0 : document.getLong("revision"));
+                                records.put(item);
+                            } catch (Exception ignored) {
+                            }
+                        }
+                        sendNativeResult(callbackId, nativeResult(true, records, ""));
+                    })
+                    .addOnFailureListener(error -> sendNativeResult(
+                            callbackId, nativeResult(false, null, error.getMessage())
+                    )));
         }
 
         @JavascriptInterface
