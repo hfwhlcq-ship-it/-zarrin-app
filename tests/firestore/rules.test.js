@@ -8,8 +8,10 @@ const {
   assertFails,
 } = require('@firebase/rules-unit-testing');
 const {
+  collection,
   doc,
   getDoc,
+  getDocs,
   setDoc,
   writeBatch,
 } = require('firebase/firestore');
@@ -392,4 +394,28 @@ test('same operation ID cannot be replayed as a second accepted record mutation'
     operation: 'update', before: after, after: replay,
   });
   await assertFails(batch.commit());
+});
+
+
+test('active member can query shared records in their own shop', async () => {
+  const db = signedIn('workerA');
+  const snapshot = await assertSucceeds(getDocs(collection(db, 'shops', 'shop-a', 'records')));
+  assert.equal(snapshot.size, 1);
+});
+
+test('member cannot query records in a shop where they are not a member', async () => {
+  const db = signedIn('workerA');
+  await assertFails(getDocs(collection(db, 'shops', 'shop-b', 'records')));
+});
+
+test('explicitly disabled shared-read permission blocks record reads and queries', async () => {
+  await env.withSecurityRulesDisabled(async (context) => {
+    await setDoc(doc(context.firestore(), 'shops', 'shop-a', 'members', 'workerA'), {
+      uid: 'workerA', role: 'member', status: 'active',
+      permissions: { 'records.read_all': false },
+    });
+  });
+  const db = signedIn('workerA');
+  await assertFails(getDoc(doc(db, 'shops', 'shop-a', 'records', 'sale-1')));
+  await assertFails(getDocs(collection(db, 'shops', 'shop-a', 'records')));
 });
