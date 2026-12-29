@@ -43,10 +43,16 @@ service cloud.firestore {
         && memberData(shopId).permissions[permission] == true;
     }
 
+    // Shared shop records are visible to every active member by default.
+    // An explicit false permission can restrict a member if the owner configures it.
+    function permissionEnabledByDefault(shopId, permission) {
+      let permissions = memberData(shopId).permissions;
+      return !(permission in permissions) || permissions[permission] == true;
+    }
+
     function canReadRecord(shopId) {
-      return hasPermission(shopId, 'records.read_all')
-        || (hasPermission(shopId, 'records.read_own')
-          && resource.data.createdBy == request.auth.uid);
+      return isMember(shopId)
+        && permissionEnabledByDefault(shopId, 'records.read_all');
     }
 
     function auditAfter(shopId, auditId, entityId, revision) {
@@ -172,7 +178,8 @@ service cloud.firestore {
 
       match /records/{recordId} {
         allow read: if canReadRecord(shopId);
-        allow create: if hasPermission(shopId, 'records.create')
+        // All active members can register shared shop records unless explicitly restricted.
+        allow create: if permissionEnabledByDefault(shopId, 'records.create')
           && request.resource.data.createdBy == request.auth.uid
           && request.resource.data.updatedBy == request.auth.uid
           && request.resource.data.revision == 1
