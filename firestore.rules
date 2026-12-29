@@ -174,7 +174,9 @@ service cloud.firestore {
           && validSlot()
           && resource.data.uid == request.auth.uid
           && request.resource.data.uid == request.auth.uid
-          && request.resource.data.deviceKey == resource.data.deviceKey;
+          && request.resource.data.deviceKey == resource.data.deviceKey
+          && request.resource.data.status == resource.data.status
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastSeenAt', 'appVersion', 'updatedAt']);
         allow delete: if hasPermission(shopId, 'devices.revoke')
           && validSlot();
       }
