@@ -413,31 +413,32 @@ async function syncCloudRecords(){
  try{
   setCloudStatus('در حال دریافت اطلاعات مشترک...');const remote=await loadNativeRecords(cloudShopId);
   if(!Array.isArray(remote))throw new Error('پاسخ اطلاعات ابری معتبر نیست');
-  let pulled=0,pushed=0,conflicts=0;
+  let pulled=0,pushed=0,conflicts=0;const conflictIds=new Set();
   const remoteById=new Map(remote.map(r=>[r.id,r]));
   for(const def of definitions){
    const local=def.get().slice(),localById=new Map(local.map(item=>[cloudRecordId(def.type,item),item]));
    for(const r of remote.filter(x=>x.type===def.type)){
-    const current=localById.get(r.id),known=Number(cloudRevisions[r.id]||0),snapshot=cloudSnapshots[r.id];
+    const current=localById.get(r.id),known=Number(cloudRevisions[r.id]||0),snapshot=cloudSnapshots[r.id],remoteRevision=Number(r.revision)||1;
+    let acceptRemote=true;
     if(!current){local.push(r.data);pulled++}
-    else if(!known||Number(r.revision)>known){
+    else if(!known||remoteRevision>known){
      if(!snapshot||JSON.stringify(cloudPayload(def.type,current))===snapshot){
       const preserved=def.type==='transaction'&&current.attachments?{attachments:current.attachments}:{};
       const preservedReceipt=def.type==='expense'&&current.receipt?{receipt:current.receipt}:{};
       Object.assign(current,r.data,preserved,preservedReceipt);pulled++
-     }else{conflicts++}
-    }
-    cloudRevisions[r.id]=Number(r.revision)||1;cloudSnapshots[r.id]=JSON.stringify(r.data);
+     }else{conflicts++;conflictIds.add(r.id);acceptRemote=false}
+    }else if(remoteRevision<known){conflicts++;conflictIds.add(r.id);acceptRemote=false}
+    if(acceptRemote){cloudRevisions[r.id]=remoteRevision;cloudSnapshots[r.id]=JSON.stringify(r.data)}
    }
    def.set(local);
    for(const item of def.get()){
     const recordId=cloudRecordId(def.type,item),remoteItem=remoteById.get(recordId);
     if(remoteItem){
-     const known=Number(cloudRevisions[recordId]||0),snapshot=cloudSnapshots[recordId],payload=cloudPayload(def.type,item),serialized=JSON.stringify(payload);
-     if(known&&Number(remoteItem.revision)===known&&snapshot&&serialized!==snapshot){
+     const known=Number(cloudRevisions[recordId]||0),snapshot=cloudSnapshots[recordId],payload=cloudPayload(def.type,item),serialized=JSON.stringify(payload),remoteRevision=Number(remoteItem.revision)||1;
+     if(known&&remoteRevision===known&&snapshot&&serialized!==snapshot){
       const result=await callNativeFunction('saveFinancialRecord',{shopId:cloudShopId,recordId,recordType:def.type,operationId:(window.crypto&&crypto.randomUUID?crypto.randomUUID():'op-'+Date.now()+'-'+Math.random().toString(36).slice(2)),expectedRevision:known,payload});
       cloudRevisions[recordId]=Number(result.revision)||known+1;cloudSnapshots[recordId]=serialized;pushed++
-     }else if(known&&Number(remoteItem.revision)>known){conflicts++}
+     }else if(known&&remoteRevision!==known&&!conflictIds.has(recordId)){conflicts++;conflictIds.add(recordId)}
     }else{
      const payload=cloudPayload(def.type,item),serialized=JSON.stringify(payload);
      const result=await callNativeFunction('saveFinancialRecord',{shopId:cloudShopId,recordId,recordType:def.type,operationId:(window.crypto&&crypto.randomUUID?crypto.randomUUID():'op-'+Date.now()+'-'+Math.random().toString(36).slice(2)),expectedRevision:0,payload});
