@@ -434,3 +434,15 @@ test('invitee can read only a pending invitation addressed to their verified ema
   await assertSucceeds(getDoc(doc(workerA, 'shops', 'shop-a', 'invites', 'encoded-workerA')));
   await assertFails(getDoc(doc(workerA, 'shops', 'shop-a', 'invites', 'encoded-workerB')));
 });
+
+
+test('members of a suspended shop cannot read its workspace', async () => {
+  await env.withSecurityRulesDisabled(async (context) => {
+    await setDoc(doc(context.firestore(), 'shops', 'shop-a'), {
+      ownerUid: 'owner', status: 'suspended', name: 'shop-a'
+    });
+  });
+  const db = signedIn('workerA');
+  await assertFails(getDoc(doc(db, 'shops', 'shop-a')));
+  await assertFails(getDoc(doc(db, 'shops', 'shop-a', 'records', 'sale-1')));
+});
