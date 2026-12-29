@@ -3,15 +3,17 @@
 This is the delivery checklist for the Complete product with Custom per-user permissions. A phase is not complete because code exists; it is complete only after its acceptance tests pass. No GitHub Actions build should run unless explicitly approved and useful checks have been batched.
 
 ## Phase 0 — Baseline and safety
-- [ ] Protect work on a feature branch; do not write directly to main.
-- [ ] Inventory current Android WebView, HTML/JS features, localStorage keys and backup formats.
-- [ ] Inventory existing commercial-foundation branch and all Firebase changes.
-- [ ] Inspect supplied Karimi Expo source as a separate reference; document reusable patterns and migration cost.
-- [ ] Identify the exact source of truth for each feature and avoid duplicate implementations.
-- [ ] Keep CI disabled/not triggered for documentation-only work; monitor free quota.
-- [ ] Never add credentials, service-account files or billing configuration to Git.
+- [x] Protect work on a feature branch; do not write directly to main.
+- [x] Inventory current Android WebView, HTML/JS features, localStorage keys and backup formats.
+- [x] Inventory existing commercial-foundation branch and all Firebase changes.
+- [x] Inspect supplied Karimi Expo source as a separate reference; document reusable patterns and migration cost. The Expo code is a separate project, not a drop-in replacement.
+- [x] Identify the exact source of truth for each feature and avoid duplicate implementations.
+- [x] Keep CI disabled/not triggered for documentation-only work; monitor free quota.
+- [x] Never add credentials, service-account files or billing configuration to Git.
 
-Acceptance: repository baseline and data inventory are documented; main remains unchanged; no CI run is triggered.
+Evidence: [Phase 1 Repository Audit](PHASE_1_REPOSITORY_AUDIT.md). The audit identifies the Android WebView baseline, package ID, localStorage keys, backupVersion 2, migration risks and the staged architecture decision. Main remains unchanged; no build or CI run was triggered.
+
+Acceptance: **completed by source inspection and documentation**. Build/device behavior remains unverified.
 
 ## Phase 1 — Data model and authorization
 - [ ] Define tenant-scoped collections and stable IDs.
