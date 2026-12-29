@@ -25,6 +25,26 @@ jobs:
         with:
           gradle-version: '8.9'
 
+      - name: Configure Firebase for Android
+        env:
+          FIREBASE_API_KEY: ${{ secrets.ZARRIN_FIREBASE_API_KEY }}
+          FIREBASE_APP_ID: ${{ secrets.ZARRIN_FIREBASE_APP_ID }}
+          FIREBASE_PROJECT_ID: ${{ secrets.ZARRIN_FIREBASE_PROJECT_ID }}
+          GOOGLE_WEB_CLIENT_ID: ${{ secrets.ZARRIN_GOOGLE_WEB_CLIENT_ID }}
+        run: |
+          if [ -z "$FIREBASE_API_KEY" ] || [ -z "$FIREBASE_APP_ID" ] || [ -z "$FIREBASE_PROJECT_ID" ] || [ -z "$GOOGLE_WEB_CLIENT_ID" ]; then
+            echo "::warning::Firebase secrets are incomplete. This APK will build without Google sign-in configuration."
+            exit 0
+          fi
+
+          {
+            printf 'zarrin.firebaseApiKey=%s\\n' "$FIREBASE_API_KEY"
+            printf 'zarrin.firebaseAppId=%s\\n' "$FIREBASE_APP_ID"
+            printf 'zarrin.firebaseProjectId=%s\\n' "$FIREBASE_PROJECT_ID"
+            printf 'zarrin.googleWebClientId=%s\\n' "$GOOGLE_WEB_CLIENT_ID"
+          } > local.properties
+          chmod 600 local.properties
+
       - name: Build APK
         run: gradle assembleDebug
 
