@@ -37,8 +37,8 @@ Status: product architecture and delivery contract. This document distinguishes 
 
 Membership documents contain a permission map. Use stable permission keys, not UI labels. Suggested initial keys:
 
-- dashboard.read
-- records.read_all, records.read_own, records.create, records.update, records.soft_delete
+- shop.read, shop.update, dashboard.read
+- records.read_all, records.read_own, records.create, records.update, records.soft_delete, records.restore
 - invoices.read_all, invoices.read_own, invoices.create, invoices.update, invoices.void
 - inventory.read, inventory.create, inventory.update, inventory.adjust
 - parties.read, parties.create, parties.update
@@ -52,9 +52,9 @@ Membership documents contain a permission map. Use stable permission keys, not U
 - repairs.read, repairs.create, repairs.update
 - orders.read, orders.create, orders.update
 - consignments.read, consignments.create, consignments.update
-- members.read, members.invite, members.update_permissions, members.suspend
-- devices.read, devices.revoke
-- audit.read
+- members.read, members.invite, members.update_permissions, members.update_role, members.suspend
+- devices.read, devices.register, devices.heartbeat, devices.revoke
+- audit.read, subscription.read
 - backups.export, backups.restore
 
 Default role templates (owner, manager, accountant, salesperson, inventory clerk, custom) are templates only. The effective permissions are stored per member and checked server-side. The owner retains mandatory shop ownership controls. Permission changes themselves are audited. Sensitive actions may require a reason or second confirmation.
