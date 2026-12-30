@@ -179,7 +179,7 @@ exports.createInvite = onCall(async (request) => {
   const inviteRef = db.doc(`shops/${shopId}/invites/${inviteId}`);
   const memberRef = db.doc(`shops/${shopId}/members/${actor.uid}`);
   const shopRef = db.doc(`shops/${shopId}`);
-  const emailIndexRef = db.doc(`shops/${shopId}/membersByEmail/${inviteId}`);
+  const emailIndexRef = db.doc(`shops/${shopId}/membersByEmail/${Buffer.from(email, 'utf8').toString('base64url')}`);
   await db.runTransaction(async tx => {
     const [memberSnap, shopSnap, current, existingMember] = await Promise.all([
       tx.get(memberRef), tx.get(shopRef), tx.get(inviteRef), tx.get(emailIndexRef)
