@@ -125,7 +125,6 @@ test('ordinary member can create a shared record with a matching audit event', a
   };
   const receipt = {
     shopId: 'shop-a', operationId, actorUid: 'workerA',
-    actorEmail: 'workerA@example.test',
     entityId: recordId, revision: 1, operation: 'create',
   };
   const batch = writeBatch(db);
@@ -295,7 +294,6 @@ test('member without update permission cannot change a record', async () => {
   });
   batch.set(doc(db, 'shops', 'shop-a', 'operationReceipts', 'op-denied-update'), {
     shopId: 'shop-a', operationId: 'op-denied-update', actorUid: 'workerA',
-    actorEmail: 'workerA@example.test',
     entityId: 'sale-1', revision: 2, operation: 'update',
   });
   await assertFails(batch.commit());
@@ -313,7 +311,6 @@ test('cross-tenant record creation is rejected even with matching audit and rece
     revision: 1, operationId, operation: 'create', before: null, after: record,
   });
   batch.set(doc(db, 'shops', 'shop-b', 'operationReceipts', operationId), {
-    shopId: 'shop-b', operationId, actorUid: 'workerA', actorEmail: 'workerA@example.test', entityId: recordId,
     revision: 1, operation: 'create',
   });
   await assertFails(batch.commit());
@@ -338,7 +335,6 @@ function auditedMutationBatch(db, { recordId, before, after, operation, operatio
     revision: after.revision, operationId, operation, before, after,
   });
   batch.set(doc(db, 'shops', 'shop-a', 'operationReceipts', operationId), {
-    shopId: 'shop-a', operationId, actorUid: 'workerA', actorEmail: 'workerA@example.test', entityId: recordId,
     revision: after.revision, operation,
   });
   return batch;
@@ -517,7 +513,6 @@ test('audit events are immutable after creation', async () => {
 test('idempotency receipts are immutable after creation', async () => {
   await env.withSecurityRulesDisabled(async (context) => {
     await setDoc(doc(context.firestore(), 'shops', 'shop-a', 'operationReceipts', 'seed-receipt'), {
-      shopId: 'shop-a', operationId: 'seed-receipt', actorUid: 'owner', actorEmail: 'owner@example.test',
       entityId: 'sale-1', revision: 1, operation: 'create',
     });
   });
@@ -546,7 +541,6 @@ test('financial journal records require accounting.post permission', async () =>
       revision: 1, operationId, operation: 'create', before: null, after: record,
     };
     const receipt = {
-      shopId: 'shop-a', operationId, actorUid: uid, actorEmail: uid + '@example.test', entityId: recordId,
       revision: 1, operation: 'create',
     };
     const batch = writeBatch(db);
