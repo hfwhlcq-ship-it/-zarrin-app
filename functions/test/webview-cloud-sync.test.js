@@ -95,7 +95,7 @@ test('manual cloud sync creates new records and updates with the expected revisi
     const context = {
       zarrinAuthState: { status: 'signed_in' }, cloudShopId: 'shop-1',
       transactions: local, expenses: [], cashEntries: [], financeJournals: [], stockMovements: [],
-      cloudRevisions: { ...revisions }, cloudSnapshots: { ...snapshots },
+      cloudRevisions: { ...revisions }, cloudSnapshots: { ...snapshots }, cloudTombstones: {},
       window: { crypto: null }, Math, Date, JSON, Map, Array, Number, String,
       cloudRecordId: (type, item) => ({ transaction: 'tx-', expense: 'expense-', cash_entry: 'cash-', journal: 'journal-', stock_movement: 'stock-' }[type]) + String(item.id),
       cloudPayload: (type, item) => { const data = JSON.parse(JSON.stringify(item)); delete data.attachments; delete data.receipt; return data; },
