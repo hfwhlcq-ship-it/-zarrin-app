@@ -467,7 +467,7 @@ async function syncCloudRecords(){
     let acceptRemote=true;
     if(!current){local.push(r.data);pulled++}
     else if(!known||remoteRevision>known){
-     if(!snapshot||JSON.stringify(cloudPayload(def.type,current))===snapshot){
+     if((snapshot&&JSON.stringify(cloudPayload(def.type,current))===snapshot)||(!snapshot&&JSON.stringify(cloudPayload(def.type,current))===JSON.stringify(r.data))){
       const preserved=def.type==='transaction'&&current.attachments?{attachments:current.attachments}:{};
       const preservedReceipt=def.type==='expense'&&current.receipt?{receipt:current.receipt}:{};
       Object.assign(current,r.data,preserved,preservedReceipt);pulled++
