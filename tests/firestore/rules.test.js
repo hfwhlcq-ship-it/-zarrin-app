@@ -115,6 +115,7 @@ test('ordinary member can create a shared record with a matching audit event', a
     shopId: 'shop-a',
     auditId,
     actorUid: 'workerA',
+    actorEmail: 'workerA@example.test',
     entityId: recordId,
     revision: 1,
     operationId,
@@ -124,6 +125,7 @@ test('ordinary member can create a shared record with a matching audit event', a
   };
   const receipt = {
     shopId: 'shop-a', operationId, actorUid: 'workerA',
+    actorEmail: 'workerA@example.test',
     entityId: recordId, revision: 1, operation: 'create',
   };
   const batch = writeBatch(db);
@@ -242,7 +244,7 @@ test('record create without idempotency receipt is rejected', async () => {
     revision: 1, lastAuditId: auditId, operationId, total: 1000,
   };
   const audit = {
-    shopId: 'shop-a', auditId, actorUid: 'workerA', entityId: recordId,
+    shopId: 'shop-a', auditId, actorUid: 'workerA', actorEmail: 'workerA@example.test', entityId: recordId,
     revision: 1, operationId, operation: 'create', before: null, after: record,
   };
   const batch = writeBatch(db);
@@ -255,6 +257,7 @@ test('audit event cannot be created without its matching record revision', async
   const db = signedIn('workerA');
   await assertFails(setDoc(doc(db, 'shops', 'shop-a', 'auditLogs', 'forged-audit'), {
     shopId: 'shop-a', auditId: 'forged-audit', actorUid: 'workerA',
+    actorEmail: 'workerA@example.test',
     entityId: 'sale-1', revision: 2, operationId: 'forged-op',
     operation: 'update', before: { total: 1250000 }, after: { total: 999999999 },
   }));
@@ -286,11 +289,13 @@ test('member without update permission cannot change a record', async () => {
   batch.set(doc(db, 'shops', 'shop-a', 'records', 'sale-1'), after);
   batch.set(doc(db, 'shops', 'shop-a', 'auditLogs', 'audit-denied-update'), {
     shopId: 'shop-a', auditId: 'audit-denied-update', actorUid: 'workerA',
+    actorEmail: 'workerA@example.test',
     entityId: 'sale-1', revision: 2, operationId: 'op-denied-update',
     operation: 'update', before, after,
   });
   batch.set(doc(db, 'shops', 'shop-a', 'operationReceipts', 'op-denied-update'), {
     shopId: 'shop-a', operationId: 'op-denied-update', actorUid: 'workerA',
+    actorEmail: 'workerA@example.test',
     entityId: 'sale-1', revision: 2, operation: 'update',
   });
   await assertFails(batch.commit());
@@ -304,11 +309,11 @@ test('cross-tenant record creation is rejected even with matching audit and rece
   const batch = writeBatch(db);
   batch.set(doc(db, 'shops', 'shop-b', 'records', recordId), record);
   batch.set(doc(db, 'shops', 'shop-b', 'auditLogs', auditId), {
-    shopId: 'shop-b', auditId, actorUid: 'workerA', entityId: recordId,
+    shopId: 'shop-b', auditId, actorUid: 'workerA', actorEmail: 'workerA@example.test', entityId: recordId,
     revision: 1, operationId, operation: 'create', before: null, after: record,
   });
   batch.set(doc(db, 'shops', 'shop-b', 'operationReceipts', operationId), {
-    shopId: 'shop-b', operationId, actorUid: 'workerA', entityId: recordId,
+    shopId: 'shop-b', operationId, actorUid: 'workerA', actorEmail: 'workerA@example.test', entityId: recordId,
     revision: 1, operation: 'create',
   });
   await assertFails(batch.commit());
@@ -329,11 +334,11 @@ function auditedMutationBatch(db, { recordId, before, after, operation, operatio
   const batch = writeBatch(db);
   batch.set(doc(db, 'shops', 'shop-a', 'records', recordId), after);
   batch.set(doc(db, 'shops', 'shop-a', 'auditLogs', auditId), {
-    shopId: 'shop-a', auditId, actorUid: 'workerA', entityId: recordId,
+    shopId: 'shop-a', auditId, actorUid: 'workerA', actorEmail: 'workerA@example.test', entityId: recordId,
     revision: after.revision, operationId, operation, before, after,
   });
   batch.set(doc(db, 'shops', 'shop-a', 'operationReceipts', operationId), {
-    shopId: 'shop-a', operationId, actorUid: 'workerA', entityId: recordId,
+    shopId: 'shop-a', operationId, actorUid: 'workerA', actorEmail: 'workerA@example.test', entityId: recordId,
     revision: after.revision, operation,
   });
   return batch;
@@ -392,6 +397,7 @@ test('same operation ID cannot be replayed as a second accepted record mutation'
   batch.set(recordRef, replay);
   batch.set(doc(db, 'shops', 'shop-a', 'auditLogs', 'audit-replay-2'), {
     shopId: 'shop-a', auditId: 'audit-replay-2', actorUid: 'workerA',
+    actorEmail: 'workerA@example.test',
     entityId: 'sale-1', revision: 3, operationId: 'op-replay',
     operation: 'update', before: after, after: replay,
   });
@@ -497,7 +503,7 @@ test('user cannot change the email bound to their authenticated identity', async
 test('audit events are immutable after creation', async () => {
   await env.withSecurityRulesDisabled(async (context) => {
     await setDoc(doc(context.firestore(), 'shops', 'shop-a', 'auditLogs', 'seed-audit'), {
-      shopId: 'shop-a', auditId: 'seed-audit', actorUid: 'owner',
+      shopId: 'shop-a', auditId: 'seed-audit', actorUid: 'owner', actorEmail: 'owner@example.test',
       entityId: 'sale-1', revision: 1, operationId: 'seed-op',
       operation: 'create', before: null, after: { id: 'sale-1' },
     });
@@ -511,7 +517,7 @@ test('audit events are immutable after creation', async () => {
 test('idempotency receipts are immutable after creation', async () => {
   await env.withSecurityRulesDisabled(async (context) => {
     await setDoc(doc(context.firestore(), 'shops', 'shop-a', 'operationReceipts', 'seed-receipt'), {
-      shopId: 'shop-a', operationId: 'seed-receipt', actorUid: 'owner',
+      shopId: 'shop-a', operationId: 'seed-receipt', actorUid: 'owner', actorEmail: 'owner@example.test',
       entityId: 'sale-1', revision: 1, operation: 'create',
     });
   });
@@ -536,11 +542,11 @@ test('financial journal records require accounting.post permission', async () =>
       ],
     };
     const audit = {
-      shopId: 'shop-a', auditId, actorUid: uid, entityId: recordId,
+      shopId: 'shop-a', auditId, actorUid: uid, actorEmail: uid + '@example.test', entityId: recordId,
       revision: 1, operationId, operation: 'create', before: null, after: record,
     };
     const receipt = {
-      shopId: 'shop-a', operationId, actorUid: uid, entityId: recordId,
+      shopId: 'shop-a', operationId, actorUid: uid, actorEmail: uid + '@example.test', entityId: recordId,
       revision: 1, operation: 'create',
     };
     const batch = writeBatch(db);
