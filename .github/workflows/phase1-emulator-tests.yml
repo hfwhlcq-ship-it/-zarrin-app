@@ -1,6 +1,6 @@
 name: Phase 1 Security and Emulator Tests
 
-# Re-run after the Auth Emulator test-account setup correction.
+# Re-run after Auth Emulator setup and Firestore fixture corrections.
 
 on:
   push:
