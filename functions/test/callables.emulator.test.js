@@ -97,6 +97,10 @@ test('trusted callable lifecycle: shop, invitation, membership audit and five-de
   const accepted = await call('acceptInvite', invited.idToken, { shopId, inviteId });
   assert.equal(accepted.status, 200, JSON.stringify(accepted.body));
   assert.equal(accepted.body.result.accepted, true);
+  const duplicateMemberInvite = await call('createInvite', owner.idToken, {
+    shopId, email: invited.email, permissions: { 'records.read_all': true }
+  });
+  assert.notEqual(duplicateMemberInvite.status, 200, 'an existing member must not receive a new invitation');
   const memberJournal = await call('saveFinancialRecord', invited.idToken, {
     shopId, recordId: 'journal-member-denied', recordType: 'journal',
     operationId: 'op-financial-member-0001', payload: {
