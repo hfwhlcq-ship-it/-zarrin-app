@@ -335,7 +335,8 @@ function auditedMutationBatch(db, { recordId, before, after, operation, operatio
     revision: after.revision, operationId, operation, before, after,
   });
   batch.set(doc(db, 'shops', 'shop-a', 'operationReceipts', operationId), {
-    revision: after.revision, operation,
+    shopId: 'shop-a', operationId, actorUid: 'workerA',
+    entityId: recordId, revision: after.revision, operation,
   });
   return batch;
 }
@@ -541,7 +542,8 @@ test('financial journal records require accounting.post permission', async () =>
       revision: 1, operationId, operation: 'create', before: null, after: record,
     };
     const receipt = {
-      revision: 1, operation: 'create',
+      shopId: 'shop-a', operationId, actorUid: uid,
+      entityId: recordId, revision: 1, operation: 'create',
     };
     const batch = writeBatch(db);
     batch.set(doc(db, 'shops', 'shop-a', 'records', recordId), record);
