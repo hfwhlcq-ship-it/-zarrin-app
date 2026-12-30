@@ -124,6 +124,10 @@ test('manual cloud sync creates new records and updates with the expected revisi
     { 'tx-1': 2 }, { 'tx-1': JSON.stringify(old) });
   assert.equal(conflicted.calls.length, 0);
   assert.match(conflicted.context.cloudStatus || '', /تعارض نیازمند بررسی: 1/);
+
+  const noBaseline = await run([{ id: 'tx-1', type: 'transaction', revision: 2, data: old }], [changed], {}, {});
+  assert.equal(noBaseline.calls.length, 0, 'untracked local data must not be overwritten');
+  assert.match(noBaseline.context.cloudStatus || '', /تعارض نیازمند بررسی: 1/);
 });
 
 test('cloud tombstones prevent deleted transactions from reappearing on another device', async () => {
