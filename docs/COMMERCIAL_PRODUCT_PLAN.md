@@ -67,7 +67,8 @@ Zarrin is intended to be a multi-tenant, multi-user gold-shop management product
 - [x] Reconcile a shop's existing contribution buckets and delete its private contribution ledgers on opt-out; prevent re-enable during cleanup.
 - [x] Add subscription/member-gated, rate-limited aggregate query with minimum-five-shop suppression and rounded/banded output.
 - [x] Add owner-controlled opt-in/opt-out and monthly market insights dashboard to Android WebView settings.
-- [ ] Backfill historical transactions when a shop first opts in; complete emulator/security verification and Android build/device testing.
+- [x] Add paginated, idempotent historical transaction backfill on owner opt-in, including historical tombstone reconciliation; emulator coverage added, execution pending.
+- [ ] Complete emulator/security verification and Android build/device testing.
 - [ ] Verify existing gold, currency, cash, expense, journal, stock and settlement calculations against shop scenarios.
 - [ ] Complete customer/supplier balances and aging reports.
 - [ ] Add sales, purchases, gross/net profit and period comparison reports.
