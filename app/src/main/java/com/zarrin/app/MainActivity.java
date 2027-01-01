@@ -247,7 +247,7 @@ public class MainActivity extends Activity {
         public void callFunction(String name, String payload, String callbackId) {
             List<String> allowed = Arrays.asList(
                     "createShop", "updateShop", "createInvite", "revokeInvite",
-                    "acceptInvite", "updateMemberAccess", "saveFinancialRecord", "setMarketInsightsParticipation", "getMarketInsights", "listShopDevices", "revokeDevice"
+                    "acceptInvite", "updateMemberAccess", "saveFinancialRecord", "loadShopRecords", "setMarketInsightsParticipation", "getMarketInsights", "listShopDevices", "revokeDevice"
             );
             if (!allowed.contains(name)) {
                 sendNativeResult(callbackId, nativeResult(false, null, "عملیات درخواستی مجاز نیست."));
@@ -259,7 +259,7 @@ public class MainActivity extends Activity {
             }
             try {
                 Map<String, Object> args = jsonObjectToMap(new JSONObject(payload));
-                if ("saveFinancialRecord".equals(name)) {
+                if ("saveFinancialRecord".equals(name) || "loadShopRecords".equals(name)) {
                     Object shopValue = args.get("shopId");
                     String shopId = shopValue == null ? "" : shopValue.toString();
                     SharedPreferences preferences = getSharedPreferences("zarrin_device", MODE_PRIVATE);
@@ -329,9 +329,22 @@ public class MainActivity extends Activity {
                 sendNativeResult(callbackId, nativeResult(false, null, "شناسه فروشگاه معتبر نیست."));
                 return;
             }
-            Query query = FirebaseFirestore.getInstance()
-                    .collection("shops").document(shopId).collection("records");
-            runOnUiThread(() -> appendRecordsPage(query, new JSONArray(), callbackId));
+            Map<String, Object> args = new HashMap<>();
+            args.put("shopId", shopId);
+            args.put("pageSize", 200);
+            runOnUiThread(() -> FirebaseFunctions.getInstance()
+                    .getHttpsCallable("loadShopRecords")
+                    .call(args)
+                    .addOnCompleteListener(task -> {
+                        if (task.isSuccessful()) {
+                            sendNativeResult(callbackId, nativeResult(true, task.getResult().getData(), ""));
+                        } else {
+                            String message = task.getException() == null
+                                    ? "دریافت اسناد انجام نشد."
+                                    : task.getException().getMessage();
+                            sendNativeResult(callbackId, nativeResult(false, null, message));
+                        }
+                    }));
         }
 
         @JavascriptInterface
