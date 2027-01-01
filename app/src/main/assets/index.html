@@ -459,8 +459,7 @@ async function registerThisDevice(){
  root.textContent='در حال ثبت این دستگاه...';
  try{
   const result=await callRegisterCurrentDevice(cloudShopId);
-  root.textContent=result.alreadyRegistered?'این دستگاه قبلاً ثبت شده است.':'این دستگاه با موفقیت ثبت شد.';
-  await loadShopDevices();
+  root.textContent=result.alreadyRegistered?'این دستگاه قبلاً ثبت شده است.':'این دستگاه با موفقیت ثبت شد. برای مشاهده فهرست، در صورت داشتن مجوز، دکمه به‌روزرسانی فهرست دستگاه‌ها را بزنید.';
  }catch(error){root.textContent='ثبت دستگاه انجام نشد: '+error.message}
 }
 async function loadShopDevices(){
@@ -498,7 +497,7 @@ async function loadShopDevices(){
  }catch(error){root.textContent='دریافت دستگاه‌ها ناموفق بود: '+error.message}
 }
 async function revokeShopDevice(slotId){
- if(!confirm('رکورد این دستگاه به وضعیت لغوشده تغییر کند؟ توجه: این اقدام به‌تنهایی نشست فعال یا همگام‌سازی قبلی را قطع نمی‌کند.'))return;
+ if(!confirm('دسترسی این دستگاه به دریافت و ارسال اسناد مالی لغو شود؟ نشست ورود ممکن است باقی بماند، اما درخواست‌های مالی بعدی از سرور رد می‌شوند.'))return;
  const root=$('shopDevicesResult');
  try{
   await callNativeFunction('revokeDevice',{shopId:cloudShopId,slotId});
@@ -520,7 +519,7 @@ async function showCloudAudit(){
  try{
   const events=await loadNativeAudit(cloudShopId);
   if(!Array.isArray(events)||!events.length){root.textContent='هنوز رویدادی در تاریخچه فروشگاه ثبت نشده است.';return}
-  const labels={create:'ثبت سند',update:'ویرایش سند',shop_created:'ساخت فروشگاه',shop_updated:'ویرایش فروشگاه',member_joined:'عضویت کاربر',invite_created:'دعوت کاربر',invite_revoked:'لغو دعوت',invite_accepted:'پذیرش دعوت',member_access_changed:'تغییر دسترسی',device_registered:'ثبت دستگاه',device_revoked:'لغو دستگاه'};
+  const labels={create:'ثبت سند',update:'ویرایش سند',shop_created:'ساخت فروشگاه',shop_updated:'ویرایش فروشگاه',member_joined:'عضویت کاربر',invite_created:'دعوت کاربر',invite_revoked:'لغو دعوت',invite_accepted:'پذیرش دعوت',member_access_changed:'تغییر دسترسی',device_registered:'ثبت دستگاه',device_revoked:'لغو دستگاه',device_reactivated:'فعال‌سازی مجدد دستگاه'};
   root.textContent='';
   events.sort((a,b)=>(Number(b.createdAt)||0)-(Number(a.createdAt)||0)).slice(0,100).forEach(event=>{
    const row=document.createElement('div');row.className='item';
