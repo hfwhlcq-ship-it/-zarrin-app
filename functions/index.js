@@ -123,7 +123,8 @@ exports.createShop = onCall(async (request) => {
   const shopRecord = {
     ownerUid: actor.uid, name, status: 'active',
     subscription: { plan: 'trial', status: 'active', startedAt: Timestamp.now(), expiresAt: Timestamp.fromMillis(Date.now() + COMMERCIAL_PLANS.trial.days * 86400000), deviceLimit: COMMERCIAL_PLANS.trial.deviceLimit, revision: 1 },
-    createdAt: now, updatedAt: now, schemaVersion: 1,\n    marketInsights: { enabled: false, consentVersion: null, updatedAt: null, updatedBy: null },
+    createdAt: now, updatedAt: now, schemaVersion: 1,
+    marketInsights: { enabled: false, consentVersion: null, updatedAt: null, updatedBy: null },
     revision: 1, operationId: shopOperationId, lastAuditId: shopAudit.id
   };
   const ownerMember = {
