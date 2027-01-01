@@ -100,6 +100,16 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // Market analytics internals are server-only. Clients never read or write
+    // per-shop contribution ledgers or platform aggregate buckets.
+    match /marketInsightBuckets/{bucketId} {
+      allow read, write: if false;
+    }
+
+    match /shops/{shopId}/marketInsightsContributions/{contributionId} {
+      allow read, write: if false;
+    }
+
     match /shops/{shopId} {
       allow read: if resource.data.status == 'active' && isMember(shopId);
       // Shop creation and administrative mutations are performed by trusted callables.
