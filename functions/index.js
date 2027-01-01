@@ -378,14 +378,19 @@ exports.listShopMembers = onCall(async (request) => {
     fail('permission-denied', 'اجازه مشاهده اعضای فروشگاه را ندارید.');
   }
   const afterId = cleanText(request.data?.afterId, 128);
-  let query = db.collection(`shops/${shopId}/members`).orderBy('createdAt', 'asc');
+  let query = db.collection(`shops/${shopId}/members`)
+    .orderBy('createdAt', 'asc')
+    .orderBy(FieldPath.documentId(), 'asc');
   if (afterId) {
     const cursor = await db.doc(`shops/${shopId}/members/${afterId}`).get();
     if (!cursor.exists) fail('invalid-argument', 'نشانگر صفحه اعضا معتبر نیست.');
     query = query.startAfter(cursor);
   }
-  const snapshot = await query.limit(100).get();
-  const members = snapshot.docs.map(doc => {
+  // Fetch one extra row so an exact page-size result is not mistaken for another page.
+  const snapshot = await query.limit(101).get();
+  const pageDocs = snapshot.docs.slice(0, 100);
+  const hasMore = snapshot.docs.length > 100;
+  const members = pageDocs.map(doc => {
     const data = doc.data();
     return {
       uid: doc.id,
@@ -407,8 +412,8 @@ exports.listShopMembers = onCall(async (request) => {
       canUpdateRole: actorPermissions['members.update_role'] === true,
       canSuspend: actorPermissions['members.suspend'] === true
     },
-    hasMore: snapshot.size === 100,
-    nextAfter: snapshot.size === 100 ? snapshot.docs[snapshot.docs.length - 1].id : null
+    hasMore,
+    nextAfter: hasMore ? pageDocs[pageDocs.length - 1].id : null
   };
 });
 
