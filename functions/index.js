@@ -526,7 +526,7 @@ exports.registerDevice = onCall(async (request) => {
     }
     const entitlement = assertShopEntitlement(shopSnap.data());
     const deviceLimit = Math.max(1, Math.min(DEVICE_SLOTS.length, Number(entitlement.deviceLimit) || 0));
-    const index = snaps.slice(0, deviceLimit).findIndex(s => !s.exists || s.data().status !== 'active');
+    const index = snaps.slice(0, deviceLimit).findIndex(s => !s.exists);
     if (index < 0) fail('resource-exhausted', `ظرفیت ${deviceLimit} دستگاه اشتراک تکمیل است.`);
     const slotId = DEVICE_SLOTS[index];
     const audit = auditRef(shopId);
@@ -544,6 +544,44 @@ exports.registerDevice = onCall(async (request) => {
     return { slotId, alreadyRegistered: false };
   });
   return result;
+});
+
+
+exports.releaseRevokedDeviceSlot = onCall(async (request) => {
+  const actor = requireAuth(request);
+  const shopId = cleanText(request.data?.shopId, 128);
+  const slotId = cleanText(request.data?.slotId, 32);
+  const reason = cleanText(request.data?.reason, 300);
+  if (!/^[A-Za-z0-9_-]{1,128}$/.test(shopId) || !DEVICE_SLOTS.includes(slotId) || reason.length < 5) {
+    fail('invalid-argument', 'شناسه فروشگاه، دستگاه یا دلیل آزادسازی معتبر نیست.');
+  }
+  const shopRef = db.doc(`shops/${shopId}`);
+  const memberRef = db.doc(`shops/${shopId}/members/${actor.uid}`);
+  const slotRef = db.doc(`shops/${shopId}/deviceSlots/${slotId}`);
+  await db.runTransaction(async tx => {
+    const [shopSnap, memberSnap, slotSnap] = await Promise.all([
+      tx.get(shopRef), tx.get(memberRef), tx.get(slotRef)
+    ]);
+    if (!shopSnap.exists || shopSnap.data().status !== 'active') fail('not-found', 'فروشگاه فعال پیدا نشد.');
+    assertShopEntitlement(shopSnap.data());
+    if (shopSnap.data().ownerUid !== actor.uid || !memberSnap.exists ||
+        memberSnap.data().status !== 'active' || memberSnap.data().permissions?.['devices.revoke'] !== true) {
+      fail('permission-denied', 'آزادسازی جایگاه دستگاه فقط با دسترسی مالک فروشگاه امکان‌پذیر است.');
+    }
+    if (!slotSnap.exists || slotSnap.data().status !== 'revoked') {
+      fail('failed-precondition', 'فقط جایگاه دستگاه لغوشده قابل آزادسازی است.');
+    }
+    const before = slotSnap.data();
+    const audit = auditRef(shopId);
+    const operationId = crypto.randomUUID();
+    tx.delete(slotRef);
+    tx.create(audit, auditData({
+      shopId, actorUid: actor.uid, actorEmail: actor.email, entityId: slotId,
+      operation: 'device_slot_released_for_replacement',
+      before, after: { status: 'available', reason }, operationId
+    }));
+  });
+  return { released: true };
 });
 
 exports.heartbeatDevice = onCall(async (request) => {
