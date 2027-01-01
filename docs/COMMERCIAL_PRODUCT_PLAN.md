@@ -62,6 +62,7 @@ Zarrin is intended to be a multi-tenant, multi-user gold-shop management product
 **Acceptance:** each user can perform only explicitly granted operations; audit entries identify authenticated actor, action, target, time and revision and cannot be edited by ordinary shop members.
 
 ### C6 — Financial workflows and reports
+- [ ] Build privacy-first Market Intelligence from explicitly opted-in shops only; follow docs/MARKET_INTELLIGENCE_SPEC.md (server-derived aggregates, minimum five shops per visible result, no raw tenant records or customer data).
 - [ ] Verify existing gold, currency, cash, expense, journal, stock and settlement calculations against shop scenarios.
 - [ ] Complete customer/supplier balances and aging reports.
 - [ ] Add sales, purchases, gross/net profit and period comparison reports.
