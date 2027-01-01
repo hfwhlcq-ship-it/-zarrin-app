@@ -334,8 +334,8 @@ function printInvoice(id){
  const t=transactions.find(x=>Number(x.id)===Number(id));if(!t)return;
  const e=htmlEscape,w=window.open('','_blank');if(!w){alert('اجازه بازشدن پنجره چاپ را بدهید');return}
  const buyDetails=t.kind==='buy'?'<p>کد ملی فروشنده: '+e(t.nationalId||'—')+'</p><p>شماره کارت: '+e(t.cardNumber||'—')+'</p><p>شماره شبا: '+e(t.sheba||'—')+'</p>':'';
- const html=`<html dir="rtl"><meta charset="utf-8"><title>فاکتور ${e(t.invoice||'')}</title><body style="font-family:Tahoma;padding:25px"><h2>${e(settings.shopName||'زرین')}</h2><h3>فاکتور ${e(t.invoice||'')}</h3><p>تاریخ: ${e(t.date||'')} | ساعت: ${e(t.time||'—')}</p><p>نام: ${e(t.name||'')}</p><p>موبایل: ${e(t.phone||'')}</p>${buyDetails}<p>نوع معامله: ${e(t.type||'')}</p>${t.kind==='buy'&&t.buyExtra?'<p>توضیحات تکمیلی خرید: '+e(t.buyExtra)+'</p>':''}<p>وزن: ${e(t.weight||'')}</p><p>عیار: ${e(t.carat||'')}</p><p>مبلغ کل: ${money(t.total)} تومان</p><p>پرداخت‌شده: ${money(paidAmountOf(t))} تومان | مانده: ${money(Math.max(0,(Number(t.total)||0)-paidAmountOf(t)))} تومان</p><p>نرخ شماره: ${e(t.numberRate||'—')}</p><p>شماره انگ: ${e(t.assayNo||'—')} | آزمایشگاه: ${e(t.lab||'—')}</p><p>عیار اعلامی: ${e(t.assayCarat||'—')} | وزن قبل/بعد: ${e(t.beforeWeight||'—')} / ${e(t.afterWeight||'—')}</p><p>توضیحات: ${e(t.note||'')}</p><hr><p>امضا و مهر فروشگاه</p><script>window.print()<\\/script></body></html>`;
- w.document.write(html);w.document.close();
+ const html=`<html dir="rtl"><meta charset="utf-8"><title>فاکتور ${e(t.invoice||'')}</title><body style="font-family:Tahoma;padding:25px"><h2>${e(settings.shopName||'زرین')}</h2><h3>فاکتور ${e(t.invoice||'')}</h3><p>تاریخ: ${e(t.date||'')} | ساعت: ${e(t.time||'—')}</p><p>نام: ${e(t.name||'')}</p><p>موبایل: ${e(t.phone||'')}</p>${buyDetails}<p>نوع معامله: ${e(t.type||'')}</p>${t.kind==='buy'&&t.buyExtra?'<p>توضیحات تکمیلی خرید: '+e(t.buyExtra)+'</p>':''}<p>وزن: ${e(t.weight||'')}</p><p>عیار: ${e(t.carat||'')}</p><p>مبلغ کل: ${money(t.total)} تومان</p><p>پرداخت‌شده: ${money(paidAmountOf(t))} تومان | مانده: ${money(Math.max(0,(Number(t.total)||0)-paidAmountOf(t)))} تومان</p><p>نرخ شماره: ${e(t.numberRate||'—')}</p><p>شماره انگ: ${e(t.assayNo||'—')} | آزمایشگاه: ${e(t.lab||'—')}</p><p>عیار اعلامی: ${e(t.assayCarat||'—')} | وزن قبل/بعد: ${e(t.beforeWeight||'—')} / ${e(t.afterWeight||'—')}</p><p>توضیحات: ${e(t.note||'')}</p><hr><p>امضا و مهر فروشگاه</p></body></html>`;
+ w.document.write(html);w.document.close();if(w.focus)w.focus();if(w.print)w.print();
 }
 function showCustomers(){
  const q=($('customerSearch').value||'').trim().toLowerCase(),map={};
@@ -680,7 +680,7 @@ async function showCloudAudit(){
  }catch(error){root.textContent='دریافت تاریخچه ناموفق بود: '+error.message}
 }
 function hasLocalFinancialData(){return transactions.length>0||cashEntries.length>0||expenses.length>0||financeJournals.length>0||stockMovements.length>0||financeAudit.length>0||invoiceCounter>0}
-function resetShopSpecificLocalMetadata(){cloudRevisions={};cloudSnapshots={};cloudTombstones={};invoiceCounter=0;settings={};localStorage.setItem('zarrinSettings','{}');['zarrinMarketGold','zarrinMarketDollar','zarrinMarketCoin','zarrinMarketMolten'].forEach(key=>localStorage.removeItem(key))}
+function resetShopSpecificLocalMetadata(){cloudRevisions={};cloudSnapshots={};cloudTombstones={};invoiceCounter=0;settings={};localStorage.setItem('zarrinSettings','{}');['zarrinMarketGold','zarrinMarketDollar','zarrinMarketCoin','zarrinMarketMolten'].forEach(key=>localStorage.removeItem(key));loadSettings()}
 function ensureCloudShopScope(shopId,confirmBinding=true){
  if(!/^[A-Za-z0-9_-]{1,128}$/.test(shopId))throw new Error('شناسه فروشگاه معتبر نیست.');
  const hasData=hasLocalFinancialData();

@@ -9,7 +9,7 @@ const html = fs.readFileSync(path.resolve(__dirname, '../../app/src/main/assets/
 const start = html.indexOf('function hasLocalFinancialData()');
 const end = html.indexOf('\nfunction saveCloudShopId()', start);
 assert.ok(start >= 0 && end > start, 'shop scope guard must exist');
-const source = html.slice(start, end);
+const scopeSource = html.slice(start, end);
 
 function makeContext({ bound = 'shop-a', records = [{}], confirmResult = true } = {}) {
   const stored = new Map();
@@ -18,7 +18,7 @@ function makeContext({ bound = 'shop-a', records = [{}], confirmResult = true } 
     stockMovements: [], financeAudit: [], invoiceCounter: records.length,
     cloudDataShopId: bound, cloudRevisions: { old: 1 }, cloudSnapshots: { old: '{}' },
     cloudTombstones: { old: { targetRecordId: 'old' } }, settings: { shopName: 'Old Shop' },
-    confirm: () => confirmResult, saveAll() { this.saved = true; },
+    confirm: () => confirmResult, saveAll() { this.saved = true; }, loadSettings() {},
     localStorage: {
       setItem(key, value) { stored.set(key, String(value)); },
       removeItem(key) { stored.delete(key); },
@@ -27,7 +27,7 @@ function makeContext({ bound = 'shop-a', records = [{}], confirmResult = true } 
     stored
   };
   vm.createContext(context);
-  vm.runInContext(source + '\nthis.ensure=ensureCloudShopScope;', context);
+  vm.runInContext(scopeSource + '\nthis.ensure=ensureCloudShopScope;', context);
   return context;
 }
 
