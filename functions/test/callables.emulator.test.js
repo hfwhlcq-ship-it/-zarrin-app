@@ -269,3 +269,44 @@ test('server-side subscription lifecycle is enforced and platform-admin only', a
   });
   assert.notEqual(revokedWrite.status, 200, 'revoked subscription must block trusted shop operations');
 });
+
+
+test('market insights participation is opt-in and controlled only by the shop owner', async () => {
+  const owner = await createVerifiedUser('market-owner');
+  const staff = await createVerifiedUser('market-staff');
+  const created = await call('createShop', owner.idToken, { name: 'Market Consent Test Shop' });
+  assert.equal(created.status, 200, JSON.stringify(created.body));
+  const shopId = created.body.result.shopId;
+
+  const enabled = await call('setMarketInsightsParticipation', owner.idToken, {
+    shopId, enabled: true, consentVersion: 'market-insights-v1'
+  });
+  assert.equal(enabled.status, 200, JSON.stringify(enabled.body));
+  assert.equal(enabled.body.result.enabled, true);
+  assert.equal(enabled.body.result.consentVersion, 'market-insights-v1');
+
+  const invalidVersion = await call('setMarketInsightsParticipation', owner.idToken, {
+    shopId, enabled: true, consentVersion: 'latest'
+  });
+  assert.notEqual(invalidVersion.status, 200, 'consent must reference a recognized version');
+
+  const invite = await call('createInvite', owner.idToken, {
+    shopId, email: staff.email, permissions: { 'records.read_all': true }
+  });
+  assert.equal(invite.status, 200, JSON.stringify(invite.body));
+  const accepted = await call('acceptInvite', staff.idToken, {
+    shopId, inviteId: invite.body.result.inviteId
+  });
+  assert.equal(accepted.status, 200, JSON.stringify(accepted.body));
+
+  const staffCannotChangeConsent = await call('setMarketInsightsParticipation', staff.idToken, {
+    shopId, enabled: false
+  });
+  assert.notEqual(staffCannotChangeConsent.status, 200, 'ordinary members must not change shop-level consent');
+
+  const disabled = await call('setMarketInsightsParticipation', owner.idToken, {
+    shopId, enabled: false
+  });
+  assert.equal(disabled.status, 200, JSON.stringify(disabled.body));
+  assert.equal(disabled.body.result.enabled, false);
+});
