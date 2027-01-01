@@ -172,7 +172,20 @@ hr{border:0;border-top:1px solid #3c434b}
 <button class="light" onclick="loadMarketInsights()">مشاهده روند بازار</button>
 <div id="marketInsightsResult" class="result">برای مشاهده آمار، فروشگاه باید به فضای ابری متصل باشد.</div>
 </div>
-<button class="light" onclick="showCloudAudit()">نمایش تاریخچه تغییرات کاربران</button><div id="cloudAuditHistory"></div><div class="notice-card" id="platformAdminCard"><b>🛡️ پنل مدیریت مرکزی زرین</b>
+<div class="notice-card">
+<b>تاریخچه و گزارش تغییرات کاربران</b>
+<div class="grid2">
+<div><label>ایمیل کاربر</label><input id="auditActorEmail" type="email" maxlength="254" placeholder="user@example.com"></div>
+<div><label>نوع عملیات</label><select id="auditOperation"><option value="">همه عملیات</option><option value="create">ثبت سند</option><option value="update">ویرایش سند</option><option value="shop_created">ساخت فروشگاه</option><option value="shop_updated">ویرایش فروشگاه</option><option value="invite_created">دعوت عضو</option><option value="invite_revoked">لغو دعوت</option><option value="invite_accepted">پذیرش دعوت</option><option value="member_access_changed">تغییر دسترسی</option><option value="device_registered">ثبت دستگاه</option><option value="device_revoked">لغو دستگاه</option><option value="device_reactivated">فعال‌سازی دستگاه</option></select></div>
+<div><label>شناسه سند یا دستگاه</label><input id="auditEntityId" maxlength="128" placeholder="شناسه رکورد"></div>
+<div><label>شماره نسخه</label><input id="auditRevision" type="number" min="1" step="1" placeholder="مثلاً 2"></div>
+<div><label>از تاریخ</label><input id="auditFromDate" type="date"></div>
+<div><label>تا تاریخ</label><input id="auditToDate" type="date"></div>
+</div>
+<button class="primary" onclick="showCloudAudit(true)">جست‌وجو در تاریخچه</button>
+<div id="cloudAuditHistory" class="result"></div>
+<button id="cloudAuditNext" class="light hidden" onclick="showCloudAudit(false)">نمایش رویدادهای بعدی</button>
+</div><div class="notice-card" id="platformAdminCard"><b>🛡️ پنل مدیریت مرکزی زرین</b>
 <p class="small">فقط حساب دارای مجوز مدیر پلتفرم می‌تواند این بخش را مشاهده و استفاده کند. این پنل فقط اطلاعات مدیریتی فروشگاه و دستگاه‌ها را می‌خواند و به دفاتر مالی دسترسی ندارد.</p>
 <button class="primary" onclick="loadPlatformShops(true)">بارگذاری فهرست فروشگاه‌ها</button>
 <div class="grid2"><div><label>جست‌وجو در نام یا شناسه</label><input id="platformSearch" maxlength="80" placeholder="نام یا شناسه فروشگاه"></div><div><label>وضعیت فروشگاه</label><select id="platformShopStatusFilter"><option value="">همه وضعیت‌ها</option><option value="active">فعال</option><option value="suspended">تعلیق</option><option value="revoked">لغو</option></select></div><div><label>طرح اشتراک</label><select id="platformPlanFilter"><option value="">همه طرح‌ها</option><option value="trial">آزمایشی</option><option value="monthly">ماهانه</option><option value="quarterly">سه‌ماهه</option><option value="semiannual">شش‌ماهه</option><option value="annual">سالانه</option><option value="lifetime">دائمی</option></select></div></div>
@@ -414,13 +427,67 @@ async function loadNativeRecords(shopId){
  return records;
 }
 function setCloudStatus(message){const el=$('cloudStatus');if(el)el.textContent=message}
-function loadNativeAudit(shopId){
+function loadNativeAudit(shopId,filters={},afterId=''){
  return new Promise((resolve,reject)=>{
   if(!window.ZarrinNative||!ZarrinNative.loadShopAudit){reject(new Error('خواندن تاریخچه در این نسخه در دسترس نیست.'));return}
   const id='zarrin-'+Date.now()+'-'+(++nativeCallSequence);nativeCalls[id]={resolve,reject};
-  try{ZarrinNative.loadShopAudit(shopId,id)}catch(error){delete nativeCalls[id];reject(error)}
+  try{ZarrinNative.loadShopAudit(shopId,JSON.stringify(filters),afterId,50,id)}
+  catch(error){delete nativeCalls[id];reject(error)}
  })
 }
+let cloudAuditCursor='';
+let cloudAuditActiveFilters={};
+const cloudAuditLabels={create:'ثبت سند',update:'ویرایش سند',shop_created:'ساخت فروشگاه',shop_updated:'ویرایش فروشگاه',member_joined:'عضویت کاربر',invite_created:'دعوت کاربر',invite_revoked:'لغو دعوت',invite_accepted:'پذیرش دعوت',member_access_changed:'تغییر دسترسی',device_registered:'ثبت دستگاه',device_revoked:'لغو دستگاه',device_reactivated:'فعال‌سازی مجدد دستگاه',device_slot_released_for_replacement:'آزادسازی جایگاه دستگاه',platform_device_revoked:'لغو دستگاه توسط پشتیبانی',platform_device_reactivated:'فعال‌سازی دستگاه توسط پشتیبانی'};
+async function showCloudAudit(reset=true){
+ if(zarrinAuthState.status!=='signed_in'){alert('ابتدا با Gmail وارد شوید');return}
+ if(!cloudShopId){alert('شناسه فروشگاه را ثبت کنید');return}
+ const root=$('cloudAuditHistory'),next=$('cloudAuditNext');
+ if(reset){
+  cloudAuditCursor='';cloudAuditActiveFilters={};
+  const email=$('auditActorEmail').value.trim().toLowerCase();
+  const operation=$('auditOperation').value;
+  const entityId=$('auditEntityId').value.trim();
+  const revisionText=$('auditRevision').value.trim();
+  const from=$('auditFromDate').value,to=$('auditToDate').value;
+  if(email)cloudAuditActiveFilters.actorEmail=email;
+  if(operation)cloudAuditActiveFilters.operation=operation;
+  if(entityId)cloudAuditActiveFilters.entityId=entityId;
+  if(revisionText){
+   const revision=Number(revisionText);
+   if(!Number.isSafeInteger(revision)||revision<1){root.textContent='شماره نسخه باید عدد صحیح مثبت باشد.';return}
+   cloudAuditActiveFilters.revision=revision;
+  }
+  if(from){
+   const value=new Date(from+'T00:00:00').getTime();
+   if(!Number.isSafeInteger(value)){root.textContent='تاریخ شروع معتبر نیست.';return}
+   cloudAuditActiveFilters.fromMs=value;
+  }
+  if(to){
+   const value=new Date(to+'T23:59:59.999').getTime();
+   if(!Number.isSafeInteger(value)){root.textContent='تاریخ پایان معتبر نیست.';return}
+   cloudAuditActiveFilters.toMs=value;
+  }
+  const categorical=['actorEmail','operation','entityId','revision'].filter(key=>cloudAuditActiveFilters[key]!==undefined);
+  if(categorical.length>1){root.textContent='برای حفظ سرعت و دقت، هم‌زمان فقط یکی از فیلترهای ایمیل، عملیات، شناسه سند یا نسخه را انتخاب کنید؛ بازه تاریخ قابل ترکیب است.';return}
+  if(cloudAuditActiveFilters.fromMs!==undefined&&cloudAuditActiveFilters.toMs!==undefined&&cloudAuditActiveFilters.fromMs>cloudAuditActiveFilters.toMs){root.textContent='تاریخ شروع نباید بعد از تاریخ پایان باشد.';return}
+  root.textContent='در حال دریافت تاریخچه...';next.classList.add('hidden');
+ }
+ try{
+  const page=await loadNativeAudit(cloudShopId,cloudAuditActiveFilters,cloudAuditCursor);
+  if(!page||!Array.isArray(page.events))throw new Error('پاسخ تاریخچه معتبر نیست.');
+  if(reset)root.textContent='';
+  if(!page.events.length&&reset){root.textContent='برای این فیلتر رویدادی پیدا نشد.'}
+  page.events.forEach(event=>{
+   const row=document.createElement('div');row.className='item';
+   const when=event.createdAt?new Date(Number(event.createdAt)).toLocaleString('fa-IR'):'زمان نامشخص';
+   row.textContent=(event.actorEmail||event.actorUid||'کاربر نامشخص')+' | '+(cloudAuditLabels[event.operation]||event.operation||'تغییر')+' | شناسه: '+(event.entityId||'—')+' | نسخه: '+(event.revision||1)+' | '+when;
+   root.appendChild(row);
+  });
+  cloudAuditCursor=page.nextAfter||'';
+  if(page.hasMore&&cloudAuditCursor)next.classList.remove('hidden');else next.classList.add('hidden');
+ }catch(error){root.textContent='دریافت تاریخچه ناموفق بود: '+error.message;next.classList.add('hidden')}
+}
+
 async function enableMarketInsights(){
  if(zarrinAuthState.status!=='signed_in'){alert('ابتدا با Gmail وارد شوید');return}
  if(!cloudShopId){alert('شناسه فروشگاه را ثبت کنید');return}
