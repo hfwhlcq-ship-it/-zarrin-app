@@ -507,6 +507,9 @@ async function loadShopDevices(){
     const restore=document.createElement('button');restore.className='light';restore.textContent='فعال‌سازی مجدد با تأیید مالک';
     restore.addEventListener('click',()=>restoreShopDevice(device.slotId));
     row.appendChild(restore);
+    const replace=document.createElement('button');replace.className='danger';replace.textContent='آزادسازی برای گوشی جایگزین';
+    replace.addEventListener('click',()=>releaseShopDeviceSlot(device.slotId));
+    row.appendChild(replace);
    }
    root.appendChild(row);
   });
@@ -527,6 +530,17 @@ async function restoreShopDevice(slotId){
   await callNativeFunction('restoreDevice',{shopId:cloudShopId,slotId});
   await loadShopDevices();
  }catch(error){root.textContent='فعال‌سازی مجدد انجام نشد: '+error.message}
+}
+async function releaseShopDeviceSlot(slotId){
+ const reason=prompt('دلیل آزادسازی جایگاه برای گوشی جایگزین را وارد کنید:');
+ if(!reason||reason.trim().length<5)return;
+ if(!confirm('جایگاه دستگاه لغوشده آزاد شود؟ پس از آن گوشی قبلی دیگر قابل‌بازگردانی نیست.'))return;
+ const root=$('shopDevicesResult');
+ try{
+  await callNativeFunction('releaseRevokedDeviceSlot',{shopId:cloudShopId,slotId,reason:reason.trim()});
+  await loadShopDevices();
+  root.insertAdjacentText('afterbegin','جایگاه آزاد شد؛ اکنون گوشی جدید می‌تواند ثبت شود. ');
+ }catch(error){root.textContent='آزادسازی انجام نشد: '+error.message}
 }
 async function showCloudAudit(){
  if(zarrinAuthState.status!=='signed_in'){alert('ابتدا با Gmail وارد شوید');return}
