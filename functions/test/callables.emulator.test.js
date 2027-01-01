@@ -477,4 +477,11 @@ test('shop device listing is permission-checked and reflects revocation', async 
   });
   assert.notEqual(revokedDeviceRead.status, 200,
     'a device whose slot was revoked must not read financial records');
+
+  const restored = await call('restoreDevice', owner.idToken, {
+    shopId, slotId: registered.body.result.slotId
+  });
+  assert.equal(restored.status, 200, JSON.stringify(restored.body));
+  const restoredRead = await call('loadShopRecords', owner.idToken, { shopId, pageSize: 50 });
+  assert.equal(restoredRead.status, 200, JSON.stringify(restoredRead.body));
 });
