@@ -613,6 +613,73 @@ function validateFinancialPayload(type, payload) {
   return data;
 }
 
+
+function marketBucketId(contribution) {
+  return crypto.createHash('sha256').update(`${contribution.period}|${contribution.kind}|${contribution.direction}`).digest('hex');
+}
+function marketMetrics(contribution, sign) {
+  const prefix = contribution.direction === 'sale' ? 'sale' : 'buy';
+  return { count: sign, amountToman: sign * contribution.amountToman,
+    [`${prefix}Count`]: sign, [`${prefix}AmountToman`]: sign * contribution.amountToman };
+}
+function addMarketMetrics(target, contribution, sign) {
+  for (const [key, value] of Object.entries(marketMetrics(contribution, sign))) target[key] = (target[key] || 0) + value;
+}
+async function applyMarketRecordChange(tx, shopId, recordId, before, after, enabled) {
+  const previous = marketInsights.deriveMarketContribution({ recordId, record: before, enabled: enabled && before?.type === 'transaction' });
+  const next = marketInsights.deriveMarketContribution({ recordId, record: after, enabled: enabled && after?.type === 'transaction' });
+  if (!previous && !next) return;
+  const previousId = previous ? marketBucketId(previous) : null;
+  const nextId = next ? marketBucketId(next) : null;
+  const ids = [...new Set([previousId, nextId].filter(Boolean))];
+  const refs = new Map(ids.map(id => [id, {
+    shop: db.doc(`shops/${shopId}/marketInsightsBuckets/${id}`),
+    global: db.doc(`marketInsightBuckets/${id}`)
+  }]));
+  const snapshots = new Map();
+  for (const [id, pair] of refs) {
+    const [shopSnap, globalSnap] = await Promise.all([tx.get(pair.shop), tx.get(pair.global)]);
+    snapshots.set(id, { shop: shopSnap, global: globalSnap });
+  }
+  const deltas = new Map(ids.map(id => [id, { count: 0, amountToman: 0, saleCount: 0, saleAmountToman: 0, buyCount: 0, buyAmountToman: 0 }]));
+  if (previous) addMarketMetrics(deltas.get(previousId), previous, -1);
+  if (next) addMarketMetrics(deltas.get(nextId), next, 1);
+  for (const id of ids) {
+    const pair = refs.get(id), snapshot = snapshots.get(id), delta = deltas.get(id);
+    const oldShopCount = snapshot.shop.exists ? Number(snapshot.shop.data().count || 0) : 0;
+    const newShopCount = oldShopCount + delta.count;
+    if (newShopCount < 0) fail('internal', 'آمار مشارکت فروشگاه ناسازگار است.');
+    const shopOld = snapshot.shop.exists ? snapshot.shop.data() : {};
+    const global = snapshot.global.exists ? snapshot.global.data() : {};
+    const source = nextId === id ? next : previous;
+    const shopPatch = {
+      period: source.period, kind: source.kind, direction: source.direction,
+      count: newShopCount, amountToman: Number(shopOld.amountToman || 0) + delta.amountToman,
+      saleCount: Number(shopOld.saleCount || 0) + delta.saleCount,
+      saleAmountToman: Number(shopOld.saleAmountToman || 0) + delta.saleAmountToman,
+      buyCount: Number(shopOld.buyCount || 0) + delta.buyCount,
+      buyAmountToman: Number(shopOld.buyAmountToman || 0) + delta.buyAmountToman,
+      updatedAt: FieldValue.serverTimestamp()
+    };
+    if (newShopCount === 0) tx.delete(pair.shop);
+    else tx.set(pair.shop, shopPatch);
+    const distinctDelta = oldShopCount === 0 && newShopCount > 0 ? 1 : oldShopCount > 0 && newShopCount === 0 ? -1 : 0;
+    const globalPatch = {
+      period: source.period, kind: source.kind, direction: source.direction,
+      count: Number(global.count || 0) + delta.count,
+      amountToman: Number(global.amountToman || 0) + delta.amountToman,
+      saleCount: Number(global.saleCount || 0) + delta.saleCount,
+      saleAmountToman: Number(global.saleAmountToman || 0) + delta.saleAmountToman,
+      buyCount: Number(global.buyCount || 0) + delta.buyCount,
+      buyAmountToman: Number(global.buyAmountToman || 0) + delta.buyAmountToman,
+      distinctShopCount: Number(global.distinctShopCount || 0) + distinctDelta,
+      updatedAt: FieldValue.serverTimestamp()
+    };
+    if (globalPatch.count < 0 || globalPatch.distinctShopCount < 0) fail('internal', 'تجمیع آمار بازار ناسازگار است.');
+    tx.set(pair.global, globalPatch);
+  }
+}
+
 exports.saveFinancialRecord = onCall(async (request) => {
   const actor = requireAuth(request);
   const shopId = cleanText(request.data?.shopId, 128);
@@ -668,6 +735,7 @@ exports.saveFinancialRecord = onCall(async (request) => {
     };
     if (before) tx.update(recordRef, after);
     else tx.create(recordRef, after);
+    await applyMarketRecordChange(tx, shopId, recordId, before, after, shopSnap.data().marketInsights?.enabled === true);
     tx.create(audit, auditData({
       shopId, actorUid: actor.uid, actorEmail: actor.email, entityId: recordId, operation,
       before, after, operationId
