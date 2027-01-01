@@ -101,7 +101,7 @@ service cloud.firestore {
     }
 
     match /shops/{shopId} {
-      allow read: if resource.data.status == 'active' && hasActiveMembership(shopId);
+      allow read: if resource.data.status == 'active' && isMember(shopId);
       // Shop creation and administrative mutations are performed by trusted callables.
       allow create: if false;
       allow update: if false;
