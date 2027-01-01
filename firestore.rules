@@ -147,7 +147,8 @@ service cloud.firestore {
       }
 
       match /deviceSlots/{slotId} {
-        allow read: if hasPermission(shopId, 'devices.read');
+        // Device credentials are never readable by clients; trusted callables expose safe metadata.
+        allow read: if false;
         // Slot allocation, heartbeat and revocation require trusted server-side
         // enforcement of the plan limit and uniqueness. Do not trust client writes.
         allow create, update, delete: if false;
@@ -158,136 +159,22 @@ service cloud.firestore {
         allow write: if false;
       }
 
+      // All financial reads and writes go through device-authenticated callables.
+      // Firestore client access would bypass per-installation revocation.
       match /records/{recordId} {
-        allow read: if canReadRecord(shopId);
-        // All active members can register shared shop records unless explicitly restricted.
-        allow create: if permissionEnabledByDefault(shopId, 'records.create')
-          && (request.resource.data.type in ['transaction', 'expense', 'cash_entry', 'tombstone', 'journal', 'stock_movement', 'settlement', 'account']
-            ? hasPermission(shopId, 'accounting.post') : true)
-          && request.resource.data.shopId == shopId
-          && request.resource.data.type is string
-          && request.resource.data.operationId is string
-          && request.resource.data.lastAuditId is string
-          && request.resource.data.type.size() > 0
-          && request.resource.data.operationId.size() > 0
-          && request.resource.data.lastAuditId.size() > 0
-          && request.resource.data.createdBy == request.auth.uid
-          && request.resource.data.updatedBy == request.auth.uid
-          && request.resource.data.revision == 1
-          && request.resource.data.lastAuditId is string
-          && request.resource.data.operationId is string
-          && auditAfter(shopId, request.resource.data.lastAuditId, recordId, 1, 'create', request.resource.data.operationId)
-          && receiptAfter(shopId, request.resource.data.operationId, recordId, 1, 'create');
-        allow update: if isMember(shopId)
-          && (resource.data.type in ['transaction', 'expense', 'cash_entry', 'tombstone', 'journal', 'stock_movement', 'settlement', 'account']
-            ? hasPermission(shopId, 'accounting.post') : true)
-          && request.resource.data.shopId == resource.data.shopId
-          && request.resource.data.shopId == shopId
-          && request.resource.data.createdBy == resource.data.createdBy
-          && request.resource.data.get('createdAt', null) == resource.data.get('createdAt', null)
-          && request.resource.data.type == resource.data.type
-          && request.resource.data.updatedBy == request.auth.uid
-          && request.resource.data.revision == resource.data.revision + 1
-          && request.resource.data.lastAuditId is string
-          && request.resource.data.operationId is string
-          && request.resource.data.operationId.size() > 0
-          && request.resource.data.lastAuditId.size() > 0
-          && auditAfter(shopId, request.resource.data.lastAuditId, recordId, request.resource.data.revision,
-            request.resource.data.get('deletedAt', null) != resource.data.get('deletedAt', null)
-              ? (request.resource.data.get('deletedAt', null) == null ? 'restore' : 'soft_delete')
-              : 'update', request.resource.data.operationId)
-          && receiptAfter(shopId, request.resource.data.operationId, recordId, request.resource.data.revision,
-            request.resource.data.get('deletedAt', null) != resource.data.get('deletedAt', null)
-              ? (request.resource.data.get('deletedAt', null) == null ? 'restore' : 'soft_delete')
-              : 'update')
-          && (
-            (request.resource.data.get('deletedAt', null) != resource.data.get('deletedAt', null)
-              && request.resource.data.get('deletedAt', null) is timestamp
-              && request.resource.data.deletedBy == request.auth.uid
-              && request.resource.data.get('restoredBy', null) == resource.data.get('restoredBy', null)
-              && hasPermission(shopId, 'records.soft_delete'))
-            ||
-            (request.resource.data.get('deletedAt', null) != resource.data.get('deletedAt', null)
-              && request.resource.data.get('deletedAt', null) == null
-              && request.resource.data.restoredBy == request.auth.uid
-              && request.resource.data.get('deletedBy', null) == resource.data.get('deletedBy', null)
-              && hasPermission(shopId, 'records.restore'))
-            ||
-            (request.resource.data.get('deletedAt', null) == resource.data.get('deletedAt', null)
-              && request.resource.data.get('deletedBy', null) == resource.data.get('deletedBy', null)
-              && request.resource.data.get('restoredBy', null) == resource.data.get('restoredBy', null)
-              && hasPermission(shopId, 'records.update'))
-          );
-        allow delete: if false;
+        allow read, create, update, delete: if false;
       }
 
       match /operationReceipts/{operationId} {
-        allow read: if isMember(shopId)
-          && (resource.data.actorUid == request.auth.uid || hasPermission(shopId, 'audit.read'));
-        allow create: if isMember(shopId)
-          && request.resource.data.keys().hasOnly(['shopId', 'operationId', 'actorUid', 'entityId', 'revision', 'operation', 'createdAt'])
-          && request.resource.data.shopId == shopId
-          && request.resource.data.operationId == operationId
-          && operationId.size() > 0
-          && request.resource.data.actorUid == request.auth.uid
-          && request.resource.data.entityId is string
-          && request.resource.data.revision is int
-          && request.resource.data.operation in ['create', 'update', 'soft_delete', 'restore']
-          && getAfter(recordPath(shopId, request.resource.data.entityId)).data.operationId == operationId
-          && getAfter(recordPath(shopId, request.resource.data.entityId)).data.revision == request.resource.data.revision
-          && getAfter(recordPath(shopId, request.resource.data.entityId)).data.lastAuditId is string;
-        allow update, delete: if false;
+        allow read, create, update, delete: if false;
       }
 
+      // Audit records may contain sensitive before/after financial data.
+      // The callable returns only a minimized view after checking device credentials.
       match /auditLogs/{auditId} {
-        allow read: if hasPermission(shopId, 'audit.read');
-        allow create: if isMember(shopId)
-          && request.resource.data.keys().hasOnly(['shopId', 'auditId', 'actorUid', 'actorEmail', 'entityId', 'revision', 'operationId', 'operation', 'before', 'after', 'createdAt'])
-          && request.resource.data.actorUid == request.auth.uid
-          && request.resource.data.actorEmail == request.auth.token.email
-          && request.resource.data.auditId == auditId
-          && request.resource.data.shopId == shopId
-          && request.resource.data.entityId is string
-          && request.resource.data.revision is int
-          && request.resource.data.operationId is string
-          && request.resource.data.operationId.size() > 0
-          && request.resource.data.after is map
-          && (request.resource.data.before == null || request.resource.data.before is map)
-          && request.resource.data.operation in ['create', 'update', 'soft_delete', 'restore']
-          && request.resource.data.after == getAfter(recordPath(shopId, request.resource.data.entityId)).data
-          && getAfter(recordPath(shopId, request.resource.data.entityId)).data.lastAuditId == auditId
-          && getAfter(recordPath(shopId, request.resource.data.entityId)).data.operationId == request.resource.data.operationId
-          && (
-            (request.resource.data.operation == 'create'
-              && !exists(recordPath(shopId, request.resource.data.entityId))
-              && request.resource.data.before == null)
-            ||
-            (request.resource.data.operation == 'update'
-              && exists(recordPath(shopId, request.resource.data.entityId))
-              && request.resource.data.before == get(recordPath(shopId, request.resource.data.entityId)).data
-              && getAfter(recordPath(shopId, request.resource.data.entityId)).data.revision
-                == get(recordPath(shopId, request.resource.data.entityId)).data.revision + 1
-              && getAfter(recordPath(shopId, request.resource.data.entityId)).data.get('deletedAt', null)
-                == get(recordPath(shopId, request.resource.data.entityId)).data.get('deletedAt', null))
-            ||
-            (request.resource.data.operation == 'soft_delete'
-              && exists(recordPath(shopId, request.resource.data.entityId))
-              && request.resource.data.before == get(recordPath(shopId, request.resource.data.entityId)).data
-              && getAfter(recordPath(shopId, request.resource.data.entityId)).data.revision
-                == get(recordPath(shopId, request.resource.data.entityId)).data.revision + 1
-              && get(recordPath(shopId, request.resource.data.entityId)).data.get('deletedAt', null) == null
-              && getAfter(recordPath(shopId, request.resource.data.entityId)).data.get('deletedAt', null) != null)
-            ||
-            (request.resource.data.operation == 'restore'
-              && exists(recordPath(shopId, request.resource.data.entityId))
-              && request.resource.data.before == get(recordPath(shopId, request.resource.data.entityId)).data
-              && getAfter(recordPath(shopId, request.resource.data.entityId)).data.revision
-                == get(recordPath(shopId, request.resource.data.entityId)).data.revision + 1
-              && get(recordPath(shopId, request.resource.data.entityId)).data.get('deletedAt', null) != null
-              && getAfter(recordPath(shopId, request.resource.data.entityId)).data.get('deletedAt', null) == null)
-          );
-        allow update, delete: if false;
+        allow read, create, update, delete: if false;
       }
+
     }
   }
 }
