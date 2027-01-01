@@ -418,12 +418,15 @@ test('trusted callable lifecycle: shop, invitation, membership audit and five-de
   assert.ok(ownerDeviceList.body.result.devices.some(device =>
     device.slotId === 'slot-3' && device.status === 'active'),
   'shop owners must see over-limit active slots so they can revoke them');
+  assert.equal(ownerDeviceList.body.result.devices.find(device => device.slotId === 'slot-3').withinPlanLimit, false,
+    'shop device list must explicitly flag slots outside the current plan');
 
   const platformOwner = await createVerifiedUser('device-limit-platform-owner', { platformAdmin: true });
   const platformDeviceList = await call('listPlatformShopDevices', platformOwner.idToken, { shopId: downgradeShopId });
   assert.equal(platformDeviceList.status, 200, JSON.stringify(platformDeviceList.body));
   assert.ok(platformDeviceList.body.result.devices.some(device => device.slotId === 'slot-3'),
     'platform device inventory must include slots above the current plan limit');
+  assert.equal(platformDeviceList.body.result.devices.find(device => device.slotId === 'slot-3').withinPlanLimit, false);
   assert.equal(Object.hasOwn(platformDeviceList.body.result.devices.find(device => device.slotId === 'slot-3'), 'deviceKey'), false);
 });
 
