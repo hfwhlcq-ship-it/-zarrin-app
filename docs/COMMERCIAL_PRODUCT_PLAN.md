@@ -1,0 +1,118 @@
+# Zarrin commercial product plan
+
+This document turns the commercial product requirements into an implementation backlog. It is a plan and acceptance contract, not a claim that the features are already implemented.
+
+## Product outcome
+
+Zarrin is intended to be a multi-tenant, multi-user gold-shop management product that can be sold to independent shops. Each shop owns an isolated data space, users, devices, subscription entitlement, accounting records and audit trail. The commercial platform must not give platform operators default access to customer financial records.
+
+## Delivery order
+
+### C1 — Commercial architecture and tenant isolation
+- [ ] Define tenant/shop lifecycle: create, activate, suspend, archive and recover.
+- [ ] Define a stable tenant ID and enforce tenant scoping in every server query and write.
+- [ ] Verify cross-tenant isolation with negative Firestore emulator tests.
+- [ ] Separate platform administration data from shop financial data.
+- [ ] Define data retention, deletion, export and recovery policy.
+- [ ] Document data ownership and support access boundaries.
+
+**Acceptance:** a user from shop A cannot read, write, query or infer records belonging to shop B, including through audit, search, exports and attachments.
+
+### C2 — Server-side licensing and subscriptions
+- [ ] Design signed server-issued entitlements; never trust a client-side expiry date or activation flag.
+- [ ] Support trial, monthly, quarterly, semiannual, annual and lifetime plans, with plan configuration kept server-side.
+- [ ] Enforce shop status, expiry, grace period, suspension and revocation on trusted backend operations.
+- [ ] Define offline entitlement snapshots with a maximum 30-day offline window, secure clock/rollback handling and clear expiry behavior.
+- [ ] Define renewal and manual payment reconciliation workflow before integrating any payment provider.
+- [ ] Keep provider secrets and signing keys out of the APK and repository.
+- [ ] Add emulator tests for activation, expiry, renewal, suspension, revocation, tampered client state and clock rollback.
+
+**Acceptance:** changing local storage, reinstalling the app or changing the device clock cannot extend a subscription or bypass a server-side suspension. No payment provider or paid service is activated without explicit approval.
+
+### C3 — Device activation and limits
+- [ ] Register devices through authenticated backend operations.
+- [ ] Enforce a configurable plan limit; initial commercial proposal is five devices per shop.
+- [ ] Provide device list, last-seen status, friendly name and revoke action.
+- [ ] Define replacement flow for lost or damaged devices.
+- [ ] Handle reinstall and device identity rotation without silently consuming extra slots.
+- [ ] Audit every activation, revocation and replacement.
+
+**Acceptance:** the configured limit is enforced server-side, concurrent activation cannot exceed it, and revocation prevents future privileged sync. Existing offline data must not be silently erased.
+
+### C4 — Central platform administration
+- [ ] Build a separate, authenticated admin surface for shop onboarding and customer support.
+- [ ] List shops by status, plan, expiry and device usage without exposing financial records.
+- [ ] Create and manage entitlements, trial periods, renewals, suspension and revocation.
+- [ ] View customer account and device metadata with least-privilege access.
+- [ ] Record immutable admin actions and reason codes.
+- [ ] Add role separation for support, billing and platform owner.
+- [ ] Add safeguards and confirmation for destructive or account-blocking operations.
+
+**Acceptance:** platform admin can manage subscriptions and devices but cannot read customer transactions, balances, contacts or audit payloads by default.
+
+### C5 — Shop users, roles and audit
+- [ ] Complete shop invitation, acceptance and member lifecycle.
+- [ ] Provide role templates plus per-user permission overrides.
+- [ ] Cover read, create, update, void/delete, restore, export, accounting post, audit read, member management and device management.
+- [ ] Enforce permissions in backend and UI; hiding a button is not authorization.
+- [ ] Audit sign-in, member/role changes, financial edits, reversals, exports and device actions.
+- [ ] Provide audit filters by actor, operation, record, date and revision.
+
+**Acceptance:** each user can perform only explicitly granted operations; audit entries identify authenticated actor, action, target, time and revision and cannot be edited by ordinary shop members.
+
+### C6 — Financial workflows and reports
+- [ ] Verify existing gold, currency, cash, expense, journal, stock and settlement calculations against shop scenarios.
+- [ ] Complete customer/supplier balances and aging reports.
+- [ ] Add sales, purchases, gross/net profit and period comparison reports.
+- [ ] Add inventory valuation, stock movement, count and discrepancy reports.
+- [ ] Add cash, bank and daily closing reports.
+- [ ] Add configurable tax and invoice calculations with jurisdiction-specific rules reviewed before release.
+- [ ] Add PDF/Excel export and print layouts with RTL and Persian calendar support.
+- [ ] Reconcile every report against ledger fixtures; avoid independent totals that drift from the ledger.
+
+**Acceptance:** reports reconcile to journal and stock ledgers for tested scenarios, and exported totals match the on-screen report.
+
+### C7 — Gold-shop specialist modules
+- [ ] Jewelry and itemized inventory.
+- [ ] Molten gold, assay/riگیری and karat conversion.
+- [ ] Coins and currency inventory.
+- [ ] Repair intake, custom orders and consignment.
+- [ ] Deposits, partial payments, returns, reversals and final settlement.
+- [ ] Barcode/QR workflows.
+- [ ] Receipt/document attachments with explicit privacy, size, retention and storage-cost policy.
+
+**Acceptance:** each workflow records the required stock and accounting effects, has a reversible correction path and is represented in audit history.
+
+### C8 — Backup, offline and recovery
+- [ ] Finish migration from localStorage to a versioned local database.
+- [ ] Take and validate a pre-migration backup.
+- [ ] Use idempotent operation IDs and bounded sync batches.
+- [ ] Add clear conflict resolution for simultaneous edits.
+- [ ] Test interrupted uploads, duplicate retries, process termination and reconnect.
+- [ ] Verify backup/restore across app upgrades and device replacement.
+- [ ] Define customer export and account closure process.
+
+**Acceptance:** no tested failure mode silently loses or duplicates financial records; restore preserves balances, ledgers, shop identity and audit metadata.
+
+### C9 — Commercial UX, support and release
+- [ ] Finalize black-and-gold brand system, responsive RTL layouts and accessible contrast.
+- [ ] Add onboarding for shop owner, staff invitation and device activation.
+- [ ] Show sync, backup, subscription and device status in plain language.
+- [ ] Add in-app help, support request and diagnostic export with secrets/personal data redacted.
+- [ ] Add release notes and safe update/rollback strategy.
+- [ ] Test on supported Android versions and screen sizes.
+- [ ] Validate iOS separately before advertising iOS support; current Android project does not establish iOS readiness.
+
+**Acceptance:** new shop can onboard without developer intervention, users understand subscription/device state, and upgrade/rollback preserves customer data.
+
+## Non-negotiable engineering and cost rules
+
+- No APK, Gradle build, production deploy, paid API, payment provider, SMS provider or usage-based service without explicit user approval.
+- Prefer local/source tests and Firebase emulators where practical; do not trigger repeated CI runs for documentation-only changes.
+- Do not store service-account credentials, signing keys, payment secrets or privileged tokens in source control or the client.
+- Do not claim a feature is complete until its acceptance tests pass. Emulator tests do not prove live production behavior or device compatibility.
+- Prices and plan limits in this document are proposals, not final commercial commitments. Confirm market pricing, tax/legal obligations and support costs before sale.
+
+## Current implementation boundary
+
+The repository already contains foundations for Google identity, shop invitations, member permissions, shared financial records, revision-aware sync, audit history, ledgers and versioned backups. These foundations still require end-to-end verification. The commercial licensing service, subscription enforcement, admin console, complete reporting suite, specialist modules and production operations are not yet established by this document.
