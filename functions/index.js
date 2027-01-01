@@ -758,6 +758,67 @@ exports.saveFinancialRecord = onCall(async (request) => {
   return result;
 });
 
+
+function marketCountBand(value) {
+  const count = Math.max(0, Math.floor(Number(value) || 0));
+  if (count < 10) return 'کمتر از ۱۰';
+  if (count < 50) return '۱۰ تا ۴۹';
+  if (count < 100) return '۵۰ تا ۹۹';
+  return `${Math.floor(count / 100) * 100}+`;
+}
+function marketAmountBand(value) {
+  const amount = Math.max(0, Number(value) || 0);
+  if (amount < 100000000) return 'کمتر از ۱۰۰ میلیون تومان';
+  if (amount < 1000000000) {
+    const low = Math.floor(amount / 100000000) * 100;
+    return `${low} تا ${low + 99} میلیون تومان`;
+  }
+  return `${Math.floor(amount / 1000000000)} میلیارد تومان به بالا`;
+}
+
+exports.getMarketInsights = onCall(async (request) => {
+  const actor = requireAuth(request);
+  const shopId = cleanText(request.data?.shopId, 128);
+  const period = cleanText(request.data?.period, 7);
+  if (!/^[A-Za-z0-9_-]{1,128}$/.test(shopId) || !/^\\d{4}-\\d{2}$/.test(period) ||
+      Number(period.slice(5, 7)) < 1 || Number(period.slice(5, 7)) > 12) {
+    fail('invalid-argument', 'شناسه فروشگاه یا دوره آماری معتبر نیست.');
+  }
+  const [shopSnap, memberSnap] = await Promise.all([
+    db.doc(`shops/${shopId}`).get(),
+    db.doc(`shops/${shopId}/members/${actor.uid}`).get()
+  ]);
+  if (!shopSnap.exists || shopSnap.data().status !== 'active' ||
+      !memberSnap.exists || memberSnap.data().status !== 'active') {
+    fail('permission-denied', 'عضویت فعال در فروشگاه لازم است.');
+  }
+  assertShopEntitlement(shopSnap.data());
+  const rateRef = db.doc(`marketInsightRateLimits/${crypto.createHash('sha256').update(actor.uid).digest('hex')}`);
+  const now = Date.now();
+  await db.runTransaction(async tx => {
+    const snap = await tx.get(rateRef);
+    const previous = snap.exists ? snap.data() : {};
+    const windowStart = Number(previous.windowStart || 0);
+    const count = windowStart > now - 60000 ? Number(previous.count || 0) : 0;
+    if (count >= 30) fail('resource-exhausted', 'تعداد درخواست‌های آمار بازار زیاد است؛ یک دقیقه دیگر تلاش کنید.');
+    tx.set(rateRef, { windowStart: count ? windowStart : now, count: count + 1, updatedAt: FieldValue.serverTimestamp() });
+  });
+  const result = await db.collection('marketInsightBuckets').where('period', '==', period).get();
+  const rows = result.docs
+    .map(doc => ({ id: doc.id, ...doc.data() }))
+    .filter(row => marketInsights.isMarketBucketPublishable(Number(row.distinctShopCount || 0), 5))
+    .map(row => ({
+      kind: row.kind,
+      direction: row.direction,
+      transactionCountBand: marketCountBand(row.count),
+      amountBand: marketAmountBand(row.amountToman),
+      sortCount: row.direction === 'sale' ? Number(row.saleCount || 0) : Number(row.buyCount || 0)
+    }))
+    .sort((a, b) => b.sortCount - a.sortCount)
+    .map(({ sortCount, ...row }) => row);
+  return { period, minimumShops: 5, results: rows };
+});
+
 exports.__test = { validatePermissions, canGrantPermissions, validateFinancialPayload, validateMarketInsightsConsent, ...marketInsights, DEVICE_SLOTS, KNOWN_PERMISSIONS };
 
 
