@@ -377,7 +377,14 @@ exports.listShopMembers = onCall(async (request) => {
       actorSnap.data().permissions?.['members.read'] !== true) {
     fail('permission-denied', 'اجازه مشاهده اعضای فروشگاه را ندارید.');
   }
-  const snapshot = await db.collection(`shops/${shopId}/members`).orderBy('createdAt', 'asc').limit(100).get();
+  const afterId = cleanText(request.data?.afterId, 128);
+  let query = db.collection(`shops/${shopId}/members`).orderBy('createdAt', 'asc');
+  if (afterId) {
+    const cursor = await db.doc(`shops/${shopId}/members/${afterId}`).get();
+    if (!cursor.exists) fail('invalid-argument', 'نشانگر صفحه اعضا معتبر نیست.');
+    query = query.startAfter(cursor);
+  }
+  const snapshot = await query.limit(100).get();
   const members = snapshot.docs.map(doc => {
     const data = doc.data();
     return {
@@ -391,7 +398,7 @@ exports.listShopMembers = onCall(async (request) => {
       updatedAt: data.updatedAt instanceof Timestamp ? data.updatedAt.toMillis() : 0
     };
   });
-  return { members, hasMore: snapshot.size === 100 };
+  return { members, hasMore: snapshot.size === 100, nextAfter: snapshot.size === 100 ? snapshot.docs[snapshot.docs.length - 1].id : null };
 });
 
 exports.updateMemberAccess = onCall(async (request) => {
