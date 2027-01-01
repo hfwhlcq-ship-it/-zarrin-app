@@ -50,6 +50,10 @@ jobs:
         working-directory: functions
         run: npm test
 
+      - name: Run native source contract tests
+        working-directory: functions
+        run: npm run test:source
+
       - name: Install Firestore rules test dependencies
         working-directory: tests/firestore
         run: npm install --no-audit --no-fund
