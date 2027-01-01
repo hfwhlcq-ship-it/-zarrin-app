@@ -247,7 +247,7 @@ public class MainActivity extends Activity {
         public void callFunction(String name, String payload, String callbackId) {
             List<String> allowed = Arrays.asList(
                     "createShop", "updateShop", "createInvite", "revokeInvite",
-                    "acceptInvite", "updateMemberAccess", "saveFinancialRecord", "loadShopRecords", "setMarketInsightsParticipation", "getMarketInsights", "listShopDevices", "revokeDevice", "restoreDevice"
+                    "acceptInvite", "updateMemberAccess", "saveFinancialRecord", "loadShopRecords", "setMarketInsightsParticipation", "getMarketInsights", "listShopDevices", "revokeDevice", "restoreDevice", "loadShopAudit"
             );
             if (!allowed.contains(name)) {
                 sendNativeResult(callbackId, nativeResult(false, null, "عملیات درخواستی مجاز نیست."));
@@ -259,7 +259,7 @@ public class MainActivity extends Activity {
             }
             try {
                 Map<String, Object> args = jsonObjectToMap(new JSONObject(payload));
-                if ("saveFinancialRecord".equals(name) || "loadShopRecords".equals(name)) {
+                if ("saveFinancialRecord".equals(name) || "loadShopRecords".equals(name) || "loadShopAudit".equals(name)) {
                     Object shopValue = args.get("shopId");
                     String shopId = shopValue == null ? "" : shopValue.toString();
                     SharedPreferences preferences = getSharedPreferences("zarrin_device", MODE_PRIVATE);
@@ -369,34 +369,33 @@ public class MainActivity extends Activity {
                 sendNativeResult(callbackId, nativeResult(false, null, "شناسه فروشگاه معتبر نیست."));
                 return;
             }
-            runOnUiThread(() -> FirebaseFirestore.getInstance()
-                    .collection("shops").document(shopId).collection("auditLogs")
-                    .orderBy("createdAt", Query.Direction.DESCENDING)
-                    .limit(100)
-                    .get()
-                    .addOnSuccessListener(snapshot -> {
-                        JSONArray events = new JSONArray();
-                        for (QueryDocumentSnapshot document : snapshot) {
-                            try {
-                                JSONObject item = new JSONObject();
-                                item.put("id", document.getId());
-                                item.put("actorEmail", document.getString("actorEmail"));
-                                item.put("actorUid", document.getString("actorUid"));
-                                item.put("entityId", document.getString("entityId"));
-                                item.put("operation", document.getString("operation"));
-                                item.put("revision", document.getLong("revision") == null ? 0 : document.getLong("revision"));
-                                Object createdAt = document.get("createdAt");
-                                item.put("createdAt", createdAt instanceof Timestamp
-                                        ? ((Timestamp) createdAt).toDate().getTime() : 0);
-                                events.put(item);
-                            } catch (Exception ignored) {
-                            }
+            SharedPreferences preferences = getSharedPreferences("zarrin_device", MODE_PRIVATE);
+            String deviceKey = preferences.getString("device_key", null);
+            String deviceSlotId = preferences.getString("device_slot_" + shopId, null);
+            if (deviceKey == null || deviceKey.length() < 16 ||
+                    deviceSlotId == null || !deviceSlotId.matches("slot-[1-5]")) {
+                sendNativeResult(callbackId, nativeResult(false, null,
+                        "ابتدا همین دستگاه را در مدیریت دستگاه‌های فروشگاه ثبت کنید."));
+                return;
+            }
+            Map<String, Object> args = new HashMap<>();
+            args.put("shopId", shopId);
+            args.put("deviceKey", deviceKey);
+            args.put("deviceSlotId", deviceSlotId);
+            runOnUiThread(() -> FirebaseFunctions.getInstance()
+                    .getHttpsCallable("loadShopAudit")
+                    .call(args)
+                    .addOnCompleteListener(task -> {
+                        if (task.isSuccessful()) {
+                            Object resultObject = task.getResult().getData();
+                            sendNativeResult(callbackId, nativeResult(true, resultObject, ""));
+                        } else {
+                            String message = task.getException() == null
+                                    ? "دریافت تاریخچه تغییرات انجام نشد."
+                                    : task.getException().getMessage();
+                            sendNativeResult(callbackId, nativeResult(false, null, message));
                         }
-                        sendNativeResult(callbackId, nativeResult(true, events, ""));
-                    })
-                    .addOnFailureListener(error -> sendNativeResult(
-                            callbackId, nativeResult(false, null, error.getMessage())
-                    )));
+                    }));
         }
 
         @JavascriptInterface
