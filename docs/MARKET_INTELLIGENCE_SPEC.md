@@ -65,13 +65,13 @@ Exclude expenses, cash entries, journals, settlements, accounts, tombstones and 
 Acceptance requires tests proving that a shop cannot inspect another shop's contribution or raw records; non-admins cannot call operator analytics; fewer than five shops never produce a visible result; opt-out stops future processing and removes/reconciles prior contributions; and retries or edits never double-count.
 
 ## Current implementation status
-- Owner-only, default-off consent callable and immutable audit event are implemented; emulator coverage is added but not yet executed.
+- Owner-only, default-off consent callable and immutable audit event are implemented and covered by the successful emulator/security workflow run #39.
 - Server-side transaction writes now update private per-shop buckets and global aggregate buckets atomically, using a hashed per-record contribution ledger for idempotent revisions and deletion tombstones.
 - Owner opt-in now performs a paginated historical backfill of existing transaction records, re-reading each current record and consent state inside a Firestore transaction. Repeated opt-ins are idempotent through the contribution ledger; historical tombstones are replayed to exclude previously deleted transactions. Backfill stops contributing if consent is withdrawn while it is running.
 - Opt-out disables contribution first, reconciles the shop's existing bucket totals out of global aggregates, and deletes its private per-record ledger; re-enabling is blocked while cleanup is pending.
 - Added an authenticated, subscription/member-gated, rate-limited market query callable. Results require at least five distinct contributing shops and expose only broad count/amount bands, not exact contributor counts or shop identities.
 - Firestore rules explicitly deny client access to global aggregate buckets, per-shop contribution buckets, contribution ledgers and unmatched rate-limit paths.
 - Android WebView settings now includes owner-controlled opt-in/opt-out controls and a monthly market dashboard that calls the protected aggregate endpoint.
-- **Not implemented yet:** richer product taxonomy and broader emulator acceptance/security coverage. Android build/device verification is also pending. Historical backfill and retry coverage have been added to source, but emulator tests have not yet been executed.
+- **Not implemented yet:** richer product taxonomy and broader emulator acceptance/security coverage. Android build/device verification is also pending. Historical backfill and retry coverage were exercised by the successful emulator/security workflow run #39.
 
-These helpers are a tested-by-source-design foundation only; they do not yet collect or display market statistics. Do not describe market insights as available until the full pipeline, privacy controls, and emulator tests pass.
+The focused automated workflow now passes. Market insights remain a limited first-release foundation: the current implementation aggregates broad transaction kinds and does not yet provide a complete product taxonomy, regional comparison, or inventory turnover analysis. Do not describe the data as representative of the entire market; it covers only participating shops and must not be enabled for a real pilot until privacy notice, retention/deletion policy and legal review are complete.
