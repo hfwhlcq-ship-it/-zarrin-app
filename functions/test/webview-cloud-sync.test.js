@@ -27,6 +27,7 @@ test('WebView has an explicit shop onboarding, invitation and cloud sync path', 
   assert.match(html, /function createCloudInvite\(\)/);
   assert.match(html, /function acceptCloudInvite\(\)/);
   assert.match(html, /function syncCloudRecords\(\)/);
+  assert.match(html, /ensureCloudShopScope\(cloudShopId\)/);
   assert.match(html, /records\.update':true/);
   assert.match(html, /accounting\.post':true/);
   assert.match(html, /audit\.read':true/);
@@ -102,6 +103,7 @@ test('manual cloud sync creates new records and updates with the expected revisi
       cloudPayload: (type, item) => { const data = JSON.parse(JSON.stringify(item)); delete data.attachments; delete data.receipt; return data; },
       loadNativeRecords: async () => remote,
       callRegisterCurrentDevice: async () => ({ alreadyRegistered: true }),
+      ensureCloudShopScope: () => true,
       callNativeFunction: async (name, payload) => { calls.push({ name, payload }); return { revision: (payload.expectedRevision || 0) + 1 }; },
       setCloudStatus: message => { context.cloudStatus = message; }, localStorage: { setItem: () => {} }, saveAll: () => {}, refresh: () => {}, alert: () => {}
     };
@@ -158,6 +160,7 @@ test('cloud tombstones prevent deleted transactions from reappearing on another 
       { id: 'deleted-tx-1', type: 'tombstone', revision: 1, data: tombstone }
     ],
     callRegisterCurrentDevice: async () => ({ alreadyRegistered: true }),
+      ensureCloudShopScope: () => true,
     callNativeFunction: async (name, payload) => { calls.push({ name, payload }); return { revision: 1 }; },
     setCloudStatus: () => {}, localStorage: { setItem: () => {} }, saveAll: () => {}, refresh: () => {}, alert: () => {}
   };
@@ -184,6 +187,7 @@ test('local offline deletion is uploaded as a tombstone without resurrecting the
     cloudPayload: (type, item) => { const data = JSON.parse(JSON.stringify(item)); delete data.attachments; delete data.receipt; return data; },
     loadNativeRecords: async () => [{ id: 'tx-7', type: 'transaction', revision: 1, data: before }],
     callRegisterCurrentDevice: async () => ({ alreadyRegistered: true }),
+      ensureCloudShopScope: () => true,
     callNativeFunction: async (name, payload) => { calls.push({ name, payload }); return { revision: 1 }; },
     setCloudStatus: () => {}, localStorage: { setItem: () => {} }, saveAll: () => {}, refresh: () => {}, alert: () => {}
   };

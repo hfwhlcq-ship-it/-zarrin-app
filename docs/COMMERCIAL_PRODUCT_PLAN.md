@@ -11,12 +11,15 @@ Zarrin is intended to be a multi-tenant, multi-user gold-shop management product
 ### C1 — Commercial architecture and tenant isolation
 - [ ] Define tenant/shop lifecycle: create, activate, suspend, archive and recover.
 - [ ] Define a stable tenant ID and enforce tenant scoping in every server query and write.
+- [x] Bind the single local ledger on each app installation to one shop ID; changing shops while local financial/audit records exist is blocked, and backup v4 preserves the binding. Multiple independent shop profiles on one installation remain future work.
 - [ ] Verify cross-tenant isolation with negative Firestore emulator tests.
 - [ ] Separate platform administration data from shop financial data.
 - [ ] Define data retention, deletion, export and recovery policy.
 - [ ] Document data ownership and support access boundaries.
 
 **Acceptance:** a user from shop A cannot read, write, query or infer records belonging to shop B, including through audit, search, exports and attachments.
+
+- [x] Escape untrusted customer, transaction, expense, cash and attachment text before inserting it into WebView HTML; restrict receipt links to validated image/PDF data URLs and cover rendering with hostile-input tests.
 
 ### C2 — Server-side licensing and subscriptions
 - [x] Add server-authoritative subscription state to each shop; trusted backend operations enforce status and expiry (stored in protected Firestore shop metadata, not client state). Signed offline snapshots remain future work.
@@ -32,7 +35,7 @@ Zarrin is intended to be a multi-tenant, multi-user gold-shop management product
 ### C3 — Device activation and limits
 - [x] Register devices through authenticated backend operations with server-side entitlement and permission checks.
 - [x] Enforce a configurable server-side plan device limit; initial trial and paid plans currently use five devices.
-- [x] Enforce the current slot limit after a subscription downgrade across registration, heartbeat, financial reads/writes and audit reads; keep all five slots visible to shop/platform admins so over-limit devices can be revoked. Emulator coverage verifies that an over-limit slot cannot sync or write and that a new registration cannot bypass the reduced capacity.
+- [x] Enforce the current slot limit after a subscription downgrade across registration, heartbeat, financial reads/writes and audit reads; keep all five slots visible to shop/platform admins so over-limit devices can be revoked. Emulator coverage verifies that an over-limit slot cannot sync or write and that a new registration cannot bypass the reduced capacity. The management UI explicitly labels over-limit slots and hides the impossible reactivation action.
 - [x] Provide a permission-checked device list, friendly manufacturer/model label, app version, last-seen status, revoke action and owner-approved reactivation in the Android WebView UI.
 - [x] Bind a stable native device identity and slot to financial sync; trusted server callables now reject reads and writes from unregistered, mismatched or revoked devices. Financial-record pagination also fetches one extra row, with exact 200/201-record boundary tests to prevent phantom pages and skipped/duplicated records.
 - [x] Record activation, revocation and owner-approved reactivation in the shop audit trail.
