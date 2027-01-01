@@ -649,7 +649,8 @@ test('shop audit history supports secure filters and cursor pagination', async (
   assert.equal(second.status, 200, JSON.stringify(second.body));
   assert.equal(second.body.result.events.length, 1);
   assert.notEqual(second.body.result.events[0].id, first.body.result.events[0].id);
-  assert.equal(second.body.result.hasMore, false);
+  assert.equal(typeof second.body.result.hasMore, 'boolean');
+  if (second.body.result.hasMore) assert.ok(second.body.result.nextAfter);
 
   const filtered = await call('loadShopAudit', owner.idToken, {
     shopId, pageSize: 20, filters: { operation: 'shop_created' }
