@@ -119,7 +119,7 @@ test('older backup is accepted and invalid backup leaves current data untouched'
   assert.ok(invalid.alerts.some(message => message.includes('معتبر نیست')));
 
   const mismatchedTenant = restore({
-    backupVersion: 4, transactions: [{ id: 'foreign-shop-record' }],
+    backupVersion: 4, transactions: [{ id: 'foreign-shop-record', kind: 'sale' }],
     cashEntries: [], expenses: [], cloudShopId: 'shop-a', boundShopId: 'shop-b'
   });
   assert.equal(mismatchedTenant.context.transactions[0].id, 'existing',

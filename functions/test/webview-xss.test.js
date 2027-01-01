@@ -66,6 +66,8 @@ test('untrusted financial text is escaped in every WebView list and invoice rend
   assert.equal(/<img\b/i.test(outputs), false, 'attacker-controlled image tags must not become HTML');
   assert.equal(/href=["']javascript:/i.test(outputs), false, 'receipt links must not allow script URLs');
   assert.match(outputs, /&lt;img src=x onerror=alert\(1\)&gt;/);
+  assert.equal(nodes.inventoryList.innerHTML.includes('</div>,<div'), false,
+    'inventory rows must be concatenated without array-to-string commas');
 });
 
 test('receipt links accept only bounded safe image or PDF data URLs', () => {
