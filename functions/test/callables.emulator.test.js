@@ -369,6 +369,62 @@ test('trusted callable lifecycle: shop, invitation, membership audit and five-de
     shopId: deviceLimitShopId, deviceKey: crypto.randomUUID() + crypto.randomUUID(), appVersion: 'test'
   });
   assert.equal(replacement.status, 200, JSON.stringify(replacement.body));
+
+  // A plan downgrade must enforce the new limit against already-active slots,
+  // including slots whose index is now above the limit.
+  const downgradeShop = await call('createShop', owner.idToken, { name: 'Device Limit Downgrade Shop' });
+  assert.equal(downgradeShop.status, 200, JSON.stringify(downgradeShop.body));
+  const downgradeShopId = downgradeShop.body.result.shopId;
+  const downgradeSlots = [];
+  for (let index = 0; index < 3; index++) {
+    const registered = await call('registerDevice', owner.idToken, {
+      shopId: downgradeShopId, deviceKey: crypto.randomUUID() + crypto.randomUUID(), appVersion: 'test'
+    });
+    assert.equal(registered.status, 200, JSON.stringify(registered.body));
+    downgradeSlots.push(registered.body.result.slotId);
+  }
+  assert.deepEqual(downgradeSlots, ['slot-1', 'slot-2', 'slot-3']);
+  const freeFirstSlot = await call('revokeDevice', owner.idToken, {
+    shopId: downgradeShopId, slotId: 'slot-1'
+  });
+  assert.equal(freeFirstSlot.status, 200, JSON.stringify(freeFirstSlot.body));
+  const releaseFirstSlot = await call('releaseRevokedDeviceSlot', owner.idToken, {
+    shopId: downgradeShopId, slotId: 'slot-1', reason: 'آزادسازی برای کاهش سقف'
+  });
+  assert.equal(releaseFirstSlot.status, 200, JSON.stringify(releaseFirstSlot.body));
+  await adminDb.doc(`shops/${downgradeShopId}`).update({ 'subscription.deviceLimit': 2 });
+
+  const blockedOverLimitRegistration = await call('registerDevice', owner.idToken, {
+    shopId: downgradeShopId, deviceKey: crypto.randomUUID() + crypto.randomUUID(), appVersion: 'test'
+  });
+  assert.notEqual(blockedOverLimitRegistration.status, 200,
+    'a free lower-numbered slot must not bypass the active-device count after a plan downgrade');
+
+  const blockedOverLimitRead = await call('loadShopRecords', owner.idToken, { shopId: downgradeShopId });
+  assert.notEqual(blockedOverLimitRead.status, 200,
+    'an active device in a slot above the downgraded limit must not read financial records');
+  const blockedOverLimitWrite = await call('saveFinancialRecord', owner.idToken, {
+    shopId: downgradeShopId, recordId: 'tx-downgrade-blocked-1', recordType: 'transaction',
+    operationId: 'device-downgrade-blocked-0001',
+    payload: { id: 7001, kind: 'sale', date: '2027-01-02', total: 100 }
+  });
+  assert.notEqual(blockedOverLimitWrite.status, 200,
+    'an active device in a slot above the downgraded limit must not write financial records');
+
+  const ownerDeviceList = await call('listShopDevices', owner.idToken, { shopId: downgradeShopId });
+  assert.equal(ownerDeviceList.status, 200, JSON.stringify(ownerDeviceList.body));
+  assert.equal(ownerDeviceList.body.result.deviceLimit, 2);
+  assert.equal(ownerDeviceList.body.result.activeCount, 2);
+  assert.ok(ownerDeviceList.body.result.devices.some(device =>
+    device.slotId === 'slot-3' && device.status === 'active'),
+  'shop owners must see over-limit active slots so they can revoke them');
+
+  const platformOwner = await createVerifiedUser('device-limit-platform-owner', { platformAdmin: true });
+  const platformDeviceList = await call('listPlatformShopDevices', platformOwner.idToken, { shopId: downgradeShopId });
+  assert.equal(platformDeviceList.status, 200, JSON.stringify(platformDeviceList.body));
+  assert.ok(platformDeviceList.body.result.devices.some(device => device.slotId === 'slot-3'),
+    'platform device inventory must include slots above the current plan limit');
+  assert.equal(Object.hasOwn(platformDeviceList.body.result.devices.find(device => device.slotId === 'slot-3'), 'deviceKey'), false);
 });
 
 
