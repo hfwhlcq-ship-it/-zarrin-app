@@ -20,6 +20,6 @@ test('WebView financial integration persists journals, stock movements and local
     'zarrinFinanceJournals', 'zarrinStockMovements', 'zarrinFinanceAudit',
     'function goldAmounts(', 'function makeJournal(', 'function reverseFinanceSource(',
     "postTransactionFinance(t,'create')", 'migrateLegacyFinance();saveAll()',
-    'backupVersion:4', 'function deleteExpense(id)'
+    'backupVersion:4', 'function deleteExpense(id)',\n    'getPlatformShopSupportSummary', 'platformAccountSummary', 'جزئیات حساب فروشگاه'
   ]) assert.ok(html.includes(marker), 'missing financial integration marker: ' + marker);
 });
