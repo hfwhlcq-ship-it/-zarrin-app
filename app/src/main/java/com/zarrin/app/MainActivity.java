@@ -247,7 +247,7 @@ public class MainActivity extends Activity {
         public void callFunction(String name, String payload, String callbackId) {
             List<String> allowed = Arrays.asList(
                     "createShop", "updateShop", "createInvite", "revokeInvite",
-                    "acceptInvite", "updateMemberAccess", "saveFinancialRecord", "loadShopRecords", "setMarketInsightsParticipation", "getMarketInsights", "listShopDevices", "revokeDevice", "restoreDevice", "loadShopAudit"
+                    "acceptInvite", "updateMemberAccess", "saveFinancialRecord", "loadShopRecords", "setMarketInsightsParticipation", "getMarketInsights", "listShopDevices", "revokeDevice", "restoreDevice", "loadShopAudit", "listPlatformShops", "setShopSubscription"
             );
             if (!allowed.contains(name)) {
                 sendNativeResult(callbackId, nativeResult(false, null, "عملیات درخواستی مجاز نیست."));
