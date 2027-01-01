@@ -18,7 +18,7 @@
  function calculateAging(transactions,asOfDate){
   const asOf=parseIsoDate(asOfDate);
   if(asOf===null)throw new TypeError('تاریخ گزارش باید معتبر و به شکل YYYY-MM-DD باشد.');
-  const report={asOfDate,receivables:createSide(),payables:createSide(),invalidDateCount:0,invalidPaymentCount:0};
+  const report={asOfDate,receivables:createSide(),payables:createSide(),invalidDateCount:0,invalidPaymentCount:0,invalidAmountCount:0};
   for(const t of Array.isArray(transactions)?transactions:[]){
    if(!t||!['sale','buy','molten','currency'].includes(t.kind))continue;
    const total=t.total;
@@ -34,6 +34,10 @@
    if(dateMs===null){bucket='undated';age=null;report.invalidDateCount++}
    else if(dateMs>asOf){bucket='future';age=-Math.floor((dateMs-asOf)/DAY)}
    else{age=Math.floor((asOf-dateMs)/DAY);bucket=age<=30?'0-30':age<=60?'31-60':age<=90?'61-90':'90+'}
+   // Keep all displayed integer-toman totals exact; never allow Number overflow.
+   if(!Number.isSafeInteger(side.total+remaining)||!Number.isSafeInteger(side.buckets[bucket]+remaining)){
+    report.invalidAmountCount++;continue;
+   }
    side.total+=remaining;side.invoiceCount++;side.buckets[bucket]+=remaining;
    const name=typeof t.name==='string'&&t.name.trim()?t.name.trim():'بدون نام';
    const phone=typeof t.phone==='string'?t.phone.trim():'';
