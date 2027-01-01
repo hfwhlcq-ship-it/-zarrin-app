@@ -4,6 +4,7 @@ const crypto = require('node:crypto');
 const { onCall, HttpsError } = require('firebase-functions/v2/https');
 const { initializeApp } = require('firebase-admin/app');
 const { getFirestore, FieldValue, Timestamp } = require('firebase-admin/firestore');
+const marketInsights = require('./market-insights');
 
 initializeApp();
 const db = getFirestore();
@@ -679,7 +680,7 @@ exports.saveFinancialRecord = onCall(async (request) => {
   return result;
 });
 
-exports.__test = { validatePermissions, canGrantPermissions, validateFinancialPayload, validateMarketInsightsConsent, DEVICE_SLOTS, KNOWN_PERMISSIONS };
+exports.__test = { validatePermissions, canGrantPermissions, validateFinancialPayload, validateMarketInsightsConsent, ...marketInsights, DEVICE_SLOTS, KNOWN_PERMISSIONS };
 
 
 exports.getShopSubscription = onCall(async (request) => {
