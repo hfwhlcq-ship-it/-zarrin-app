@@ -12,6 +12,8 @@ on:
       - 'firestore.rules'
       - 'firebase.json'
       - 'functions/**'
+      - 'app/src/main/java/com/zarrin/app/MainActivity.java'
+      - 'app/src/main/assets/index.html'
       - 'tests/firestore/**'
       - '.github/workflows/phase1-emulator-tests.yml'
   workflow_dispatch:
