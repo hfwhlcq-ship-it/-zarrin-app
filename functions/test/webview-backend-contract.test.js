@@ -14,3 +14,10 @@ test('shop creation, invitation and acceptance use the same member email index k
   assert.match(createInvite, /membersByEmail\/\$\{Buffer\.from\(email, 'utf8'\)\.toString\('base64url'\)\}/);
   assert.match(acceptInvite, /membersByEmail\/\$\{Buffer\.from\(actor\.email, 'utf8'\)\.toString\('base64url'\)\}/);
 });
+
+test('financial transaction and expense edits preserve a validated editedAt timestamp', () => {
+  const backend = fs.readFileSync(path.resolve(__dirname, '../index.js'), 'utf8');
+  assert.match(backend, /transaction: \[[^\]]*'editedAt'\]/);
+  assert.match(backend, /expense: \[[^\]]*'editedAt'\]/);
+  assert.match(backend, /data\.editedAt !== undefined && \(typeof data\.editedAt !== 'string' \|\| data\.editedAt\.length > 40\)/);
+});
