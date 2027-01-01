@@ -682,7 +682,7 @@ async function loadPlatformShops(reset=true){
   const rows=Array.isArray(result.shops)?result.shops:[];
   box.innerHTML=rows.length?rows.map(shop=>{
    const canManage=platformAdminProfile.canManageSubscriptions&&shop.plan;
-   return '<div class="item"><b>'+platformEscape(shop.name||'بدون نام')+'</b><br>شناسه: '+platformEscape(shop.shopId)+'<br>وضعیت فروشگاه: '+platformEscape(shop.shopStatus)+(shop.plan?' | اشتراک: '+platformEscape(shop.plan)+' / '+platformEscape(shop.subscriptionStatus):'')+(shop.plan?'<br>پایان: '+(shop.expiresAt?new Date(shop.expiresAt).toLocaleDateString('fa-IR'):'بدون تاریخ')+' | دستگاه فعال: '+Number(shop.activeDeviceCount||0)+' از '+Number(shop.deviceLimit||0):'')+(canManage?'<br><button class="light" onclick="selectPlatformShop(\\''+platformEscape(shop.shopId)+'\\',\\''+platformEscape(shop.plan)+'\\')">مدیریت اشتراک</button>':'')+'</div>';
+   return '<div class="item"><b>'+platformEscape(shop.name||'بدون نام')+'</b><br>شناسه: '+platformEscape(shop.shopId)+'<br>وضعیت فروشگاه: '+platformEscape(shop.shopStatus)+(shop.plan?' | اشتراک: '+platformEscape(shop.plan)+' / '+platformEscape(shop.subscriptionStatus):'')+(shop.plan?'<br>پایان: '+(shop.expiresAt?new Date(shop.expiresAt).toLocaleDateString('fa-IR'):'بدون تاریخ')+' | دستگاه فعال: '+Number(shop.activeDeviceCount||0)+' از '+Number(shop.deviceLimit||0):'')+(canManage?'<br><button class="light" onclick="selectPlatformShop(\''+platformEscape(shop.shopId)+'\',\''+platformEscape(shop.plan)+'\')">مدیریت اشتراک</button>':'')+'</div>';
   }).join(''):'در این صفحه موردی با این فیلترها پیدا نشد.';
   platformCursor=result.nextCursor||null;
   if(result.hasMore)$('platformNextPage').classList.remove('hidden');
