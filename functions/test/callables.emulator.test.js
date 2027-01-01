@@ -149,6 +149,8 @@ test('trusted callable lifecycle: shop, invitation, membership audit and five-de
   const memberDirectory = await call('listShopMembers', owner.idToken, { shopId });
   assert.equal(memberDirectory.status, 200, JSON.stringify(memberDirectory.body));
   assert.equal(memberDirectory.body.result.members.length, 2);
+  const invalidMemberCursor = await call('listShopMembers', owner.idToken, { shopId, afterId: 'missing-member-cursor' });
+  assert.notEqual(invalidMemberCursor.status, 200, 'unknown member cursors must be rejected');
   assert.ok(memberDirectory.body.result.members.some(member => member.uid === invited.uid && member.email === invited.email));
   assert.equal(Object.hasOwn(memberDirectory.body.result.members[0], 'deviceKey'), false);
   const memberDirectoryDenied = await call('listShopMembers', invited.idToken, { shopId });
