@@ -58,10 +58,10 @@ test('legacy financial migration creates journals and is idempotent', () => {
   assert.deepEqual(Array.from(app.financeJournals, j => j.id).sort(), firstJournalIds);
 });
 
-test('backup v3 contains all financial ledgers and restore path accepts older backups', () => {
+test('backup v4 contains all financial ledgers and cloud sync metadata while older backups remain accepted', () => {
   const htmlPath = path.resolve(__dirname, '../../app/src/main/assets/index.html');
   const html = fs.readFileSync(htmlPath, 'utf8');
-  assert.match(html, /backupVersion:3[\s\S]{0,180}financeJournals,stockMovements,financeAudit/);
+  assert.match(html, /backupVersion:4[\s\S]{0,220}financeJournals,stockMovements,financeAudit,cloudRevisions,cloudSnapshots,cloudTombstones/);
   assert.match(html, /financeJournals=Array\.isArray\(d\.financeJournals\)\?d\.financeJournals:\[\]/);
   assert.match(html, /stockMovements=Array\.isArray\(d\.stockMovements\)\?d\.stockMovements:\[\]/);
   assert.match(html, /financeAudit=Array\.isArray\(d\.financeAudit\)\?d\.financeAudit:\[\]/);

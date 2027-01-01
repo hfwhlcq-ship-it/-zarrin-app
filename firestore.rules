@@ -23,10 +23,20 @@ service cloud.firestore {
         && get(memberPath(shopId, request.auth.uid)).data.status == 'active';
     }
 
+    function hasActiveSubscription(shopId) {
+      let shop = get(shopPath(shopId)).data;
+      let sub = shop.get('subscription', null);
+      return sub is map
+        && sub.status == 'active'
+        && (sub.plan == 'lifetime'
+          || (sub.expiresAt is timestamp && request.time < sub.expiresAt));
+    }
+
     function isMember(shopId) {
       return hasActiveMembership(shopId)
         && exists(shopPath(shopId))
-        && get(shopPath(shopId)).data.status == 'active';
+        && get(shopPath(shopId)).data.status == 'active'
+        && hasActiveSubscription(shopId);
     }
 
     function memberData(shopId) {
@@ -91,7 +101,7 @@ service cloud.firestore {
     }
 
     match /shops/{shopId} {
-      allow read: if resource.data.status == 'active' && hasActiveMembership(shopId);
+      allow read: if resource.data.status == 'active' && isMember(shopId);
       // Shop creation and administrative mutations are performed by trusted callables.
       allow create: if false;
       allow update: if false;
@@ -138,7 +148,7 @@ service cloud.firestore {
         allow read: if canReadRecord(shopId);
         // All active members can register shared shop records unless explicitly restricted.
         allow create: if permissionEnabledByDefault(shopId, 'records.create')
-          && (request.resource.data.type in ['journal', 'stock_movement', 'settlement', 'account']
+          && (request.resource.data.type in ['transaction', 'expense', 'cash_entry', 'tombstone', 'journal', 'stock_movement', 'settlement', 'account']
             ? hasPermission(shopId, 'accounting.post') : true)
           && request.resource.data.shopId == shopId
           && request.resource.data.type is string
@@ -155,7 +165,7 @@ service cloud.firestore {
           && auditAfter(shopId, request.resource.data.lastAuditId, recordId, 1, 'create', request.resource.data.operationId)
           && receiptAfter(shopId, request.resource.data.operationId, recordId, 1, 'create');
         allow update: if isMember(shopId)
-          && (resource.data.type in ['journal', 'stock_movement', 'settlement', 'account']
+          && (resource.data.type in ['transaction', 'expense', 'cash_entry', 'tombstone', 'journal', 'stock_movement', 'settlement', 'account']
             ? hasPermission(shopId, 'accounting.post') : true)
           && request.resource.data.shopId == resource.data.shopId
           && request.resource.data.shopId == shopId
@@ -218,8 +228,9 @@ service cloud.firestore {
       match /auditLogs/{auditId} {
         allow read: if hasPermission(shopId, 'audit.read');
         allow create: if isMember(shopId)
-          && request.resource.data.keys().hasOnly(['shopId', 'auditId', 'actorUid', 'entityId', 'revision', 'operationId', 'operation', 'before', 'after', 'createdAt'])
+          && request.resource.data.keys().hasOnly(['shopId', 'auditId', 'actorUid', 'actorEmail', 'entityId', 'revision', 'operationId', 'operation', 'before', 'after', 'createdAt'])
           && request.resource.data.actorUid == request.auth.uid
+          && request.resource.data.actorEmail == request.auth.token.email
           && request.resource.data.auditId == auditId
           && request.resource.data.shopId == shopId
           && request.resource.data.entityId is string

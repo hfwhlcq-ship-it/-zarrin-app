@@ -149,7 +149,19 @@ hr{border:0;border-top:1px solid #3c434b}
 <section id="invoices" class="panel"><h2>فاکتورها و سوابق معاملات</h2><div id="invoiceList"></div></section>
 <section id="reports" class="panel"><h2>گزارش معاملات</h2><div class="grid2"><div><label>از تاریخ</label><input id="reportFrom" type="date"></div><div><label>تا تاریخ</label><input id="reportTo" type="date"></div></div><button class="primary" onclick="showReports()">نمایش گزارش این بازه</button><div id="reportContent" class="result"></div></section>
 <section id="ledger" class="panel"><h2>دفتر روزانه</h2><div id="ledgerContent"></div></section>
-<section id="settings" class="panel"><h2>تنظیمات برنامه</h2><div class="notice-card" id="googleAuthCard"><b>حساب کاربری زرین</b><div id="googleAuthStatus" class="small">در حال بررسی وضعیت ورود...</div><div class="actions"><button class="primary" id="googleSignInButton" onclick="signInGoogle()">ورود با Gmail</button><button class="light" id="googleSignOutButton" onclick="signOutGoogle()">خروج از حساب</button></div><p class="small">ورود Google به‌تنهایی دسترسی به اطلاعات فروشگاه ایجاد نمی‌کند؛ عضویت فروشگاه باید جداگانه تأیید شود.</p></div><label>نام فروشگاه</label><input id="shopName" placeholder="نام طلافروشی"><label>شماره تماس فروشگاه</label><input id="shopPhone"><label>درصد مالیات پیش‌فرض</label><input id="defaultTax" type="number" value="0"><button class="primary" onclick="saveSettings()">ذخیره تنظیمات</button><hr><h3>پشتیبان اطلاعات</h3><button class="light" onclick="exportData()">دریافت فایل پشتیبان</button><label>بازیابی فایل پشتیبان</label><input type="file" id="backupFile" accept=".json"><button class="light" onclick="importData()">بازیابی اطلاعات</button><p class="small">اطلاعات در حافظه همین مرورگر ذخیره می‌شود. مرتب پشتیبان بگیرید.</p></section>
+<section id="settings" class="panel"><h2>تنظیمات برنامه</h2><div class="notice-card" id="googleAuthCard"><b>حساب کاربری زرین</b><div id="googleAuthStatus" class="small">در حال بررسی وضعیت ورود...</div><div class="actions"><button class="primary" id="googleSignInButton" onclick="signInGoogle()">ورود با Gmail</button><button class="light" id="googleSignOutButton" onclick="signOutGoogle()">خروج از حساب</button></div><p class="small">ورود Google به‌تنهایی دسترسی به اطلاعات فروشگاه ایجاد نمی‌کند؛ عضویت فروشگاه باید جداگانه تأیید شود.</p></div>
+<div class="notice-card" id="cloudShopCard"><b>فروشگاه و اطلاعات مشترک</b>
+<label>شناسه فروشگاه</label><input id="cloudShopId" placeholder="پس از ساخت فروشگاه اینجا نمایش داده می‌شود">
+<div class="actions"><button class="primary" onclick="createCloudShop()">ساخت فروشگاه ابری</button><button class="light" onclick="saveCloudShopId()">ثبت شناسه فروشگاه</button></div>
+<hr><label>ایمیل عضو جدید</label><input id="inviteEmail" type="email" placeholder="name@example.com">
+<button class="light" onclick="createCloudInvite()">ساخت دعوت‌نامه با دسترسی ثبت و ویرایش</button><div class="small" id="inviteResult"></div>
+<label>شناسه دعوت‌نامه برای پذیرش</label><input id="inviteIdInput" placeholder="شناسه دریافتی از مدیر فروشگاه">
+<button class="light" onclick="acceptCloudInvite()">پذیرش دعوت‌نامه</button>
+<hr><div class="small" id="cloudStatus">برای همگام‌سازی، ابتدا وارد حساب Google شوید و فروشگاه را انتخاب کنید.</div>
+<button class="primary" onclick="syncCloudRecords()">همگام‌سازی اطلاعات مالی با فروشگاه</button>
+<button class="light" onclick="showCloudAudit()">نمایش تاریخچه تغییرات کاربران</button><div id="cloudAuditHistory"></div>
+<p class="small">همگام‌سازی فقط با فشردن این دکمه انجام می‌شود تا مصرف شبکه و فضای ابری ناخواسته نباشد. فایل‌های پیوست فعلاً روی همین دستگاه می‌مانند.</p>
+</div><label>نام فروشگاه</label><input id="shopName" placeholder="نام طلافروشی"><label>شماره تماس فروشگاه</label><input id="shopPhone"><label>درصد مالیات پیش‌فرض</label><input id="defaultTax" type="number" value="0"><button class="primary" onclick="saveSettings()">ذخیره تنظیمات</button><hr><h3>پشتیبان اطلاعات</h3><button class="light" onclick="exportData()">دریافت فایل پشتیبان</button><label>بازیابی فایل پشتیبان</label><input type="file" id="backupFile" accept=".json"><button class="light" onclick="importData()">بازیابی اطلاعات</button><p class="small">اطلاعات در حافظه همین مرورگر ذخیره می‌شود. مرتب پشتیبان بگیرید.</p></section>
 </div>
 <footer>زرین - نسخه آزمایشی اصلاح‌شده</footer>
 
@@ -162,6 +174,10 @@ let transactions=read('zarrinTransactions');
 let cashEntries=read('zarrinCash');
 let expenses=read('zarrinExpenses');
 let settings=read('zarrinSettings',{});
+let cloudShopId=localStorage.getItem('zarrinShopId')||'';
+let cloudRevisions=read('zarrinCloudRevisions',{});
+let cloudSnapshots=read('zarrinCloudSnapshots',{});
+let cloudTombstones=read('zarrinCloudTombstones',{});
 let invoiceCounter=Number(localStorage.getItem('zarrinInvoiceCounter')||0);
 let financeJournals=read('zarrinFinanceJournals');
 let stockMovements=read('zarrinStockMovements');
@@ -181,9 +197,9 @@ function updateClock(){const d=new Date();$('zarrinClock').textContent='تاری
 updateClock();setInterval(updateClock,1000);
 
 function show(id,btn){document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));$(id).classList.add('active');document.querySelectorAll('#menu button').forEach(b=>b.classList.remove('active'));if(btn)btn.classList.add('active');refresh()}
-function saveAll(){localStorage.setItem('zarrinTransactions',JSON.stringify(transactions));localStorage.setItem('zarrinCash',JSON.stringify(cashEntries));localStorage.setItem('zarrinExpenses',JSON.stringify(expenses));localStorage.setItem('zarrinFinanceJournals',JSON.stringify(financeJournals));localStorage.setItem('zarrinStockMovements',JSON.stringify(stockMovements));localStorage.setItem('zarrinFinanceAudit',JSON.stringify(financeAudit));localStorage.setItem('zarrinInvoiceCounter',invoiceCounter)}
+function saveAll(){localStorage.setItem('zarrinTransactions',JSON.stringify(transactions));localStorage.setItem('zarrinCash',JSON.stringify(cashEntries));localStorage.setItem('zarrinExpenses',JSON.stringify(expenses));localStorage.setItem('zarrinFinanceJournals',JSON.stringify(financeJournals));localStorage.setItem('zarrinStockMovements',JSON.stringify(stockMovements));localStorage.setItem('zarrinFinanceAudit',JSON.stringify(financeAudit));localStorage.setItem('zarrinCloudRevisions',JSON.stringify(cloudRevisions));localStorage.setItem('zarrinCloudSnapshots',JSON.stringify(cloudSnapshots));localStorage.setItem('zarrinCloudTombstones',JSON.stringify(cloudTombstones));localStorage.setItem('zarrinInvoiceCounter',invoiceCounter)}
 function paymentPreview(inputId,total){const raw=$(inputId).value.trim(),paid=raw===''?total:Number(raw);if(!Number.isFinite(paid)||paid<0||paid>total)return '<br><span style="color:#ff8585">مبلغ پرداخت‌شده باید بین صفر و مبلغ کل باشد.</span>';return '<br>پرداخت فعلی: '+money(paid)+' تومان<br>مانده: <strong>'+money(total-paid)+' تومان</strong>'}
-function applyTransactionPayment(t,inputId){const raw=$(inputId).value.trim(),paid=raw===''?Number(t.total):Number(raw);if(!Number.isFinite(paid)||paid<0||paid>Number(t.total)){alert('مبلغ پرداخت‌شده باید بین صفر و مبلغ کل معامله باشد');return false}t.paidAmount=paid;t.remainingAmount=Math.max(0,Number(t.total)-paid);t.paymentStatus=t.remainingAmount===0?'paid':paid===0?'unpaid':'partial';t.paymentHistory=paid>0?[{id:Date.now(),amount:paid,direction:isTransactionReceipt(t)?'in':'out',date:t.date||today(),time:t.time||new Date().toLocaleTimeString('fa-IR'),note:'پرداخت هنگام ثبت فاکتور'}]:[];return true}
+function applyTransactionPayment(t,inputId){const raw=$(inputId).value.trim(),paid=raw===''?Number(t.total):Number(raw);if(!Number.isSafeInteger(paid)||paid<0||paid>Number(t.total)){alert('مبلغ پرداخت‌شده باید عدد صحیح تومان و بین صفر تا مبلغ کل معامله باشد');return false}t.paidAmount=paid;t.remainingAmount=Math.max(0,Number(t.total)-paid);t.paymentStatus=t.remainingAmount===0?'paid':paid===0?'unpaid':'partial';t.paymentHistory=paid>0?[{id:Date.now(),amount:paid,direction:isTransactionReceipt(t)?'in':'out',date:t.date||today(),time:t.time||new Date().toLocaleTimeString('fa-IR'),note:'پرداخت هنگام ثبت فاکتور'}]:[];return true}
 function paidAmountOf(t){return t.paidAmount==null?(Number(t.total)||0):Math.max(0,Number(t.paidAmount)||0)}
 function isTransactionReceipt(t){return t.kind==='sale'||((t.kind==='molten'||t.kind==='currency')&&t.direction==='sale')}
 function calcSale(){try{const p=Number($('sPrice').value)||Number($('marketGold').value)||0,wp=Number($('sWage').value)||0,pp=Number($('sProfit').value)||0,tp=Number($('sTax').value)||0,a=goldAmounts($('sWeight').value,p,$('sCarat').value||18,wp,pp,tp);$('saleResult').innerHTML='مبلغ پایه: '+money(a.base)+' تومان<br>اجرت ('+wp+'%): '+money(a.wage)+' تومان<br>سود ('+pp+'%): '+money(a.profit)+' تومان<br>مالیات ('+tp+'%): '+money(a.tax)+' تومان<br>نرخ شماره: '+money($('sNumberRate').value)+'<br><strong>مبلغ نهایی: '+money(a.total)+' تومان</strong>'+paymentPreview('sPaidAmount',a.total)}catch(e){$('saleResult').textContent=e.message}}
@@ -241,8 +257,8 @@ function editTransaction(id){
  const before=JSON.parse(JSON.stringify(t));reverseFinanceSource(t.id,'edit');Object.assign(t,next,{editedAt:new Date().toISOString()});postTransactionFinance(t,'edit_repost');appendAudit('transaction',t.id,'update',before,t);saveAll();refresh();alert('معامله ویرایش شد');
 }
 function registerSettlement(id){const t=transactions.find(x=>x.id===id);if(!t)return;const remaining=Math.max(0,(Number(t.total)||0)-paidAmountOf(t));if(remaining<=0){alert('این فاکتور قبلاً تسویه کامل شده است');return}const amountText=prompt('مانده فاکتور: '+money(remaining)+' تومان\nمبلغ پرداخت جدید به تومان:',String(remaining));if(amountText===null)return;const amount=Number(amountText);if(!Number.isSafeInteger(amount)||amount<=0||amount>remaining){alert('مبلغ پرداخت باید عدد صحیح تومان، بیشتر از صفر و حداکثر برابر مانده فاکتور باشد');return}const now=new Date();const before=JSON.parse(JSON.stringify(t));t.paidAmount=paidAmountOf(t)+amount;t.remainingAmount=Math.max(0,Number(t.total)-t.paidAmount);t.paymentStatus=t.remainingAmount===0?'paid':'partial';if(!Array.isArray(t.paymentHistory))t.paymentHistory=[];t.paymentHistory.push({id:Date.now(),amount,direction:isTransactionReceipt(t)?'in':'out',date:today(),time:now.toLocaleTimeString('fa-IR'),note:'تسویه بعدی فاکتور'});const lines=isTransactionReceipt(t)?[{accountCode:'CASH',debit:amount,credit:0},{accountCode:'ACCOUNTS_RECEIVABLE',debit:0,credit:amount}]:[{accountCode:'ACCOUNTS_PAYABLE',debit:amount,credit:0},{accountCode:'CASH',debit:0,credit:amount}];financeJournals.unshift({id:financeId(),sourceId:String(t.id),kind:'settlement',operation:'payment',createdAt:new Date().toISOString(),currency:'IRR_TOMAN',debit:amount,credit:amount,lines});appendAudit('transaction',t.id,'settlement',before,t);saveAll();refresh();alert('تسویه جدید ثبت شد')}
-function deleteTransaction(id){const t=transactions.find(x=>x.id===id);if(!t)return;if(!confirm('معامله '+(t.invoice||'')+' از فهرست فعال خارج و سند اصلاحی آن ثبت شود؟ سابقه حسابداری حفظ می‌شود.'))return;const before=JSON.parse(JSON.stringify(t));reverseFinanceSource(t.id,'soft_delete');transactions=transactions.filter(x=>x.id!==id);appendAudit('transaction',id,'soft_delete',before,{id,invoice:t.invoice,deletedAt:new Date().toISOString()});saveAll();refresh();alert('معامله از فهرست فعال خارج شد و سابقه اصلاح مالی حفظ شد')}
-function deleteExpense(id){const e=expenses.find(x=>x.id===id);if(!e)return;if(!confirm('هزینه از فهرست فعال خارج و سند اصلاحی آن ثبت شود؟'))return;const before=JSON.parse(JSON.stringify(e));reverseFinanceSource(e.id,'expense_soft_delete');expenses=expenses.filter(x=>x.id!==id);appendAudit('expense',id,'soft_delete',before,{id,deletedAt:new Date().toISOString()});saveAll();refresh();alert('هزینه از فهرست فعال خارج شد و سابقه مالی حفظ شد')}
+function deleteTransaction(id){const t=transactions.find(x=>x.id===id);if(!t)return;if(!confirm('معامله '+(t.invoice||'')+' از فهرست فعال خارج و سند اصلاحی آن ثبت شود؟ سابقه حسابداری حفظ می‌شود.'))return;const before=JSON.parse(JSON.stringify(t));reverseFinanceSource(t.id,'soft_delete');transactions=transactions.filter(x=>x.id!==id);appendAudit('transaction',id,'soft_delete',before,{id,invoice:t.invoice,deletedAt:new Date().toISOString()});const recordId=cloudRecordId('transaction',before);cloudTombstones[recordId]={targetRecordId:recordId,targetType:'transaction',deletedAt:new Date().toISOString(),before:cloudPayload('transaction',before)};localStorage.setItem('zarrinCloudTombstones',JSON.stringify(cloudTombstones));saveAll();refresh();alert('معامله از فهرست فعال خارج شد و سابقه اصلاح مالی حفظ شد')}
+function deleteExpense(id){const e=expenses.find(x=>x.id===id);if(!e)return;if(!confirm('هزینه از فهرست فعال خارج و سند اصلاحی آن ثبت شود؟'))return;const before=JSON.parse(JSON.stringify(e));reverseFinanceSource(e.id,'expense_soft_delete');expenses=expenses.filter(x=>x.id!==id);appendAudit('expense',id,'soft_delete',before,{id,deletedAt:new Date().toISOString()});const recordId=cloudRecordId('expense',before);cloudTombstones[recordId]={targetRecordId:recordId,targetType:'expense',deletedAt:new Date().toISOString(),before:cloudPayload('expense',before)};localStorage.setItem('zarrinCloudTombstones',JSON.stringify(cloudTombstones));saveAll();refresh();alert('هزینه از فهرست فعال خارج شد و سابقه مالی حفظ شد')}
 function editExpense(id){
  const e=expenses.find(x=>x.id===id);if(!e)return;
  const category=prompt('دسته‌بندی هزینه:',e.category||'');if(category===null)return;
@@ -308,8 +324,8 @@ function refresh(){
  $('homeCount').textContent=money(transactions.length);$('homeSales').textContent=money(transactions.filter(t=>t.kind==='sale').reduce((a,t)=>a+t.total,0));$('homeBuys').textContent=money(transactions.filter(t=>t.kind==='buy').reduce((a,t)=>a+t.total,0));$('homeCustomers').textContent=money(new Set(transactions.filter(t=>t.name).map(t=>t.phone||t.name)).size);$('invoiceList').innerHTML=transactions.map(transactionHTML).join('')||'هنوز فاکتوری ثبت نشده است';$('ledgerContent').innerHTML=(transactions.filter(t=>t.date===today()).map(transactionHTML).join('')||'امروز معامله‌ای ثبت نشده است')+'<hr><b>دفتر حسابداری محلی</b><br>تعداد اسناد: '+money(financeJournals.length)+' | جمع بدهکار: '+money(financeJournals.reduce((a,j)=>a+(Number(j.debit)||0),0))+' تومان | جمع بستانکار: '+money(financeJournals.reduce((a,j)=>a+(Number(j.credit)||0),0))+' تومان<br>تعداد گردش‌های موجودی: '+money(stockMovements.length)+' | رویدادهای حسابرسی محلی: '+money(financeAudit.length);showCustomers();showInventory();showCash();showExpenses();showReports()}
 function saveSettings(){settings={shopName:$('shopName').value,shopPhone:$('shopPhone').value,defaultTax:$('defaultTax').value};localStorage.setItem('zarrinSettings',JSON.stringify(settings));localStorage.setItem('zarrinMarketGold',$('marketGold').value);localStorage.setItem('zarrinMarketDollar',$('marketDollar').value);localStorage.setItem('zarrinMarketCoin',$('marketCoin').value);localStorage.setItem('zarrinMarketMolten',$('marketMolten').value);alert('تنظیمات ذخیره شد')}
 function loadSettings(){$('shopName').value=settings.shopName||'';$('shopPhone').value=settings.shopPhone||'';$('defaultTax').value=settings.defaultTax||0;$('marketGold').value=localStorage.getItem('zarrinMarketGold')||'';$('marketDollar').value=localStorage.getItem('zarrinMarketDollar')||'';$('marketCoin').value=localStorage.getItem('zarrinMarketCoin')||'';$('marketMolten').value=localStorage.getItem('zarrinMarketMolten')||''}
-function exportData(){const data={backupVersion:3,createdAt:new Date().toISOString(),transactions,cashEntries,expenses,financeJournals,stockMovements,financeAudit,settings,invoiceCounter,market:{gold:$('marketGold').value||'',dollar:$('marketDollar').value||'',coin:$('marketCoin').value||'',molten:$('marketMolten').value||''}};const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='zarrin-backup-'+today()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
-function importData(){const file=$('backupFile').files[0];if(!file){alert('ابتدا فایل پشتیبان را انتخاب کنید');return}const reader=new FileReader();reader.onload=()=>{try{const d=JSON.parse(reader.result);if(!d||!Array.isArray(d.transactions)||!Array.isArray(d.cashEntries)||!Array.isArray(d.expenses||[]))throw Error('invalid arrays');if(!d.transactions.every(t=>t&&typeof t==='object'&&typeof t.kind==='string')||!d.cashEntries.every(c=>c&&typeof c==='object')||!(d.expenses||[]).every(e=>e&&typeof e==='object'))throw Error('invalid records');if(!confirm('اطلاعات فعلی با اطلاعات فایل جایگزین شود؟ قبل از ادامه از اطلاعات فعلی نسخه پشتیبان بگیرید.'))return;transactions=d.transactions;cashEntries=d.cashEntries;expenses=d.expenses||[];financeJournals=Array.isArray(d.financeJournals)?d.financeJournals:[];stockMovements=Array.isArray(d.stockMovements)?d.stockMovements:[];financeAudit=Array.isArray(d.financeAudit)?d.financeAudit:[];migrateLegacyFinance();settings=d.settings&&typeof d.settings==='object'?d.settings:{};invoiceCounter=Math.max(Number(d.invoiceCounter)||0,...transactions.map(t=>Number((String(t.invoice||'').match(/(\d+)$/)||[])[1])||0));saveAll();localStorage.setItem('zarrinSettings',JSON.stringify(settings));if(d.market){$('marketGold').value=d.market.gold||'';$('marketDollar').value=d.market.dollar||'';$('marketCoin').value=d.market.coin||'';$('marketMolten').value=d.market.molten||'';localStorage.setItem('zarrinMarketGold',$('marketGold').value);localStorage.setItem('zarrinMarketDollar',$('marketDollar').value);localStorage.setItem('zarrinMarketCoin',$('marketCoin').value);localStorage.setItem('zarrinMarketMolten',$('marketMolten').value)}loadSettings();refresh();alert('بازیابی انجام شد')}catch(e){alert('فایل پشتیبان معتبر نیست یا ساختار آن ناقص است؛ اطلاعات فعلی تغییر نکرد')}};reader.readAsText(file)}
+function exportData(){const data={backupVersion:4,createdAt:new Date().toISOString(),transactions,cashEntries,expenses,financeJournals,stockMovements,financeAudit,cloudRevisions,cloudSnapshots,cloudTombstones,cloudShopId,settings,invoiceCounter,market:{gold:$('marketGold').value||'',dollar:$('marketDollar').value||'',coin:$('marketCoin').value||'',molten:$('marketMolten').value||''}};const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='zarrin-backup-'+today()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+function importData(){const file=$('backupFile').files[0];if(!file){alert('ابتدا فایل پشتیبان را انتخاب کنید');return}const reader=new FileReader();reader.onload=()=>{try{const d=JSON.parse(reader.result);if(!d||!Array.isArray(d.transactions)||!Array.isArray(d.cashEntries)||!Array.isArray(d.expenses||[]))throw Error('invalid arrays');if(!d.transactions.every(t=>t&&typeof t==='object'&&typeof t.kind==='string')||!d.cashEntries.every(c=>c&&typeof c==='object')||!(d.expenses||[]).every(e=>e&&typeof e==='object'))throw Error('invalid records');if(!confirm('اطلاعات فعلی با اطلاعات فایل جایگزین شود؟ قبل از ادامه از اطلاعات فعلی نسخه پشتیبان بگیرید.'))return;transactions=d.transactions;cashEntries=d.cashEntries;expenses=d.expenses||[];financeJournals=Array.isArray(d.financeJournals)?d.financeJournals:[];stockMovements=Array.isArray(d.stockMovements)?d.stockMovements:[];financeAudit=Array.isArray(d.financeAudit)?d.financeAudit:[];cloudRevisions=d.cloudRevisions&&typeof d.cloudRevisions==='object'&&!Array.isArray(d.cloudRevisions)?d.cloudRevisions:{};cloudSnapshots=d.cloudSnapshots&&typeof d.cloudSnapshots==='object'&&!Array.isArray(d.cloudSnapshots)?d.cloudSnapshots:{};cloudTombstones=d.cloudTombstones&&typeof d.cloudTombstones==='object'&&!Array.isArray(d.cloudTombstones)?d.cloudTombstones:{};cloudShopId=typeof d.cloudShopId==='string'&&/^[A-Za-z0-9_-]{1,128}$/.test(d.cloudShopId)?d.cloudShopId:'';localStorage.setItem('zarrinShopId',cloudShopId);migrateLegacyFinance();settings=d.settings&&typeof d.settings==='object'?d.settings:{};invoiceCounter=Math.max(Number(d.invoiceCounter)||0,...transactions.map(t=>Number((String(t.invoice||'').match(/(\d+)$/)||[])[1])||0));saveAll();localStorage.setItem('zarrinSettings',JSON.stringify(settings));if(d.market){$('marketGold').value=d.market.gold||'';$('marketDollar').value=d.market.dollar||'';$('marketCoin').value=d.market.coin||'';$('marketMolten').value=d.market.molten||'';localStorage.setItem('zarrinMarketGold',$('marketGold').value);localStorage.setItem('zarrinMarketDollar',$('marketDollar').value);localStorage.setItem('zarrinMarketCoin',$('marketCoin').value);localStorage.setItem('zarrinMarketMolten',$('marketMolten').value)}loadSettings();refresh();alert('بازیابی انجام شد')}catch(e){alert('فایل پشتیبان معتبر نیست یا ساختار آن ناقص است؛ اطلاعات فعلی تغییر نکرد')}};reader.readAsText(file)}
 let zarrinAuthState={status:'checking',configured:false,email:null,displayName:null,message:''};
 function renderGoogleAuth(){
  const status=$('googleAuthStatus'),login=$('googleSignInButton'),logout=$('googleSignOutButton');
@@ -337,6 +353,165 @@ function signInGoogle(){
 function signOutGoogle(){
  if(window.ZarrinNative&&ZarrinNative.signOut)ZarrinNative.signOut();
 }
+let nativeCallSequence=0;
+const nativeCalls={};
+window.onZarrinNativeResult=function(id,raw){
+ const pending=nativeCalls[id];if(!pending)return;delete nativeCalls[id];
+ try{const result=JSON.parse(raw);if(result.ok)pending.resolve(result.data);else pending.reject(new Error(result.message||'عملیات ناموفق بود'))}
+ catch(error){pending.reject(error)}
+};
+function callNativeFunction(name,payload){
+ return new Promise((resolve,reject)=>{
+  if(!window.ZarrinNative||!ZarrinNative.callFunction){reject(new Error('این عملیات فقط در نسخه اندروید پشتیبانی‌شده در دسترس است.'));return}
+  const id='zarrin-'+Date.now()+'-'+(++nativeCallSequence);nativeCalls[id]={resolve,reject};
+  try{ZarrinNative.callFunction(name,JSON.stringify(payload||{}),id)}
+  catch(error){delete nativeCalls[id];reject(error)}
+ })
+}
+function loadNativeRecords(shopId){
+ return new Promise((resolve,reject)=>{
+  if(!window.ZarrinNative||!ZarrinNative.loadShopRecords){reject(new Error('خواندن اطلاعات ابری در این نسخه در دسترس نیست.'));return}
+  const id='zarrin-'+Date.now()+'-'+(++nativeCallSequence);nativeCalls[id]={resolve,reject};
+  try{ZarrinNative.loadShopRecords(shopId,id)}catch(error){delete nativeCalls[id];reject(error)}
+ })
+}
+function setCloudStatus(message){const el=$('cloudStatus');if(el)el.textContent=message}
+function loadNativeAudit(shopId){
+ return new Promise((resolve,reject)=>{
+  if(!window.ZarrinNative||!ZarrinNative.loadShopAudit){reject(new Error('خواندن تاریخچه در این نسخه در دسترس نیست.'));return}
+  const id='zarrin-'+Date.now()+'-'+(++nativeCallSequence);nativeCalls[id]={resolve,reject};
+  try{ZarrinNative.loadShopAudit(shopId,id)}catch(error){delete nativeCalls[id];reject(error)}
+ })
+}
+async function showCloudAudit(){
+ if(zarrinAuthState.status!=='signed_in'){alert('ابتدا با Gmail وارد شوید');return}
+ if(!cloudShopId){alert('شناسه فروشگاه را ثبت کنید');return}
+ const root=$('cloudAuditHistory');root.textContent='در حال دریافت تاریخچه...';
+ try{
+  const events=await loadNativeAudit(cloudShopId);
+  if(!Array.isArray(events)||!events.length){root.textContent='هنوز رویدادی در تاریخچه فروشگاه ثبت نشده است.';return}
+  const labels={create:'ثبت سند',update:'ویرایش سند',shop_created:'ساخت فروشگاه',shop_updated:'ویرایش فروشگاه',member_joined:'عضویت کاربر',invite_created:'دعوت کاربر',invite_revoked:'لغو دعوت',invite_accepted:'پذیرش دعوت',member_access_changed:'تغییر دسترسی',device_registered:'ثبت دستگاه',device_revoked:'لغو دستگاه'};
+  root.textContent='';
+  events.sort((a,b)=>(Number(b.createdAt)||0)-(Number(a.createdAt)||0)).slice(0,100).forEach(event=>{
+   const row=document.createElement('div');row.className='item';
+   row.textContent=(event.actorEmail||event.actorUid||'کاربر نامشخص')+' | '+(labels[event.operation]||event.operation||'تغییر')+' | شناسه: '+(event.entityId||'—')+' | نسخه: '+(event.revision||1)+' | '+(event.createdAt?new Date(Number(event.createdAt)).toLocaleString('fa-IR'):'');
+   root.appendChild(row);
+  });
+ }catch(error){root.textContent='دریافت تاریخچه ناموفق بود: '+error.message}
+}
+function saveCloudShopId(){
+ const value=$('cloudShopId').value.trim();
+ if(!/^[A-Za-z0-9_-]{1,128}$/.test(value)){alert('شناسه فروشگاه معتبر نیست');return}
+ cloudShopId=value;localStorage.setItem('zarrinShopId',cloudShopId);setCloudStatus('شناسه فروشگاه ذخیره شد. برای ادامه وارد حساب عضو فروشگاه شوید.');alert('شناسه فروشگاه ذخیره شد')
+}
+async function createCloudShop(){
+ if(zarrinAuthState.status!=='signed_in'){alert('ابتدا با Gmail وارد شوید');return}
+ const name=$('shopName').value.trim();if(name.length<2){alert('ابتدا نام فروشگاه را وارد کنید');return}
+ try{setCloudStatus('در حال ساخت فروشگاه...');const result=await callNativeFunction('createShop',{name});cloudShopId=result.shopId;$('cloudShopId').value=cloudShopId;localStorage.setItem('zarrinShopId',cloudShopId);setCloudStatus('فروشگاه ساخته شد. شناسه را برای اعضای مجاز ارسال کنید.');alert('فروشگاه ابری ساخته شد. شناسه فروشگاه را نگه دارید.')}
+ catch(error){setCloudStatus('خطا: '+error.message);alert(error.message)}
+}
+async function createCloudInvite(){
+ if(!cloudShopId){alert('ابتدا شناسه فروشگاه را ثبت کنید');return}
+ const email=$('inviteEmail').value.trim().toLowerCase();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){alert('ایمیل معتبر وارد کنید');return}
+ const permissions={'records.read_all':true,'records.create':true,'records.update':true,'accounting.post':true,'audit.read':true,'cash.create':true,'cash.update':true,'expenses.create':true,'expenses.update':true};
+ try{setCloudStatus('در حال ساخت دعوت‌نامه...');const result=await callNativeFunction('createInvite',{shopId:cloudShopId,email,permissions});$('inviteResult').textContent='شناسه دعوت‌نامه: '+result.inviteId+' | شناسه فروشگاه: '+cloudShopId;setCloudStatus('دعوت‌نامه ساخته شد؛ شناسه‌ها را فقط برای عضو موردنظر ارسال کنید.')}
+ catch(error){setCloudStatus('خطا: '+error.message);alert(error.message)}
+}
+async function acceptCloudInvite(){
+ if(!cloudShopId){alert('شناسه فروشگاه را ثبت کنید');return}
+ const inviteId=$('inviteIdInput').value.trim();if(!inviteId){alert('شناسه دعوت‌نامه را وارد کنید');return}
+ try{setCloudStatus('در حال بررسی و پذیرش دعوت‌نامه...');await callNativeFunction('acceptInvite',{shopId:cloudShopId,inviteId});setCloudStatus('عضویت تأیید شد. اکنون می‌توانید اطلاعات مشترک را همگام کنید.');alert('عضویت فروشگاه با موفقیت انجام شد')}
+ catch(error){setCloudStatus('خطا: '+error.message);alert(error.message)}
+}
+function cloudRecordId(type,item){const prefix={transaction:'tx-',expense:'expense-',cash_entry:'cash-',journal:'journal-',stock_movement:'stock-'}[type];return prefix+String(item.id)}
+function cloudPayload(type,item){const data=JSON.parse(JSON.stringify(item));if(type==='transaction')delete data.attachments;if(type==='expense')delete data.receipt;return data}
+async function syncCloudRecords(){
+ if(zarrinAuthState.status!=='signed_in'){alert('ابتدا با Gmail وارد شوید');return}
+ if(!cloudShopId){alert('شناسه فروشگاه را ثبت کنید');return}
+ const definitions=[
+  {type:'transaction',get:()=>transactions,set:v=>transactions=v},
+  {type:'expense',get:()=>expenses,set:v=>expenses=v},
+  {type:'cash_entry',get:()=>cashEntries,set:v=>cashEntries=v},
+  {type:'journal',get:()=>financeJournals,set:v=>financeJournals=v},
+  {type:'stock_movement',get:()=>stockMovements,set:v=>stockMovements=v}
+ ];
+ try{
+  setCloudStatus('در حال دریافت اطلاعات مشترک...');const remote=await loadNativeRecords(cloudShopId);
+  if(!Array.isArray(remote))throw new Error('پاسخ اطلاعات ابری معتبر نیست');
+  let pulled=0,pushed=0,conflicts=0;const conflictIds=new Set();
+  const addConflict=id=>{if(!conflictIds.has(id)){conflictIds.add(id);conflicts++}};
+  const remoteById=new Map(remote.map(r=>[r.id,r]));
+  const remoteTombstones=new Map(remote.filter(r=>r.type==='tombstone'&&r.data&&r.data.targetRecordId).map(r=>[r.data.targetRecordId,r]));
+  for(const def of definitions){
+   let local=def.get().slice();
+   const localById=new Map(local.map(item=>[cloudRecordId(def.type,item),item]));
+   for(const [targetId,deleted] of remoteTombstones){
+    if(deleted.data.targetType!==def.type)continue;
+    const current=localById.get(targetId);
+    if(current){
+     const currentSnapshot=JSON.stringify(cloudPayload(def.type,current));
+     const beforeSnapshot=JSON.stringify(deleted.data.before);
+     const knownSnapshot=cloudSnapshots[targetId];
+     if((knownSnapshot&&currentSnapshot===knownSnapshot)||(!knownSnapshot&&currentSnapshot===beforeSnapshot)){
+      local=local.filter(item=>cloudRecordId(def.type,item)!==targetId);pulled++
+     }else addConflict(targetId);
+    }
+    cloudTombstones[targetId]=deleted.data;
+    cloudRevisions[deleted.id]=Number(deleted.revision)||1;
+    cloudSnapshots[deleted.id]=JSON.stringify(deleted.data);
+   }
+   for(const r of remote.filter(x=>x.type===def.type)){
+    if(remoteTombstones.has(r.id)||cloudTombstones[r.id])continue;
+    const current=local.find(item=>cloudRecordId(def.type,item)===r.id);
+    const known=Number(cloudRevisions[r.id]||0),snapshot=cloudSnapshots[r.id],remoteRevision=Number(r.revision)||1;
+    let acceptRemote=true;
+    if(!current){local.push(r.data);pulled++}
+    else if(!known||remoteRevision>known){
+     const currentPayload=JSON.stringify(cloudPayload(def.type,current));
+     const remotePayload=JSON.stringify(r.data);
+     if(currentPayload===remotePayload||(snapshot&&currentPayload===snapshot)){
+      const preserved=def.type==='transaction'&&current.attachments?{attachments:current.attachments}:{};
+      const preservedReceipt=def.type==='expense'&&current.receipt?{receipt:current.receipt}:{};
+      Object.assign(current,r.data,preserved,preservedReceipt);pulled++
+     }else{addConflict(r.id);acceptRemote=false}
+    }else if(remoteRevision<known){addConflict(r.id);acceptRemote=false}
+    if(acceptRemote){cloudRevisions[r.id]=remoteRevision;cloudSnapshots[r.id]=JSON.stringify(r.data)}
+   }
+   def.set(local);
+   for(const item of local){
+    const recordId=cloudRecordId(def.type,item);
+    if(cloudTombstones[recordId]||remoteTombstones.has(recordId))continue;
+    const remoteItem=remoteById.get(recordId);
+    if(remoteItem){
+     const known=Number(cloudRevisions[recordId]||0),snapshot=cloudSnapshots[recordId],payload=cloudPayload(def.type,item),serialized=JSON.stringify(payload),remoteRevision=Number(remoteItem.revision)||1;
+     if(known&&remoteRevision===known&&snapshot&&serialized!==snapshot){
+      const result=await callNativeFunction('saveFinancialRecord',{shopId:cloudShopId,recordId,recordType:def.type,operationId:(window.crypto&&crypto.randomUUID?crypto.randomUUID():'op-'+Date.now()+'-'+Math.random().toString(36).slice(2)),expectedRevision:known,payload});
+      cloudRevisions[recordId]=Number(result.revision)||known+1;cloudSnapshots[recordId]=serialized;pushed++
+     }else if(known&&remoteRevision!==known)addConflict(recordId)
+    }else{
+     const payload=cloudPayload(def.type,item),serialized=JSON.stringify(payload);
+     const result=await callNativeFunction('saveFinancialRecord',{shopId:cloudShopId,recordId,recordType:def.type,operationId:(window.crypto&&crypto.randomUUID?crypto.randomUUID():'op-'+Date.now()+'-'+Math.random().toString(36).slice(2)),expectedRevision:0,payload});
+     cloudRevisions[recordId]=Number(result.revision)||1;cloudSnapshots[recordId]=serialized;pushed++
+    }
+   }
+  }
+  for(const [targetId,tombstone] of Object.entries(cloudTombstones)){
+   const tombstoneId='deleted-'+targetId,existing=remoteById.get(tombstoneId);
+   if(existing){cloudRevisions[tombstoneId]=Number(existing.revision)||1;cloudSnapshots[tombstoneId]=JSON.stringify(existing.data);continue}
+   const original=remoteById.get(targetId);
+   if(original){
+    const remoteSnapshot=JSON.stringify(original.data),beforeSnapshot=JSON.stringify(tombstone.before),knownSnapshot=cloudSnapshots[targetId];
+    if(remoteSnapshot!==beforeSnapshot&&remoteSnapshot!==knownSnapshot){addConflict(targetId);continue}
+   }
+   const result=await callNativeFunction('saveFinancialRecord',{shopId:cloudShopId,recordId:tombstoneId,recordType:'tombstone',operationId:(window.crypto&&crypto.randomUUID?crypto.randomUUID():'op-'+Date.now()+'-'+Math.random().toString(36).slice(2)),expectedRevision:0,payload:tombstone});
+   cloudRevisions[tombstoneId]=Number(result.revision)||1;cloudSnapshots[tombstoneId]=JSON.stringify(tombstone);pushed++
+  }
+  localStorage.setItem('zarrinCloudRevisions',JSON.stringify(cloudRevisions));localStorage.setItem('zarrinCloudSnapshots',JSON.stringify(cloudSnapshots));localStorage.setItem('zarrinCloudTombstones',JSON.stringify(cloudTombstones));saveAll();refresh();
+  setCloudStatus('همگام‌سازی پایان یافت؛ دریافت: '+pulled+'، ارسال: '+pushed+'، تعارض نیازمند بررسی: '+conflicts+'.');
+  if(conflicts)alert('همگام‌سازی با '+conflicts+' تعارض متوقف شد. نسخه‌های هم‌زمان را قبل از ادامه بررسی کنید.')
+  else alert('همگام‌سازی انجام شد. دریافت: '+pulled+'، ارسال: '+pushed)
+ }catch(error){setCloudStatus('همگام‌سازی کامل نشد: '+error.message);alert('همگام‌سازی کامل نشد: '+error.message)}
+}
 function setDates(){['sDate','bDate','mDate','cDate','eDate'].forEach(id=>$(id).value=today())}
 async function readAttachments(id){const files=Array.from($(id).files||[]);return Promise.all(files.map(file=>new Promise(resolve=>{const r=new FileReader();r.onload=()=>resolve({name:file.name,type:file.type,data:r.result});r.onerror=()=>resolve({name:file.name,type:file.type,error:'read-failed'});r.readAsDataURL(file)})))}
 
@@ -346,7 +521,7 @@ async function readAttachments(id){const files=Array.from($(id).files||[]);retur
 $('marketGold').addEventListener('input',()=>{calcSale();calculateBuy();calculateGold()});
 $('cCount').addEventListener('input',calcCurrency);$('cUnit').addEventListener('input',calcCurrency);$('cRate').addEventListener('input',calcCurrency);$('cPaidAmount').addEventListener('input',calcCurrency);$('sPaidAmount').addEventListener('input',calcSale);$('bPaidAmount').addEventListener('input',calculateBuy);$('mPaidAmount').addEventListener('input',calculateMolten);['mWeight','mCarat','mPrice','marketGold','mDirection'].forEach(id=>$(id).addEventListener('input',calculateMolten));
 function calcCurrency(){try{const total=roundMoney(BigInt(scaledInteger($('cCount').value||0,1000,'تعداد'))*BigInt(scaledInteger($('cUnit').value||1,1000,'ارزش واحد'))*BigInt(scaledInteger($('cRate').value||0,1,'نرخ')),1000000n);$('currencyResult').innerHTML=money(total)+' تومان'+paymentPreview('cPaidAmount',total)}catch(e){$('currencyResult').textContent=e.message}}
-migrateLegacyFinance();saveAll();loadSettings();setDates();refresh();calcSale();calculateBuy();calculateGold();calculateMolten();calcCurrency();
+migrateLegacyFinance();saveAll();loadSettings();$('cloudShopId').value=cloudShopId;setDates();refresh();calcSale();calculateBuy();calculateGold();calculateMolten();calcCurrency();
 </script>
 </body>
 </html>

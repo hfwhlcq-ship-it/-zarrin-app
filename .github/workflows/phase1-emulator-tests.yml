@@ -1,11 +1,12 @@
 name: Phase 1 Security and Emulator Tests
 
-# Re-run after the Auth Emulator test-account setup correction.
+# Re-run after Auth Emulator setup and Firestore fixture corrections.
 
 on:
   push:
     branches:
       - feature/zarrin-custom-access-foundation
+      - feature/phase-2-backup-validation
     paths:
       - 'firestore.rules'
       - 'firebase.json'
@@ -48,6 +49,10 @@ jobs:
       - name: Run callable and permission tests with Auth, Firestore and Functions emulators
         working-directory: functions
         run: npm test
+
+      - name: Run native source contract tests
+        working-directory: functions
+        run: npm run test:source
 
       - name: Install Firestore rules test dependencies
         working-directory: tests/firestore

@@ -13,7 +13,7 @@ const adminAuth = getAuth(adminApp);
 const callableBase = `http://127.0.0.1:5001/${projectId}/us-central1`;
 const apiKey = 'fake-api-key';
 
-async function createVerifiedUser(label) {
+async function createVerifiedUser(label, customClaims = {}) {
   const email = `${label}-${crypto.randomUUID()}@example.test`;
   const password = 'Test-only-Password-123!';
   const signup = await fetch(`${authBase}/accounts:signUp?key=${apiKey}`, {
@@ -27,6 +27,7 @@ async function createVerifiedUser(label) {
 
   // Use the Admin SDK against the local Auth Emulator to verify test users.
   await adminAuth.updateUser(account.localId, { emailVerified: true });
+  if (Object.keys(customClaims).length) await adminAuth.setCustomUserClaims(account.localId, customClaims);
 
   const signin = await fetch(`${authBase}/accounts:signInWithPassword?key=${apiKey}`, {
     method: 'POST',
@@ -79,6 +80,26 @@ test('trusted callable lifecycle: shop, invitation, membership audit and five-de
   });
   assert.equal(revokeInviteResult.status, 200, JSON.stringify(revokeInviteResult.body));
 
+  // Tenant isolation: a user who belongs to shop A must not write into shop B.
+  const secondShop = await call('createShop', invited.idToken, { name: 'Independent Emulator Shop' });
+  assert.equal(secondShop.status, 200, JSON.stringify(secondShop.body));
+  const foreignShopId = secondShop.body.result.shopId;
+  const crossTenantWrite = await call('saveFinancialRecord', owner.idToken, {
+    shopId: foreignShopId, recordId: 'cross-tenant-record-001', recordType: 'journal',
+    operationId: 'cross-tenant-op-0001', payload: {
+      currency: 'IRR_TOMAN', debit: 100, credit: 100,
+      lines: [
+        { accountCode: 'CASH', debit: 100, credit: 0 },
+        { accountCode: 'GOLD_SALES', debit: 0, credit: 100 }
+      ]
+    }
+  });
+  assert.notEqual(crossTenantWrite.status, 200, 'a member of another shop must not write financial records');
+  const crossTenantShopUpdate = await call('updateShop', owner.idToken, {
+    shopId: foreignShopId, change: { name: 'Unauthorized Rename' }
+  });
+  assert.notEqual(crossTenantShopUpdate.status, 200, 'a member of another shop must not change shop settings');
+
   const shopUpdate = await call('updateShop', owner.idToken, {
     shopId, change: { name: 'Zarrin Emulator Shop Updated', phone: '+3580000000' }
   });
@@ -97,6 +118,10 @@ test('trusted callable lifecycle: shop, invitation, membership audit and five-de
   const accepted = await call('acceptInvite', invited.idToken, { shopId, inviteId });
   assert.equal(accepted.status, 200, JSON.stringify(accepted.body));
   assert.equal(accepted.body.result.accepted, true);
+  const duplicateMemberInvite = await call('createInvite', owner.idToken, {
+    shopId, email: invited.email, permissions: { 'records.read_all': true }
+  });
+  assert.notEqual(duplicateMemberInvite.status, 200, 'an existing member must not receive a new invitation');
   const memberJournal = await call('saveFinancialRecord', invited.idToken, {
     shopId, recordId: 'journal-member-denied', recordType: 'journal',
     operationId: 'op-financial-member-0001', payload: {
@@ -192,4 +217,55 @@ test('trusted callable lifecycle: shop, invitation, membership audit and five-de
     shopId, deviceKey: crypto.randomUUID(), appVersion: 'test'
   });
   assert.equal(replacement.status, 200, JSON.stringify(replacement.body));
+});
+
+
+test('server-side subscription lifecycle is enforced and platform-admin only', async () => {
+  const owner = await createVerifiedUser('subscription-owner');
+  const admin = await createVerifiedUser('platform-admin', { platformAdmin: true });
+  const created = await call('createShop', owner.idToken, { name: 'Subscription Test Shop' });
+  assert.equal(created.status, 200, JSON.stringify(created.body));
+  const shopId = created.body.result.shopId;
+
+  const initial = await call('getShopSubscription', owner.idToken, { shopId });
+  assert.equal(initial.status, 200, JSON.stringify(initial.body));
+  assert.equal(initial.body.result.plan, 'trial');
+  assert.equal(initial.body.result.status, 'active');
+  assert.equal(initial.body.result.deviceLimit, 5);
+
+  const unauthorized = await call('setShopSubscription', owner.idToken, {
+    shopId, plan: 'annual', status: 'active', reason: 'should not be allowed'
+  });
+  assert.notEqual(unauthorized.status, 200, 'shop owner must not self-issue a commercial entitlement');
+
+  const activated = await call('setShopSubscription', admin.idToken, {
+    shopId, plan: 'monthly', status: 'active', reason: 'manual test activation'
+  });
+  assert.equal(activated.status, 200, JSON.stringify(activated.body));
+  const renewed = await call('getShopSubscription', owner.idToken, { shopId });
+  assert.equal(renewed.body.result.plan, 'monthly');
+  assert.equal(renewed.body.result.status, 'active');
+
+  const suspended = await call('setShopSubscription', admin.idToken, {
+    shopId, plan: 'monthly', status: 'suspended', reason: 'test suspension'
+  });
+  assert.equal(suspended.status, 200, JSON.stringify(suspended.body));
+  const status = await call('getShopSubscription', owner.idToken, { shopId });
+  assert.equal(status.body.result.status, 'suspended');
+
+  const blocked = await call('updateShop', owner.idToken, {
+    shopId, change: { name: 'Must Not Update While Suspended' }
+  });
+  assert.notEqual(blocked.status, 200, 'suspended subscription must block trusted shop operations');
+
+  const revoked = await call('setShopSubscription', admin.idToken, {
+    shopId, plan: 'monthly', status: 'revoked', reason: 'test revocation'
+  });
+  assert.equal(revoked.status, 200, JSON.stringify(revoked.body));
+  const revokedStatus = await call('getShopSubscription', owner.idToken, { shopId });
+  assert.equal(revokedStatus.body.result.status, 'revoked');
+  const revokedWrite = await call('updateShop', owner.idToken, {
+    shopId, change: { name: 'Must Not Update After Revocation' }
+  });
+  assert.notEqual(revokedWrite.status, 200, 'revoked subscription must block trusted shop operations');
 });

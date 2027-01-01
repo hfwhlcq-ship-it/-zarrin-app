@@ -26,6 +26,33 @@ function cleanText(value, max) {
   if (typeof value !== 'string') return '';
   return value.trim().slice(0, max);
 }
+const COMMERCIAL_PLANS = Object.freeze({
+  trial: { days: 14, deviceLimit: 5 },
+  monthly: { days: 30, deviceLimit: 5 },
+  quarterly: { days: 90, deviceLimit: 5 },
+  semiannual: { days: 180, deviceLimit: 5 },
+  annual: { days: 365, deviceLimit: 5 },
+  lifetime: { days: null, deviceLimit: 5 }
+});
+
+function assertShopEntitlement(shop) {
+  const entitlement = shop?.subscription;
+  if (!entitlement || entitlement.status !== 'active') {
+    fail('failed-precondition', 'اشتراک این فروشگاه فعال نیست؛ برای تمدید با پشتیبانی تماس بگیرید.');
+  }
+  if (entitlement.plan === 'lifetime') {
+    if (entitlement.expiresAt !== null) fail('failed-precondition', 'اعتبار اشتراک دائمی نامعتبر است.');
+  } else if (!(entitlement.expiresAt instanceof Timestamp)) {
+    fail('failed-precondition', 'تاریخ پایان اشتراک معتبر نیست.');
+  } else if (entitlement.expiresAt.toMillis() <= Date.now()) {
+    fail('failed-precondition', 'اشتراک این فروشگاه منقضی شده است.');
+  }
+  if (!Number.isSafeInteger(entitlement.deviceLimit) || entitlement.deviceLimit < 1 || entitlement.deviceLimit > DEVICE_SLOTS.length) {
+    fail('failed-precondition', 'محدودیت دستگاه اشتراک معتبر نیست.');
+  }
+  return entitlement;
+}
+
 function requireAuth(request) {
   if (!request.auth) fail('unauthenticated', 'ورود به حساب کاربری لازم است.');
   if (request.auth.token.email_verified !== true || typeof request.auth.token.email !== 'string') {
@@ -58,9 +85,9 @@ function canGrantPermissions(actorPermissions, requestedPermissions) {
 function auditRef(shopId) {
   return db.collection(`shops/${shopId}/auditLogs`).doc(crypto.randomUUID());
 }
-function auditData({ shopId, actorUid, entityId, operation, before, after, operationId }) {
+function auditData({ shopId, actorUid, actorEmail, entityId, operation, before, after, operationId }) {
   return {
-    shopId, actorUid, entityId, operation,
+    shopId, actorUid, actorEmail: cleanText(actorEmail, 254), entityId, operation,
     operationId: operationId || crypto.randomUUID(),
     revision: Number(after?.revision || 1),
     before: before ?? null,
@@ -82,6 +109,7 @@ exports.createShop = onCall(async (request) => {
   const memberOperationId = crypto.randomUUID();
   const shopRecord = {
     ownerUid: actor.uid, name, status: 'active',
+    subscription: { plan: 'trial', status: 'active', startedAt: Timestamp.now(), expiresAt: Timestamp.fromMillis(Date.now() + COMMERCIAL_PLANS.trial.days * 86400000), deviceLimit: COMMERCIAL_PLANS.trial.deviceLimit, revision: 1 },
     createdAt: now, updatedAt: now, schemaVersion: 1,
     revision: 1, operationId: shopOperationId, lastAuditId: shopAudit.id
   };
@@ -98,12 +126,12 @@ exports.createShop = onCall(async (request) => {
       uid: actor.uid, email: actor.email
     });
     tx.create(shopAudit, auditData({
-      shopId: shopRef.id, actorUid: actor.uid, entityId: shopRef.id,
+      shopId: shopRef.id, actorUid: actor.uid, actorEmail: actor.email, entityId: shopRef.id,
       operation: 'shop_created', before: null, after: shopRecord,
       operationId: shopOperationId
     }));
     tx.create(memberAudit, auditData({
-      shopId: shopRef.id, actorUid: actor.uid, entityId: actor.uid,
+      shopId: shopRef.id, actorUid: actor.uid, actorEmail: actor.email, entityId: actor.uid,
       operation: 'member_joined', before: null, after: ownerMember,
       operationId: memberOperationId
     }));
@@ -148,6 +176,7 @@ exports.updateShop = onCall(async (request) => {
       fail('permission-denied', 'اجازه ویرایش فروشگاه را ندارید.');
     }
     if (!shopSnap.exists || shopSnap.data().status !== 'active') fail('not-found', 'فروشگاه فعال پیدا نشد.');
+    assertShopEntitlement(shopSnap.data());
     const before = shopSnap.data();
     const audit = auditRef(shopId);
     const operationId = crypto.randomUUID();
@@ -158,7 +187,7 @@ exports.updateShop = onCall(async (request) => {
     const after = { ...before, ...updateFields };
     tx.update(shopRef, updateFields);
     tx.create(audit, auditData({
-      shopId, actorUid: actor.uid, entityId: shopId, operation: 'shop_updated',
+      shopId, actorUid: actor.uid, actorEmail: actor.email, entityId: shopId, operation: 'shop_updated',
       before, after, operationId
     }));
   });
@@ -175,11 +204,11 @@ exports.createInvite = onCall(async (request) => {
       permissions['members.suspend'] || permissions['shop.update'] || permissions['devices.revoke']) {
     fail('invalid-argument', 'دعوت‌نامه نمی‌تواند مجوزهای مدیریتی حساس اعطا کند.');
   }
-  const inviteId = Buffer.from(email, 'utf8').toString('base64url');
+  const inviteId = crypto.createHash('sha256').update(email, 'utf8').digest('hex');
   const inviteRef = db.doc(`shops/${shopId}/invites/${inviteId}`);
   const memberRef = db.doc(`shops/${shopId}/members/${actor.uid}`);
   const shopRef = db.doc(`shops/${shopId}`);
-  const emailIndexRef = db.doc(`shops/${shopId}/membersByEmail/${inviteId}`);
+  const emailIndexRef = db.doc(`shops/${shopId}/membersByEmail/${Buffer.from(email, 'utf8').toString('base64url')}`);
   await db.runTransaction(async tx => {
     const [memberSnap, shopSnap, current, existingMember] = await Promise.all([
       tx.get(memberRef), tx.get(shopRef), tx.get(inviteRef), tx.get(emailIndexRef)
@@ -189,6 +218,7 @@ exports.createInvite = onCall(async (request) => {
       fail('permission-denied', 'اجازه دعوت عضو را ندارید.');
     }
     if (!shopSnap.exists || shopSnap.data().status !== 'active') fail('not-found', 'فروشگاه فعال پیدا نشد.');
+    assertShopEntitlement(shopSnap.data());
     for (const [permission, enabled] of Object.entries(permissions)) {
       if (enabled && memberSnap.data().permissions?.[permission] !== true) {
         fail('permission-denied', 'نمی‌توانید مجوزی بالاتر از دسترسی خودتان اعطا کنید.');
@@ -209,7 +239,7 @@ exports.createInvite = onCall(async (request) => {
     };
     tx.set(inviteRef, after);
     tx.create(audit, auditData({
-      shopId, actorUid: actor.uid, entityId: inviteId, operation: 'invite_created',
+      shopId, actorUid: actor.uid, actorEmail: actor.email, entityId: inviteId, operation: 'invite_created',
       before: current.exists ? current.data() : null, after, operationId
     }));
   });
@@ -227,6 +257,7 @@ exports.revokeInvite = onCall(async (request) => {
     const shopSnap = await tx.get(db.doc(`shops/${shopId}`));
     const [memberSnap, inviteSnap] = await Promise.all([tx.get(memberRef), tx.get(inviteRef)]);
     if (!shopSnap.exists || shopSnap.data().status !== 'active') fail('not-found', 'فروشگاه فعال پیدا نشد.');
+    assertShopEntitlement(shopSnap.data());
     if (!memberSnap.exists || memberSnap.data().status !== 'active' ||
         memberSnap.data().permissions?.['members.invite'] !== true) {
       fail('permission-denied', 'اجازه لغو دعوت‌نامه را ندارید.');
@@ -246,7 +277,7 @@ exports.revokeInvite = onCall(async (request) => {
       revision: after.revision, operationId, lastAuditId: audit.id
     });
     tx.create(audit, auditData({
-      shopId, actorUid: actor.uid, entityId: inviteId, operation: 'invite_revoked',
+      shopId, actorUid: actor.uid, actorEmail: actor.email, entityId: inviteId, operation: 'invite_revoked',
       before, after, operationId
     }));
   });
@@ -267,6 +298,7 @@ exports.acceptInvite = onCall(async (request) => {
       tx.get(shopRef), tx.get(inviteRef), tx.get(memberRef), tx.get(emailIndexRef)
     ]);
     if (!shopSnap.exists || shopSnap.data().status !== 'active') fail('not-found', 'فروشگاه فعال پیدا نشد.');
+    assertShopEntitlement(shopSnap.data());
     if (!inviteSnap.exists) fail('not-found', 'دعوت‌نامه پیدا نشد.');
     const invite = inviteSnap.data();
     if (invite.email !== actor.email || invite.status !== 'pending' ||
@@ -297,11 +329,11 @@ exports.acceptInvite = onCall(async (request) => {
       revision: inviteAfter.revision, operationId: inviteOperationId, lastAuditId: inviteAudit.id
     });
     tx.create(memberAudit, auditData({
-      shopId, actorUid: actor.uid, entityId: actor.uid, operation: 'member_joined',
+      shopId, actorUid: actor.uid, actorEmail: actor.email, entityId: actor.uid, operation: 'member_joined',
       before: null, after: member, operationId: memberOperationId
     }));
     tx.create(inviteAudit, auditData({
-      shopId, actorUid: actor.uid, entityId: inviteId, operation: 'invite_accepted',
+      shopId, actorUid: actor.uid, actorEmail: actor.email, entityId: inviteId, operation: 'invite_accepted',
       before: invite, after: inviteAfter, operationId: inviteOperationId
     }));
   });
@@ -321,6 +353,7 @@ exports.updateMemberAccess = onCall(async (request) => {
     const shopRef = db.doc(`shops/${shopId}`);
     const [actorSnap, targetSnap, shopSnap] = await Promise.all([tx.get(actorRef), tx.get(memberRef), tx.get(shopRef)]);
     if (!shopSnap.exists || shopSnap.data().status !== 'active') fail('not-found', 'فروشگاه فعال پیدا نشد.');
+    assertShopEntitlement(shopSnap.data());
     if (!actorSnap.exists || actorSnap.data().status !== 'active') fail('permission-denied', 'عضویت فعال لازم است.');
     if (!targetSnap.exists) fail('not-found', 'عضو پیدا نشد.');
     const actorPerms = actorSnap.data().permissions || {};
@@ -358,7 +391,7 @@ exports.updateMemberAccess = onCall(async (request) => {
     after.lastAuditId = audit.id;
     tx.update(memberRef, after);
     tx.create(audit, auditData({
-      shopId, actorUid: actor.uid, entityId: targetUid, operation: 'member_access_changed',
+      shopId, actorUid: actor.uid, actorEmail: actor.email, entityId: targetUid, operation: 'member_access_changed',
       before, after, operationId
     }));
   });
@@ -375,6 +408,7 @@ exports.registerDevice = onCall(async (request) => {
     const memberRef = db.doc(`shops/${shopId}/members/${actor.uid}`);
     const [shopSnap, memberSnap] = await Promise.all([tx.get(db.doc(`shops/${shopId}`)), tx.get(memberRef)]);
     if (!shopSnap.exists || shopSnap.data().status !== 'active') fail('not-found', 'فروشگاه فعال پیدا نشد.');
+    assertShopEntitlement(shopSnap.data());
     if (!memberSnap.exists || memberSnap.data().status !== 'active' || memberSnap.data().permissions?.['devices.register'] !== true) {
       fail('permission-denied', 'اجازه ثبت دستگاه را ندارید.');
     }
@@ -385,8 +419,10 @@ exports.registerDevice = onCall(async (request) => {
       if (existing.data().uid !== actor.uid || existing.data().status !== 'active') fail('permission-denied', 'این دستگاه قبلاً به حساب دیگری متصل شده است.');
       return { slotId: existing.id, alreadyRegistered: true };
     }
-    const index = snaps.findIndex(s => !s.exists || s.data().status !== 'active');
-    if (index < 0) fail('resource-exhausted', 'ظرفیت پنج دستگاه فروشگاه تکمیل است.');
+    const entitlement = assertShopEntitlement(shopSnap.data());
+    const deviceLimit = Math.max(1, Math.min(DEVICE_SLOTS.length, Number(entitlement.deviceLimit) || 0));
+    const index = snaps.slice(0, deviceLimit).findIndex(s => !s.exists || s.data().status !== 'active');
+    if (index < 0) fail('resource-exhausted', `ظرفیت ${deviceLimit} دستگاه اشتراک تکمیل است.`);
     const slotId = DEVICE_SLOTS[index];
     const audit = auditRef(shopId);
     const operationId = crypto.randomUUID();
@@ -397,7 +433,7 @@ exports.registerDevice = onCall(async (request) => {
     };
     tx.set(refs[index], deviceRecord);
     tx.create(audit, auditData({
-      shopId, actorUid: actor.uid, entityId: slotId, operation: 'device_registered',
+      shopId, actorUid: actor.uid, actorEmail: actor.email, entityId: slotId, operation: 'device_registered',
       before: null, after: deviceRecord, operationId
     }));
     return { slotId, alreadyRegistered: false };
@@ -417,6 +453,7 @@ exports.heartbeatDevice = onCall(async (request) => {
       tx.get(db.doc(`shops/${shopId}`)), tx.get(db.doc(`shops/${shopId}/members/${actor.uid}`))
     ]);
     if (!shopSnap.exists || shopSnap.data().status !== 'active') fail('not-found', 'فروشگاه فعال پیدا نشد.');
+    assertShopEntitlement(shopSnap.data());
     if (!memberSnap.exists || memberSnap.data().status !== 'active' || memberSnap.data().permissions?.['devices.heartbeat'] !== true) {
       fail('permission-denied', 'اجازه ثبت وضعیت دستگاه را ندارید.');
     }
@@ -440,6 +477,7 @@ exports.revokeDevice = onCall(async (request) => {
       tx.get(db.doc(`shops/${shopId}`)), tx.get(db.doc(`shops/${shopId}/members/${actor.uid}`))
     ]);
     if (!shopSnap.exists || shopSnap.data().status !== 'active') fail('not-found', 'فروشگاه فعال پیدا نشد.');
+    assertShopEntitlement(shopSnap.data());
     if (!memberSnap.exists || memberSnap.data().status !== 'active' || memberSnap.data().permissions?.['devices.revoke'] !== true) {
       fail('permission-denied', 'اجازه لغو دستگاه را ندارید.');
     }
@@ -457,7 +495,7 @@ exports.revokeDevice = onCall(async (request) => {
       revision: after.revision, operationId, lastAuditId: audit.id
     });
     tx.create(audit, auditData({
-      shopId, actorUid: actor.uid, entityId: slotId, operation: 'device_revoked',
+      shopId, actorUid: actor.uid, actorEmail: actor.email, entityId: slotId, operation: 'device_revoked',
       before, after, operationId
     }));
   });
@@ -465,15 +503,19 @@ exports.revokeDevice = onCall(async (request) => {
 });
 
 
-const FINANCIAL_RECORD_TYPES = new Set(['journal', 'stock_movement', 'settlement', 'account']);
+const FINANCIAL_RECORD_TYPES = new Set(['transaction', 'expense', 'cash_entry', 'tombstone', 'journal', 'stock_movement', 'settlement', 'account']);
 
 function validateFinancialPayload(type, payload) {
   if (!FINANCIAL_RECORD_TYPES.has(type) || !payload || typeof payload !== 'object' || Array.isArray(payload)) {
     fail('invalid-argument', 'نوع یا محتوای سند مالی معتبر نیست.');
   }
   const allowed = {
-    journal: ['currency', 'debit', 'credit', 'lines', 'sourceId', 'reversalOf', 'entryDate', 'memo'],
-    stock_movement: ['kind', 'quantityMilli', 'unit', 'currencyType', 'sourceId', 'reason', 'entryDate'],
+    transaction: ['id', 'kind', 'direction', 'date', 'time', 'name', 'phone', 'type', 'weight', 'carat', 'price', 'total', 'note', 'numberRate', 'nationalId', 'cardNumber', 'sheba', 'buyExtra', 'assayNo', 'lab', 'assayCarat', 'beforeWeight', 'afterWeight', 'base', 'wage', 'profit', 'tax', 'wagePercent', 'profitPercent', 'taxPercent', 'paidAmount', 'remainingAmount', 'paymentStatus', 'paymentHistory', 'invoice', 'count', 'unit', 'editedAt'],
+    expense: ['id', 'category', 'amount', 'date', 'time', 'payer', 'method', 'note', 'editedAt'],
+    cash_entry: ['id', 'direction', 'amount', 'note', 'date', 'time'],
+    tombstone: ['targetRecordId', 'targetType', 'deletedAt', 'before'],
+    journal: ['id', 'currency', 'debit', 'credit', 'lines', 'sourceId', 'reversalOf', 'entryDate', 'memo', 'kind', 'operation', 'reason', 'createdAt'],
+    stock_movement: ['kind', 'quantityMilli', 'unit', 'currencyType', 'sourceId', 'reason', 'entryDate', 'id', 'operation', 'reversalOf', 'createdAt'],
     settlement: ['transactionId', 'amount', 'direction', 'method', 'date', 'note'],
     account: ['accountCode', 'name', 'normalSide', 'active']
   }[type];
@@ -481,7 +523,37 @@ function validateFinancialPayload(type, payload) {
     fail('invalid-argument', 'فیلد ناشناخته در سند مالی وجود دارد.');
   }
   const data = { ...payload };
-  if (type === 'journal') {
+  if (type === 'transaction') {
+    if (!['sale', 'buy', 'molten', 'currency'].includes(data.kind) ||
+        !Number.isSafeInteger(data.total) || data.total <= 0 ||
+        typeof data.date !== 'string' || data.date.length > 32 ||
+        (data.direction !== undefined && !['sale', 'buy'].includes(data.direction)) ||
+        (data.paidAmount !== undefined && (!Number.isSafeInteger(data.paidAmount) || data.paidAmount < 0 || data.paidAmount > data.total)) ||
+        (data.editedAt !== undefined && (typeof data.editedAt !== 'string' || data.editedAt.length > 40)) ||
+        (data.id === undefined || !['string', 'number'].includes(typeof data.id))) {
+      fail('invalid-argument', 'اطلاعات معامله معتبر نیست.');
+    }
+  } else if (type === 'expense') {
+    if ((data.id === undefined || !['string', 'number'].includes(typeof data.id)) ||
+        !cleanText(data.category, 120) || !Number.isSafeInteger(data.amount) || data.amount <= 0 ||
+        typeof data.date !== 'string' || data.date.length > 32 ||
+        (data.editedAt !== undefined && (typeof data.editedAt !== 'string' || data.editedAt.length > 40))) {
+      fail('invalid-argument', 'اطلاعات هزینه معتبر نیست.');
+    }
+  } else if (type === 'cash_entry') {
+    if ((data.id === undefined || !['string', 'number'].includes(typeof data.id)) ||
+        !['in', 'out'].includes(data.direction) || !Number.isSafeInteger(data.amount) || data.amount <= 0 ||
+        typeof data.date !== 'string' || data.date.length > 32) {
+      fail('invalid-argument', 'اطلاعات صندوق معتبر نیست.');
+    }
+  } else if (type === 'tombstone') {
+    if (!/^(tx|expense|cash|journal|stock)-[A-Za-z0-9_-]{1,128}$/.test(data.targetRecordId) ||
+        !['transaction', 'expense'].includes(data.targetType) ||
+        typeof data.deletedAt !== 'string' || data.deletedAt.length > 40 ||
+        !data.before || typeof data.before !== 'object' || Array.isArray(data.before)) {
+      fail('invalid-argument', 'سند حذف‌شده معتبر نیست.');
+    }
+  } else if (type === 'journal') {
     if (data.currency !== 'IRR_TOMAN' || !Number.isSafeInteger(data.debit) ||
         !Number.isSafeInteger(data.credit) || data.debit <= 0 || data.debit !== data.credit ||
         !Array.isArray(data.lines) || data.lines.length < 2 || data.lines.length > 100) {
@@ -551,6 +623,7 @@ exports.saveFinancialRecord = onCall(async (request) => {
       tx.get(db.doc(`shops/${shopId}`)), tx.get(memberRef), tx.get(receiptRef), tx.get(recordRef)
     ]);
     if (!shopSnap.exists || shopSnap.data().status !== 'active') fail('not-found', 'فروشگاه فعال پیدا نشد.');
+    assertShopEntitlement(shopSnap.data());
     if (!memberSnap.exists || memberSnap.data().status !== 'active') fail('permission-denied', 'عضویت فعال لازم است.');
     const permissions = memberSnap.data().permissions || {};
     if (permissions['accounting.post'] !== true) fail('permission-denied', 'اجازه ثبت اسناد حسابداری را ندارید.');
@@ -582,7 +655,7 @@ exports.saveFinancialRecord = onCall(async (request) => {
     if (before) tx.update(recordRef, after);
     else tx.create(recordRef, after);
     tx.create(audit, auditData({
-      shopId, actorUid: actor.uid, entityId: recordId, operation,
+      shopId, actorUid: actor.uid, actorEmail: actor.email, entityId: recordId, operation,
       before, after, operationId
     }));
     tx.create(receiptRef, {
@@ -594,4 +667,74 @@ exports.saveFinancialRecord = onCall(async (request) => {
   return result;
 });
 
-exports.__test = { validatePermissions, canGrantPermissions, DEVICE_SLOTS, KNOWN_PERMISSIONS };
+exports.__test = { validatePermissions, canGrantPermissions, validateFinancialPayload, DEVICE_SLOTS, KNOWN_PERMISSIONS };
+
+
+exports.getShopSubscription = onCall(async (request) => {
+  const actor = requireAuth(request);
+  const shopId = cleanText(request.data?.shopId, 128);
+  if (!shopId) fail('invalid-argument', 'شناسه فروشگاه معتبر نیست.');
+  const [shopSnap, memberSnap] = await Promise.all([
+    db.doc(`shops/${shopId}`).get(),
+    db.doc(`shops/${shopId}/members/${actor.uid}`).get()
+  ]);
+  if (!shopSnap.exists || !memberSnap.exists || memberSnap.data().status !== 'active' ||
+      memberSnap.data().permissions?.['subscription.read'] !== true) {
+    fail('permission-denied', 'اجازه مشاهده وضعیت اشتراک را ندارید.');
+  }
+  const sub = shopSnap.data().subscription || null;
+  const active = !!sub && sub.status === 'active' && (
+    (sub.plan === 'lifetime' && sub.expiresAt === null) ||
+    (sub.plan !== 'lifetime' && sub.expiresAt instanceof Timestamp && sub.expiresAt.toMillis() > Date.now())
+  );
+  return {
+    plan: sub?.plan || 'unconfigured',
+    status: active ? 'active' : (['suspended', 'revoked'].includes(sub?.status) ? sub.status : 'expired'),
+    startedAt: sub?.startedAt?.toMillis?.() || null,
+    expiresAt: sub?.expiresAt?.toMillis?.() || null,
+    deviceLimit: Number.isSafeInteger(sub?.deviceLimit) ? sub.deviceLimit : 0,
+    revision: Number(sub?.revision || 0)
+  };
+});
+
+exports.setShopSubscription = onCall(async (request) => {
+  const actor = requireAuth(request);
+  if (request.auth?.token?.platformAdmin !== true) {
+    fail('permission-denied', 'این عملیات فقط برای مدیر پلتفرم مجاز است.');
+  }
+  const shopId = cleanText(request.data?.shopId, 128);
+  const plan = cleanText(request.data?.plan, 24);
+  const status = cleanText(request.data?.status, 16);
+  const durationDays = request.data?.durationDays;
+  const reason = cleanText(request.data?.reason, 300);
+  if (!shopId || !Object.hasOwn(COMMERCIAL_PLANS, plan) ||
+      !['active', 'suspended', 'revoked'].includes(status) || reason.length < 5 ||
+      (durationDays !== undefined && (!Number.isSafeInteger(durationDays) || durationDays < 1 || durationDays > 3650 || plan === 'lifetime'))) {
+    fail('invalid-argument', 'اطلاعات اشتراک معتبر نیست.');
+  }
+  const shopRef = db.doc(`shops/${shopId}`);
+  await db.runTransaction(async tx => {
+    const shopSnap = await tx.get(shopRef);
+    if (!shopSnap.exists) fail('not-found', 'فروشگاه پیدا نشد.');
+    const before = shopSnap.data().subscription || null;
+    const now = Date.now();
+    const days = durationDays ?? COMMERCIAL_PLANS[plan].days;
+    const expiresAt = status === 'active' && days !== null
+      ? Timestamp.fromMillis(now + days * 86400000) : null;
+    const after = {
+      plan, status, startedAt: Timestamp.fromMillis(now), expiresAt,
+      deviceLimit: COMMERCIAL_PLANS[plan].deviceLimit,
+      revision: Number(before?.revision || 0) + 1,
+      changedBy: actor.uid, changedAt: Timestamp.fromMillis(now), reason
+    };
+    const audit = auditRef(shopId);
+    const operationId = crypto.randomUUID();
+    tx.update(shopRef, { subscription: after, updatedAt: FieldValue.serverTimestamp() });
+    tx.create(audit, auditData({
+      shopId, actorUid: actor.uid, actorEmail: actor.email,
+      entityId: shopId, operation: 'subscription_' + status,
+      before, after, operationId
+    }));
+  });
+  return { updated: true, plan, status };
+});
