@@ -500,6 +500,7 @@ exports.loadShopAudit = onCall(async (request) => {
   const actorEmail = cleanText(filters.actorEmail, 254).toLowerCase();
   const operation = cleanText(filters.operation, 64);
   const entityId = cleanText(filters.entityId, 128);
+  const revision = filters.revision === undefined || filters.revision === null || filters.revision === '' ? null : filters.revision;
   const fromMs = filters.fromMs === undefined || filters.fromMs === null ? null : filters.fromMs;
   const toMs = filters.toMs === undefined || filters.toMs === null ? null : filters.toMs;
   if (!/^[A-Za-z0-9_-]{1,128}$/.test(shopId) ||
@@ -509,6 +510,8 @@ exports.loadShopAudit = onCall(async (request) => {
       (actorEmail && !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(actorEmail)) ||
       (operation && !/^[a-z0-9_]{1,64}$/.test(operation)) ||
       (entityId && !/^[A-Za-z0-9_-]{1,128}$/.test(entityId)) ||
+      (revision !== null && (!Number.isSafeInteger(revision) || revision < 1)) ||
+      [actorEmail, operation, entityId, revision].filter(value => value !== '' && value !== null).length > 1 ||
       (fromMs !== null && (!Number.isSafeInteger(fromMs) || fromMs < 0)) ||
       (toMs !== null && (!Number.isSafeInteger(toMs) || toMs < 0)) ||
       (fromMs !== null && toMs !== null && fromMs > toMs)) {
@@ -534,6 +537,7 @@ exports.loadShopAudit = onCall(async (request) => {
   if (actorEmail) query = query.where('actorEmail', '==', actorEmail);
   if (operation) query = query.where('operation', '==', operation);
   if (entityId) query = query.where('entityId', '==', entityId);
+  if (revision !== null) query = query.where('revision', '==', revision);
   if (fromMs !== null) query = query.where('createdAt', '>=', Timestamp.fromMillis(fromMs));
   if (toMs !== null) query = query.where('createdAt', '<=', Timestamp.fromMillis(toMs));
   if (afterId) {
