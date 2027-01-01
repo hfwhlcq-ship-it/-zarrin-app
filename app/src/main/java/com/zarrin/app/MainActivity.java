@@ -220,7 +220,15 @@ public class MainActivity extends Activity {
                     .call(args)
                     .addOnCompleteListener(task -> {
                         if (task.isSuccessful()) {
-                            sendNativeResult(callbackId, nativeResult(true, task.getResult().getData(), ""));
+                            Object resultObject = task.getResult().getData();
+                            if (resultObject instanceof Map) {
+                                Object slot = ((Map<?, ?>) resultObject).get("slotId");
+                                if (slot != null) {
+                                    getSharedPreferences("zarrin_device", MODE_PRIVATE).edit()
+                                            .putString("device_slot_" + shopId, slot.toString()).apply();
+                                }
+                            }
+                            sendNativeResult(callbackId, nativeResult(true, resultObject, ""));
                         } else {
                             String message = task.getException() == null
                                     ? "ثبت دستگاه انجام نشد."
@@ -251,6 +259,21 @@ public class MainActivity extends Activity {
             }
             try {
                 Map<String, Object> args = jsonObjectToMap(new JSONObject(payload));
+                if ("saveFinancialRecord".equals(name)) {
+                    Object shopValue = args.get("shopId");
+                    String shopId = shopValue == null ? "" : shopValue.toString();
+                    SharedPreferences preferences = getSharedPreferences("zarrin_device", MODE_PRIVATE);
+                    String deviceKey = preferences.getString("device_key", null);
+                    String deviceSlotId = preferences.getString("device_slot_" + shopId, null);
+                    if (deviceKey == null || deviceKey.length() < 16 ||
+                            deviceSlotId == null || !deviceSlotId.matches("slot-[1-5]")) {
+                        sendNativeResult(callbackId, nativeResult(false, null,
+                                "ابتدا همین دستگاه را در مدیریت دستگاه‌های فروشگاه ثبت کنید."));
+                        return;
+                    }
+                    args.put("deviceKey", deviceKey);
+                    args.put("deviceSlotId", deviceSlotId);
+                }
                 runOnUiThread(() -> FirebaseFunctions.getInstance()
                         .getHttpsCallable(name)
                         .call(args)
