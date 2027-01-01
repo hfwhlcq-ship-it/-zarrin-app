@@ -1103,6 +1103,101 @@ exports.listPlatformShops = onCall(async (request) => {
   return { shops: filtered, count: filtered.length, nextCursor, hasMore, pageSize, role };
 });
 
+
+exports.listPlatformShopDevices = onCall(async (request) => {
+  requireAuth(request);
+  requirePlatformRole(request, ['platform_owner']);
+  const shopId = cleanText(request.data?.shopId, 128);
+  if (!/^[A-Za-z0-9_-]{1,128}$/.test(shopId)) fail('invalid-argument', 'شناسه فروشگاه معتبر نیست.');
+  const shopSnap = await db.doc(`shops/${shopId}`).get();
+  if (!shopSnap.exists) fail('not-found', 'فروشگاه پیدا نشد.');
+  const sub = shopSnap.data().subscription || {};
+  const deviceLimit = Number.isSafeInteger(sub.deviceLimit) ? Math.min(sub.deviceLimit, DEVICE_SLOTS.length) : 0;
+  const slots = await Promise.all(DEVICE_SLOTS.slice(0, deviceLimit).map(async slotId => {
+    const snap = await db.doc(`shops/${shopId}/deviceSlots/${slotId}`).get();
+    if (!snap.exists) return null;
+    const d = snap.data();
+    return { slotId, status: d.status === 'active' ? 'active' : 'revoked',
+      appVersion: cleanText(d.appVersion, 32),
+      registeredAt: d.registeredAt?.toMillis?.() || null,
+      lastSeenAt: d.lastSeenAt?.toMillis?.() || null };
+  }));
+  const devices = slots.filter(Boolean);
+  return { devices, activeCount: devices.filter(d => d.status === 'active').length, deviceLimit };
+});
+
+exports.setPlatformShopDeviceStatus = onCall(async (request) => {
+  const actor = requireAuth(request);
+  requirePlatformRole(request, ['platform_owner']);
+  const shopId = cleanText(request.data?.shopId, 128);
+  const slotId = cleanText(request.data?.slotId, 32);
+  const action = cleanText(request.data?.action, 16);
+  const reason = cleanText(request.data?.reason, 300);
+  if (!/^[A-Za-z0-9_-]{1,128}$/.test(shopId) || !DEVICE_SLOTS.includes(slotId) ||
+      !['revoke', 'restore'].includes(action) || reason.length < 5) {
+    fail('invalid-argument', 'اطلاعات تغییر دستگاه معتبر نیست.');
+  }
+  const shopRef = db.doc(`shops/${shopId}`);
+  const slotRef = db.doc(`shops/${shopId}/deviceSlots/${slotId}`);
+  await db.runTransaction(async tx => {
+    const [shopSnap, slotSnap, ...allSlots] = await Promise.all([
+      tx.get(shopRef), tx.get(slotRef),
+      ...DEVICE_SLOTS.map(id => tx.get(db.doc(`shops/${shopId}/deviceSlots/${id}`)))
+    ]);
+    if (!shopSnap.exists || !slotSnap.exists) fail('not-found', 'فروشگاه یا دستگاه پیدا نشد.');
+    const before = slotSnap.data();
+    if ((action === 'revoke' && before.status !== 'active') ||
+        (action === 'restore' && before.status !== 'revoked')) {
+      fail('failed-precondition', 'وضعیت فعلی دستگاه با درخواست سازگار نیست.');
+    }
+    if (action === 'restore') {
+      const entitlement = assertShopEntitlement(shopSnap.data());
+      const activeCount = allSlots.filter(s => s.exists && s.data().status === 'active').length;
+      if (activeCount >= entitlement.deviceLimit) fail('resource-exhausted', 'ظرفیت دستگاه‌های اشتراک تکمیل است.');
+    }
+    const now = FieldValue.serverTimestamp();
+    const audit = auditRef(shopId), operationId = crypto.randomUUID();
+    const after = { ...before, status: action === 'revoke' ? 'revoked' : 'active',
+      revision: Number(before.revision || 1) + 1, changedBy: actor.uid, reason,
+      changedAt: now, operationId, lastAuditId: audit.id };
+    tx.update(slotRef, action === 'revoke'
+      ? { status: 'revoked', revokedAt: now, revokedBy: actor.uid, revision: after.revision, operationId, lastAuditId: audit.id }
+      : { status: 'active', reactivatedAt: now, reactivatedBy: actor.uid, revokedAt: FieldValue.delete(), revokedBy: FieldValue.delete(), revision: after.revision, operationId, lastAuditId: audit.id });
+    tx.create(audit, auditData({ shopId, actorUid: actor.uid, actorEmail: actor.email,
+      entityId: slotId, operation: action === 'revoke' ? 'platform_device_revoked' : 'platform_device_reactivated',
+      before, after, operationId }));
+  });
+  return { updated: true, status: action === 'revoke' ? 'revoked' : 'active' };
+});
+
+exports.getPlatformShopSupportSummary = onCall(async (request) => {
+  requireAuth(request);
+  const role = requirePlatformRole(request, ['platform_owner', 'billing_admin', 'support_agent']);
+  const shopId = cleanText(request.data?.shopId, 128);
+  if (!/^[A-Za-z0-9_-]{1,128}$/.test(shopId)) fail('invalid-argument', 'شناسه فروشگاه معتبر نیست.');
+  const shopRef = db.doc(`shops/${shopId}`);
+  const shopSnap = await shopRef.get();
+  if (!shopSnap.exists) fail('not-found', 'فروشگاه پیدا نشد.');
+  const shop = shopSnap.data();
+  const memberCountSnap = await db.collection(`shops/${shopId}/members`).count().get();
+  const activeCountSnap = await db.collection(`shops/${shopId}/members`).where('status', '==', 'active').count().get();
+  const result = {
+    shopId, name: cleanText(shop.name, 120), shopStatus: cleanText(shop.status, 24),
+    createdAt: shop.createdAt?.toMillis?.() || null,
+    updatedAt: shop.updatedAt?.toMillis?.() || null,
+    memberCount: memberCountSnap.data().count,
+    activeMemberCount: activeCountSnap.data().count
+  };
+  if (role !== 'support_agent') {
+    const sub = shop.subscription || {};
+    result.plan = cleanText(sub.plan, 24) || 'unconfigured';
+    result.subscriptionStatus = sub.status || 'unconfigured';
+    result.expiresAt = sub.expiresAt?.toMillis?.() || null;
+    result.deviceLimit = Number.isSafeInteger(sub.deviceLimit) ? sub.deviceLimit : 0;
+  }
+  return result;
+});
+
 exports.setShopSubscription = onCall(async (request) => {
   const actor = requireAuth(request);
   requirePlatformRole(request, ['platform_owner', 'billing_admin']);
