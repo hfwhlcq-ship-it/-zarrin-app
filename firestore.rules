@@ -23,10 +23,20 @@ service cloud.firestore {
         && get(memberPath(shopId, request.auth.uid)).data.status == 'active';
     }
 
+    function hasActiveSubscription(shopId) {
+      let shop = get(shopPath(shopId)).data;
+      let sub = shop.get('subscription', null);
+      return sub is map
+        && sub.status == 'active'
+        && (sub.plan == 'lifetime'
+          || (sub.expiresAt is timestamp && request.time < sub.expiresAt));
+    }
+
     function isMember(shopId) {
       return hasActiveMembership(shopId)
         && exists(shopPath(shopId))
-        && get(shopPath(shopId)).data.status == 'active';
+        && get(shopPath(shopId)).data.status == 'active'
+        && hasActiveSubscription(shopId);
     }
 
     function memberData(shopId) {
