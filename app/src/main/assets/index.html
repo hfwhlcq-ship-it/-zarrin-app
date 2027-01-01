@@ -178,7 +178,7 @@ hr{border:0;border-top:1px solid #3c434b}
 <div id="platformAdminRole" class="small"></div>
 <div id="platformShopsResult" class="result">برای بررسی مجوز و بارگذاری فهرست، دکمه را بزنید.</div>
 <button id="platformNextPage" class="light hidden" onclick="loadPlatformShops(false)">صفحه بعد</button>
-<div id="platformDevicePanel" class="hidden notice-card"><b>مدیریت دستگاه‌های فروشگاه</b><div id="platformDeviceList"></div></div>
+<div id="platformAccountSummary" class="hidden notice-card"></div><div id="platformDevicePanel" class="hidden notice-card"><b>مدیریت دستگاه‌های فروشگاه</b><div id="platformDeviceList"></div></div>
 <div id="platformSubscriptionEditor" class="hidden">
 <hr><b>مدیریت اشتراک فروشگاه</b>
 <label>شناسه فروشگاه</label><input id="platformShopId" readonly>
@@ -684,11 +684,19 @@ async function loadPlatformShops(reset=true){
   box.innerHTML=rows.length?rows.map(shop=>{
    const canManage=platformAdminProfile.canManageSubscriptions&&shop.plan;
    const canDevices=platformAdminProfile.canManageDevices;
-   return '<div class="item"><b>'+platformEscape(shop.name||'بدون نام')+'</b><br>شناسه: '+platformEscape(shop.shopId)+'<br>وضعیت فروشگاه: '+platformEscape(shop.shopStatus)+(shop.plan?' | اشتراک: '+platformEscape(shop.plan)+' / '+platformEscape(shop.subscriptionStatus):'')+(shop.plan?'<br>پایان: '+(shop.expiresAt?new Date(shop.expiresAt).toLocaleDateString('fa-IR'):'بدون تاریخ')+' | دستگاه فعال: '+Number(shop.activeDeviceCount||0)+' از '+Number(shop.deviceLimit||0):'')+(canManage?'<br><button class="light" onclick="selectPlatformShop(\\''+platformEscape(shop.shopId)+'\\',\\''+platformEscape(shop.plan)+'\\')">مدیریت اشتراک</button>':'')+(canDevices?'<button class="light" onclick="loadPlatformShopDevices(\\''+platformEscape(shop.shopId)+'\\')">مدیریت دستگاه‌ها</button>':'')+'</div>';
+   return '<div class="item"><b>'+platformEscape(shop.name||'بدون نام')+'</b><br>شناسه: '+platformEscape(shop.shopId)+'<br>وضعیت فروشگاه: '+platformEscape(shop.shopStatus)+(shop.plan?' | اشتراک: '+platformEscape(shop.plan)+' / '+platformEscape(shop.subscriptionStatus):'')+(shop.plan?'<br>پایان: '+(shop.expiresAt?new Date(shop.expiresAt).toLocaleDateString('fa-IR'):'بدون تاریخ')+' | دستگاه فعال: '+Number(shop.activeDeviceCount||0)+' از '+Number(shop.deviceLimit||0):'')+(canManage?'<br><button class="light" onclick="selectPlatformShop(\''+platformEscape(shop.shopId)+'\',\''+platformEscape(shop.plan)+'\')">مدیریت اشتراک</button>':'')+'<button class="light" onclick="getPlatformShopSupportSummary(\\''+platformEscape(shop.shopId)+'\\')">جزئیات حساب</button>'+(canDevices?'<button class="light" onclick="loadPlatformShopDevices(\''+platformEscape(shop.shopId)+'\')">مدیریت دستگاه‌ها</button>':'')+'</div>';
   }).join(''):'در این صفحه موردی با این فیلترها پیدا نشد.';
   platformCursor=result.nextCursor||null;
   if(result.hasMore)$('platformNextPage').classList.remove('hidden');
  }catch(error){box.textContent='دسترسی رد شد یا دریافت فهرست ناموفق بود: '+error.message}
+}
+
+async function getPlatformShopSupportSummary(shopId){
+ const box=$('platformAccountSummary');box.classList.remove('hidden');box.textContent='در حال دریافت اطلاعات مدیریتی حساب...';
+ try{
+  const s=await callNativeFunction('getPlatformShopSupportSummary',{shopId});
+  box.innerHTML='<b>جزئیات حساب فروشگاه</b><br>نام: '+platformEscape(s.name)+'<br>شناسه: '+platformEscape(s.shopId)+'<br>وضعیت: '+platformEscape(s.shopStatus)+'<br>اعضای کل: '+Number(s.memberCount||0)+' | اعضای فعال: '+Number(s.activeMemberCount||0)+(s.plan?'<br>طرح: '+platformEscape(s.plan)+' | وضعیت اشتراک: '+platformEscape(s.subscriptionStatus)+'<br>ظرفیت دستگاه: '+Number(s.deviceLimit||0):'')+'<br>ایجاد: '+(s.createdAt?new Date(s.createdAt).toLocaleString('fa-IR'):'نامشخص')+' | آخرین بروزرسانی: '+(s.updatedAt?new Date(s.updatedAt).toLocaleString('fa-IR'):'نامشخص');
+ }catch(error){box.textContent='دریافت جزئیات حساب ناموفق بود: '+error.message}
 }
 async function loadPlatformShopDevices(shopId){
  const panel=$('platformDevicePanel'),box=$('platformDeviceList');
@@ -697,7 +705,7 @@ async function loadPlatformShopDevices(shopId){
   const result=await callNativeFunction('listPlatformShopDevices',{shopId});
   const devices=Array.isArray(result.devices)?result.devices:[];
   box.innerHTML='<p>دستگاه فعال: '+Number(result.activeCount||0)+' از '+Number(result.deviceLimit||0)+'</p>'+
-   (devices.length?devices.map(device=>'<div class="item"><b>'+platformEscape(device.slotId)+'</b> — '+(device.status==='active'?'فعال':'لغوشده')+'<br>نسخه برنامه: '+platformEscape(device.appVersion||'نامشخص')+'<br>آخرین فعالیت: '+(device.lastSeenAt?new Date(device.lastSeenAt).toLocaleString('fa-IR'):'ثبت نشده')+'<br><button class="light" onclick="changePlatformDeviceStatus(\\''+platformEscape(shopId)+'\\',\\''+platformEscape(device.slotId)+'\\',\\''+(device.status==='active'?'revoke':'restore')+'\\')">'+(device.status==='active'?'لغو دسترسی':'فعال‌سازی مجدد')+'</button></div>').join(''):'دستگاهی ثبت نشده است.');
+   (devices.length?devices.map(device=>'<div class="item"><b>'+platformEscape(device.slotId)+'</b> — '+(device.status==='active'?'فعال':'لغوشده')+'<br>نسخه برنامه: '+platformEscape(device.appVersion||'نامشخص')+'<br>آخرین فعالیت: '+(device.lastSeenAt?new Date(device.lastSeenAt).toLocaleString('fa-IR'):'ثبت نشده')+'<br><button class="light" onclick="changePlatformDeviceStatus(\''+platformEscape(shopId)+'\',\''+platformEscape(device.slotId)+'\',\''+(device.status==='active'?'revoke':'restore')+'\')">'+(device.status==='active'?'لغو دسترسی':'فعال‌سازی مجدد')+'</button></div>').join(''):'دستگاهی ثبت نشده است.');
  }catch(error){box.textContent='دریافت دستگاه‌ها ناموفق بود: '+error.message}
 }
 async function changePlatformDeviceStatus(shopId,slotId,action){
