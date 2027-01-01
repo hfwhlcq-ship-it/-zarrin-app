@@ -42,3 +42,13 @@ test('aging report validates dates and treats legacy records without paidAmount 
  assert.equal(report.receivables.total,0);
  assert.throws(()=>calculateAging([],'2027-02-30'),/تاریخ گزارش/);
 });
+
+test('aging report rejects additions that would overflow exact integer-toman totals',()=>{
+ const report=calculateAging([
+  {kind:'sale',date:'2027-01-01',total:Number.MAX_SAFE_INTEGER,paidAmount:0,name:'مشتری اول'},
+  {kind:'sale',date:'2027-01-01',total:1,paidAmount:0,name:'مشتری دوم'}
+ ],'2027-01-01');
+ assert.equal(report.receivables.total,Number.MAX_SAFE_INTEGER);
+ assert.equal(report.invalidAmountCount,1);
+ assert.equal(report.receivables.invoiceCount,1);
+});
