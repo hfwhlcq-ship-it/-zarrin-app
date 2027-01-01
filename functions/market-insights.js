@@ -16,7 +16,7 @@ function deriveMarketContribution({ recordId, record, enabled }) {
 
   // Preserve a coarse month only. Accept ISO or slash-separated year/month;
   // never retain the original date, time, record payload, or customer fields.
-  const match = /^(\\d{4})[-/](\\d{1,2})/.exec(data.date.trim());
+  const match = /^(\d{4})[-/](\d{1,2})/.exec(data.date.trim());
   if (!match) return null;
   const monthNumber = Number(match[2]);
   if (monthNumber < 1 || monthNumber > 12) return null;
