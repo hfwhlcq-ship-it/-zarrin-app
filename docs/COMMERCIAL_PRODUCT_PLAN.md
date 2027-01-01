@@ -57,9 +57,9 @@ Zarrin is intended to be a multi-tenant, multi-user gold-shop management product
 
 ### C5 — Shop users, roles and audit
 - [x] Implement authenticated shop invitations, expiry, revoke, acceptance, duplicate-member protection and audited member access changes in trusted callables.
-- [ ] Add named role templates and convenient per-user permission overrides; backend role and permission enforcement exists, and the UI now lists members with cursor pagination and supports suspend/reactivate, but full permission editing and role-template selection remain.
+- [x] Add per-user permission editing with permission-aware controls; UI sends targeted permission patches and backend preserves unrelated grants while preventing users from changing permissions they cannot grant. Named role templates and guided presets remain pending.
 - [x] Define and enforce backend permission keys for shared read, create, update, void/delete, restore, export, accounting post, audit read, member invitation/access, and device actions; confirm each financial callable checks the appropriate permission.
-- [ ] Complete UI-level affordances and denial states for every permission; UI visibility is not the security boundary. The first member list and suspend/reactivate controls are implemented.
+- [ ] Complete UI-level affordances and denial states for every permission; UI visibility is not the security boundary. Member list, pagination, suspend/reactivate and permission editing are implemented; device and other settings controls still need permission-aware polish.
 - [x] Audit shop creation, invitations, membership/access changes, financial record writes/revisions/deletions and device actions. Sign-in and export audit coverage remains to be added.
 - [ ] Add server-paginated audit filters by actor, operation, record, date and revision; current UI displays the latest 100 events without filter controls.
 
@@ -72,7 +72,7 @@ Zarrin is intended to be a multi-tenant, multi-user gold-shop management product
 - [x] Add subscription/member-gated, rate-limited aggregate query with minimum-five-shop suppression and rounded/banded output.
 - [x] Add owner-controlled opt-in/opt-out and monthly market insights dashboard to Android WebView settings.
 - [x] Add paginated, idempotent historical transaction backfill on owner opt-in, including historical tombstone reconciliation; emulator coverage passed in GitHub Actions run #39.
-- [x] Focused Firebase callable/emulator, native source-contract and Firestore security-rules workflow passed on current branch head in run #112 (no APK build). Android build/device testing remains pending.
+- [x] Focused Firebase callable/emulator, native source-contract and Firestore security-rules workflow passed on current branch head in run #119 (no APK build). Android build/device testing remains pending.
 - [ ] Verify existing gold, currency, cash, expense, journal, stock and settlement calculations against shop scenarios (not yet completed).
 - [ ] Complete customer/supplier balances and aging reports.
 - [ ] Add sales, purchases, gross/net profit and period comparison reports.
