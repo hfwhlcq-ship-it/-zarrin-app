@@ -76,6 +76,7 @@ Zarrin is intended to be a multi-tenant, multi-user gold-shop management product
 - [ ] Verify existing gold, currency, cash, expense, journal, stock and settlement calculations against shop scenarios (not yet completed).
 - [x] Add local customer/supplier outstanding-balance and aging report: separates receivables from sales and payables from purchases, groups by counterparty, shows 0–30/31–60/61–90/90+ day bands, future and invalid dates, and excludes settled invoices. Legacy records without payment fields follow the prior app behavior and are treated as settled; invalid payment data is counted separately.
 - [ ] Move report aggregation to a trusted server-side paginated report for very large shops and verify multi-device completeness before treating this as a consolidated cloud report.
+- The first UI aging report is a local-device report using the app's stored ISO `YYYY-MM-DD` dates. Non-ISO/invalid transaction dates are included in the outstanding total but isolated from age bands; users must sync all devices before relying on a cross-device total. Persian-calendar conversion and server-side consolidated pagination remain future work.
 - [ ] Add sales, purchases, gross/net profit and period comparison reports.
 - [ ] Add inventory valuation, stock movement, count and discrepancy reports.
 - [ ] Add cash, bank and daily closing reports.
