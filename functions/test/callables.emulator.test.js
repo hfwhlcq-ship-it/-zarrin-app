@@ -310,3 +310,49 @@ test('market insights participation is opt-in and controlled only by the shop ow
   assert.equal(disabled.status, 200, JSON.stringify(disabled.body));
   assert.equal(disabled.body.result.enabled, false);
 });
+
+test('market aggregates require five opted-in shops and are removed after opt-out', async () => {
+  const shops = [];
+  for (let i = 0; i < 5; i++) {
+    const owner = await createVerifiedUser(`market-aggregate-owner-${i}`);
+    const created = await call('createShop', owner.idToken, { name: `Market Aggregate Shop ${i}` });
+    assert.equal(created.status, 200, JSON.stringify(created.body));
+    const shopId = created.body.result.shopId;
+    const consent = await call('setMarketInsightsParticipation', owner.idToken, {
+      shopId, enabled: true, consentVersion: 'market-insights-v1'
+    });
+    assert.equal(consent.status, 200, JSON.stringify(consent.body));
+    const saved = await call('saveFinancialRecord', owner.idToken, {
+      shopId, recordId: `tx-market-${i}`, recordType: 'transaction',
+      operationId: `market-operation-${i}-001`,
+      payload: {
+        id: `tx-market-${i}`, kind: 'sale', direction: 'sale',
+        date: '2027-01-12', total: 250000000, paidAmount: 250000000
+      }
+    });
+    assert.equal(saved.status, 200, JSON.stringify(saved.body));
+    shops.push({ owner, shopId });
+  }
+
+  const visible = await call('getMarketInsights', shops[0].owner.idToken, {
+    shopId: shops[0].shopId, period: '2027-01'
+  });
+  assert.equal(visible.status, 200, JSON.stringify(visible.body));
+  assert.equal(visible.body.result.results.length, 1);
+  assert.equal(visible.body.result.results[0].kind, 'sale');
+  assert.equal(visible.body.result.results[0].direction, 'sale');
+  assert.equal(visible.body.result.results[0].transactionCountBand, 'کمتر از ۱۰');
+  assert.equal(Object.hasOwn(visible.body.result.results[0], 'distinctShopCount'), false);
+
+  const optedOut = await call('setMarketInsightsParticipation', shops[4].owner.idToken, {
+    shopId: shops[4].shopId, enabled: false
+  });
+  assert.equal(optedOut.status, 200, JSON.stringify(optedOut.body));
+  assert.equal(optedOut.body.result.cleanupComplete, true);
+
+  const suppressed = await call('getMarketInsights', shops[0].owner.idToken, {
+    shopId: shops[0].shopId, period: '2027-01'
+  });
+  assert.equal(suppressed.status, 200, JSON.stringify(suppressed.body));
+  assert.equal(suppressed.body.result.results.length, 0, 'four remaining shops must not meet the privacy threshold');
+});
