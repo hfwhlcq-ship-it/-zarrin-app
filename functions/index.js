@@ -412,6 +412,45 @@ exports.updateMemberAccess = onCall(async (request) => {
   return { updated: true };
 });
 
+exports.loadShopAudit = onCall(async (request) => {
+  const actor = requireAuth(request);
+  const shopId = cleanText(request.data?.shopId, 128);
+  const deviceSlotId = cleanText(request.data?.deviceSlotId, 32);
+  const deviceKey = cleanText(request.data?.deviceKey, 128);
+  if (!/^[A-Za-z0-9_-]{1,128}$/.test(shopId) ||
+      !DEVICE_SLOTS.includes(deviceSlotId) || deviceKey.length < 16) {
+    fail('invalid-argument', 'شناسه فروشگاه یا دستگاه معتبر نیست.');
+  }
+  const [shopSnap, memberSnap, deviceSnap] = await Promise.all([
+    db.doc(`shops/${shopId}`).get(),
+    db.doc(`shops/${shopId}/members/${actor.uid}`).get(),
+    db.doc(`shops/${shopId}/deviceSlots/${deviceSlotId}`).get()
+  ]);
+  if (!shopSnap.exists || shopSnap.data().status !== 'active') fail('not-found', 'فروشگاه فعال پیدا نشد.');
+  assertShopEntitlement(shopSnap.data());
+  if (!memberSnap.exists || memberSnap.data().status !== 'active' ||
+      memberSnap.data().permissions?.['audit.read'] !== true) {
+    fail('permission-denied', 'اجازه مشاهده تاریخچه تغییرات را ندارید.');
+  }
+  if (!deviceSnap.exists || deviceSnap.data().status !== 'active' ||
+      deviceSnap.data().uid !== actor.uid || deviceSnap.data().deviceKey !== deviceKey) {
+    fail('permission-denied', 'این دستگاه ثبت نشده یا دسترسی آن لغو شده است.');
+  }
+  const snapshot = await db.collection(`shops/${shopId}/auditLogs`)
+    .orderBy('createdAt', 'desc').limit(100).get();
+  const events = snapshot.docs.map(document => ({
+    id: document.id,
+    actorEmail: document.get('actorEmail') || '',
+    actorUid: document.get('actorUid') || '',
+    entityId: document.get('entityId') || '',
+    operation: document.get('operation') || '',
+    revision: Number(document.get('revision') || 0),
+    createdAt: document.get('createdAt') instanceof Timestamp
+      ? document.get('createdAt').toMillis() : 0
+  }));
+  return { events };
+});
+
 exports.listShopDevices = onCall(async (request) => {
   const actor = requireAuth(request);
   const shopId = cleanText(request.data?.shopId, 128);
