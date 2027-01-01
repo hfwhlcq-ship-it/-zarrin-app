@@ -36,10 +36,10 @@ Exclude expenses, cash entries, journals, settlements, accounts, tombstones and 
    - Authenticated active shop member with owner-level permission only.
    - Records consent version, actor, timestamp, and current state in protected shop metadata/audit.
    - No client can write this field directly.
-2. getMarketInsights({period, metric, kind})
-   - Platform-admin custom claim required for operator dashboard.
-   - Later, a separate shop-facing endpoint may return only thresholded aggregate comparisons, never raw market records.
-   - Validates bounded periods and allowed dimensions; rate-limited and audited.
+2. getMarketInsights({shopId, period})
+   - Authenticated active shop membership and active subscription required.
+   - Returns only thresholded aggregate comparisons (minimum five contributing shops), never raw market records or source identities.
+   - Validates bounded periods and rate-limits requests.
 3. Server-side contribution pipeline
    - Derive a minimized contribution from the validated saved transaction after permission, subscription and revision checks.
    - Use a private per-shop contribution ledger and idempotent bucket updates.
@@ -67,10 +67,11 @@ Acceptance requires tests proving that a shop cannot inspect another shop's cont
 ## Current implementation status
 - Owner-only, default-off consent callable and immutable audit event are implemented; emulator coverage is added but not yet executed.
 - Server-side transaction writes now update private per-shop buckets and global aggregate buckets atomically, using a hashed per-record contribution ledger for idempotent revisions and deletion tombstones.
+- Owner opt-in now performs a paginated historical backfill of existing transaction records, re-reading each current record and consent state inside a Firestore transaction. Repeated opt-ins are idempotent through the contribution ledger; historical tombstones are replayed to exclude previously deleted transactions. Backfill stops contributing if consent is withdrawn while it is running.
 - Opt-out disables contribution first, reconciles the shop's existing bucket totals out of global aggregates, and deletes its private per-record ledger; re-enabling is blocked while cleanup is pending.
 - Added an authenticated, subscription/member-gated, rate-limited market query callable. Results require at least five distinct contributing shops and expose only broad count/amount bands, not exact contributor counts or shop identities.
 - Firestore rules explicitly deny client access to global aggregate buckets, per-shop contribution buckets, contribution ledgers and unmatched rate-limit paths.
 - Android WebView settings now includes owner-controlled opt-in/opt-out controls and a monthly market dashboard that calls the protected aggregate endpoint.
-- **Not implemented yet:** historical backfill of transactions that existed before a shop opted in, richer product taxonomy and broader emulator acceptance/security coverage. Android build/device verification is also pending.
+- **Not implemented yet:** richer product taxonomy and broader emulator acceptance/security coverage. Android build/device verification is also pending. Historical backfill and retry coverage have been added to source, but emulator tests have not yet been executed.
 
 These helpers are a tested-by-source-design foundation only; they do not yet collect or display market statistics. Do not describe market insights as available until the full pipeline, privacy controls, and emulator tests pass.
