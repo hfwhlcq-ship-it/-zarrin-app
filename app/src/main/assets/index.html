@@ -386,7 +386,7 @@ async function loadNativeRecords(shopId){
  while(true){
   const page=await new Promise((resolve,reject)=>{
    const id='zarrin-'+Date.now()+'-'+(++nativeCallSequence);nativeCalls[id]={resolve,reject};
-   try{ZarrinNative.loadShopRecords(shopId,id)}catch(error){delete nativeCalls[id];reject(error)}
+   try{ZarrinNative.loadShopRecords(shopId,afterId||'',id)}catch(error){delete nativeCalls[id];reject(error)}
   });
   if(!page||!Array.isArray(page.records))throw new Error('صفحه اسناد ابری معتبر نیست');
   records.push(...page.records);pages++;
