@@ -595,6 +595,7 @@ exports.listShopDevices = onCall(async (request) => {
     return {
       slotId: snap.id,
       status: data.status === 'active' ? 'active' : 'revoked',
+      withinPlanLimit: DEVICE_SLOTS.indexOf(snap.id) < deviceLimit,
       appVersion: cleanText(data.appVersion, 32),
       deviceName: cleanText(data.deviceName, 80) || 'دستگاه اندرویدی',
       registeredAt: data.registeredAt instanceof Timestamp ? data.registeredAt.toMillis() : null,
@@ -1276,6 +1277,7 @@ exports.listPlatformShopDevices = onCall(async (request) => {
     if (!snap.exists) return null;
     const d = snap.data();
     return { slotId, status: d.status === 'active' ? 'active' : 'revoked',
+      withinPlanLimit: DEVICE_SLOTS.indexOf(slotId) < deviceLimit,
       deviceName: cleanText(d.deviceName, 80) || 'دستگاه اندرویدی',
       appVersion: cleanText(d.appVersion, 32),
       registeredAt: d.registeredAt?.toMillis?.() || null,
