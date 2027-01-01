@@ -27,6 +27,15 @@ function cleanText(value, max) {
   if (typeof value !== 'string') return '';
   return value.trim().slice(0, max);
 }
+function getPlatformRole(token) {
+  if (token?.platformAdmin === true) return 'platform_owner';
+  return ['platform_owner', 'billing_admin', 'support_agent'].includes(token?.platformRole) ? token.platformRole : '';
+}
+function requirePlatformRole(request, allowed) {
+  const role = getPlatformRole(request.auth?.token);
+  if (!role || !allowed.includes(role)) fail('permission-denied', 'سطح دسترسی مدیر پلتفرم برای این عملیات کافی نیست.');
+  return role;
+}
 const COMMERCIAL_PLANS = Object.freeze({
   trial: { days: 14, deviceLimit: 5 },
   monthly: { days: 30, deviceLimit: 5 },
@@ -1040,43 +1049,63 @@ exports.getShopSubscription = onCall(async (request) => {
   };
 });
 
+exports.getPlatformAdminProfile = onCall(async (request) => {
+  requireAuth(request);
+  const role = getPlatformRole(request.auth?.token);
+  if (!role) fail('permission-denied', 'حساب شما دسترسی مدیریت پلتفرم ندارد.');
+  return { role, canViewShops: true,
+    canManageSubscriptions: role === 'platform_owner' || role === 'billing_admin',
+    canManageDevices: role === 'platform_owner', canManagePlatformRoles: role === 'platform_owner' };
+});
+
 exports.listPlatformShops = onCall(async (request) => {
   requireAuth(request);
-  if (request.auth?.token?.platformAdmin !== true) {
-    fail('permission-denied', 'این بخش فقط برای مدیر پلتفرم مجاز است.');
-  }
+  const role = requirePlatformRole(request, ['platform_owner', 'billing_admin', 'support_agent']);
   const pageSize = Math.min(50, Math.max(1, Number(request.data?.pageSize) || 25));
-  const snapshot = await db.collection('shops').orderBy('createdAt', 'desc').limit(pageSize).get();
-  const shops = await Promise.all(snapshot.docs.map(async doc => {
-    const shop = doc.data();
-    const sub = shop.subscription || {};
-    const slots = await Promise.all(DEVICE_SLOTS.map(slot =>
-      db.doc(`shops/${doc.id}/deviceSlots/${slot}`).get()
-    ));
+  const search = cleanText(request.data?.search, 80).toLocaleLowerCase();
+  const statusFilter = cleanText(request.data?.status, 24);
+  const planFilter = cleanText(request.data?.plan, 24);
+  if (statusFilter && !['active', 'suspended', 'revoked', 'expired'].includes(statusFilter)) fail('invalid-argument', 'فیلتر وضعیت معتبر نیست.');
+  if (planFilter && !Object.hasOwn(COMMERCIAL_PLANS, planFilter)) fail('invalid-argument', 'فیلتر طرح معتبر نیست.');
+  const cursor = request.data?.cursor;
+  if (cursor != null && (!cursor || !Number.isSafeInteger(cursor.createdAt) || cursor.createdAt < 0 ||
+      typeof cursor.shopId !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(cursor.shopId))) {
+    fail('invalid-argument', 'نشانگر صفحه‌بندی معتبر نیست.');
+  }
+  let query = db.collection('shops').orderBy('createdAt', 'desc').orderBy(FieldPath.documentId(), 'desc');
+  if (cursor) query = query.startAfter(Timestamp.fromMillis(cursor.createdAt), cursor.shopId);
+  const snapshot = await query.limit(pageSize + 1).get();
+  const hasMore = snapshot.docs.length > pageSize;
+  const pageDocs = snapshot.docs.slice(0, pageSize);
+  const last = pageDocs[pageDocs.length - 1];
+  const nextCursor = hasMore && last ? { createdAt: last.data().createdAt.toMillis(), shopId: last.id } : null;
+  const shops = await Promise.all(pageDocs.map(async doc => {
+    const shop = doc.data(), sub = shop.subscription || {};
+    const slots = role === 'support_agent' ? [] : await Promise.all(DEVICE_SLOTS.map(slot =>
+      db.doc(`shops/${doc.id}/deviceSlots/${slot}`).get()));
     const expiresAt = sub.expiresAt instanceof Timestamp ? sub.expiresAt.toMillis() : null;
     const entitlementStatus = sub.status === 'active' &&
       (sub.plan === 'lifetime' ? sub.expiresAt === null : expiresAt !== null && expiresAt > Date.now())
       ? 'active' : (['suspended', 'revoked'].includes(sub.status) ? sub.status : 'expired');
     return {
-      shopId: doc.id,
-      name: cleanText(shop.name, 120),
-      shopStatus: cleanText(shop.status, 24),
-      plan: cleanText(sub.plan, 24) || 'unconfigured',
-      subscriptionStatus: entitlementStatus,
-      expiresAt,
-      deviceLimit: Number.isSafeInteger(sub.deviceLimit) ? sub.deviceLimit : 0,
-      activeDeviceCount: slots.filter(slot => slot.exists && slot.data().status === 'active').length,
+      shopId: doc.id, name: cleanText(shop.name, 120), shopStatus: cleanText(shop.status, 24),
+      plan: role === 'support_agent' ? null : (cleanText(sub.plan, 24) || 'unconfigured'),
+      subscriptionStatus: role === 'support_agent' ? null : entitlementStatus,
+      expiresAt: role === 'support_agent' ? null : expiresAt,
+      deviceLimit: role === 'support_agent' ? null : (Number.isSafeInteger(sub.deviceLimit) ? sub.deviceLimit : 0),
+      activeDeviceCount: role === 'support_agent' ? null : slots.filter(x => x.exists && x.data().status === 'active').length,
       createdAt: shop.createdAt instanceof Timestamp ? shop.createdAt.toMillis() : null
     };
   }));
-  return { shops, count: shops.length };
+  const filtered = shops.filter(shop =>
+    (!search || shop.name.toLocaleLowerCase().includes(search) || shop.shopId.toLowerCase().includes(search)) &&
+    (!statusFilter || shop.shopStatus === statusFilter) && (!planFilter || shop.plan === planFilter));
+  return { shops: filtered, count: filtered.length, nextCursor, hasMore, pageSize, role };
 });
 
 exports.setShopSubscription = onCall(async (request) => {
   const actor = requireAuth(request);
-  if (request.auth?.token?.platformAdmin !== true) {
-    fail('permission-denied', 'این عملیات فقط برای مدیر پلتفرم مجاز است.');
-  }
+  requirePlatformRole(request, ['platform_owner', 'billing_admin']);
   const shopId = cleanText(request.data?.shopId, 128);
   const plan = cleanText(request.data?.plan, 24);
   const status = cleanText(request.data?.status, 16);
@@ -1091,25 +1120,16 @@ exports.setShopSubscription = onCall(async (request) => {
   await db.runTransaction(async tx => {
     const shopSnap = await tx.get(shopRef);
     if (!shopSnap.exists) fail('not-found', 'فروشگاه پیدا نشد.');
-    const before = shopSnap.data().subscription || null;
-    const now = Date.now();
+    const before = shopSnap.data().subscription || null, now = Date.now();
     const days = durationDays ?? COMMERCIAL_PLANS[plan].days;
-    const expiresAt = status === 'active' && days !== null
-      ? Timestamp.fromMillis(now + days * 86400000) : null;
-    const after = {
-      plan, status, startedAt: Timestamp.fromMillis(now), expiresAt,
-      deviceLimit: COMMERCIAL_PLANS[plan].deviceLimit,
-      revision: Number(before?.revision || 0) + 1,
-      changedBy: actor.uid, changedAt: Timestamp.fromMillis(now), reason
-    };
-    const audit = auditRef(shopId);
-    const operationId = crypto.randomUUID();
+    const expiresAt = status === 'active' && days !== null ? Timestamp.fromMillis(now + days * 86400000) : null;
+    const after = { plan, status, startedAt: Timestamp.fromMillis(now), expiresAt,
+      deviceLimit: COMMERCIAL_PLANS[plan].deviceLimit, revision: Number(before?.revision || 0) + 1,
+      changedBy: actor.uid, changedAt: Timestamp.fromMillis(now), reason };
+    const audit = auditRef(shopId), operationId = crypto.randomUUID();
     tx.update(shopRef, { subscription: after, updatedAt: FieldValue.serverTimestamp() });
-    tx.create(audit, auditData({
-      shopId, actorUid: actor.uid, actorEmail: actor.email,
-      entityId: shopId, operation: 'subscription_' + status,
-      before, after, operationId
-    }));
+    tx.create(audit, auditData({ shopId, actorUid: actor.uid, actorEmail: actor.email,
+      entityId: shopId, operation: 'subscription_' + status, before, after, operationId }));
   });
   return { updated: true, plan, status };
 });
