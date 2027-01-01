@@ -19,19 +19,19 @@ Zarrin is intended to be a multi-tenant, multi-user gold-shop management product
 **Acceptance:** a user from shop A cannot read, write, query or infer records belonging to shop B, including through audit, search, exports and attachments.
 
 ### C2 — Server-side licensing and subscriptions
-- [ ] Design signed server-issued entitlements; never trust a client-side expiry date or activation flag.
-- [ ] Support trial, monthly, quarterly, semiannual, annual and lifetime plans, with plan configuration kept server-side.
-- [ ] Enforce shop status, expiry, grace period, suspension and revocation on trusted backend operations.
+- [x] Add server-authoritative subscription state to each shop; trusted backend operations enforce status and expiry (stored in protected Firestore shop metadata, not client state). Signed offline snapshots remain future work.
+- [x] Define server-side trial, monthly, quarterly, semiannual, annual and lifetime plan configuration.
+- [x] Enforce shop subscription status and expiry on trusted shop, membership, device and financial operations; support suspension and revocation. Grace period remains future work.
 - [ ] Define offline entitlement snapshots with a maximum 30-day offline window, secure clock/rollback handling and clear expiry behavior.
 - [ ] Define renewal and manual payment reconciliation workflow before integrating any payment provider.
 - [ ] Keep provider secrets and signing keys out of the APK and repository.
-- [ ] Add emulator tests for activation, expiry, renewal, suspension, revocation, tampered client state and clock rollback.
+- [ ] Add emulator tests for activation, expiry, renewal, suspension, revocation, tampered client state and clock rollback (activation and suspension tests added; remaining cases pending).
 
 **Acceptance:** changing local storage, reinstalling the app or changing the device clock cannot extend a subscription or bypass a server-side suspension. No payment provider or paid service is activated without explicit approval.
 
 ### C3 — Device activation and limits
 - [ ] Register devices through authenticated backend operations.
-- [ ] Enforce a configurable plan limit; initial commercial proposal is five devices per shop.
+- [x] Enforce a configurable server-side plan device limit; initial trial and paid plans currently use five devices.
 - [ ] Provide device list, last-seen status, friendly name and revoke action.
 - [ ] Define replacement flow for lost or damaged devices.
 - [ ] Handle reinstall and device identity rotation without silently consuming extra slots.
@@ -115,4 +115,4 @@ Zarrin is intended to be a multi-tenant, multi-user gold-shop management product
 
 ## Current implementation boundary
 
-The repository already contains foundations for Google identity, shop invitations, member permissions, shared financial records, revision-aware sync, audit history, ledgers and versioned backups. These foundations still require end-to-end verification. The commercial licensing service, subscription enforcement, admin console, complete reporting suite, specialist modules and production operations are not yet established by this document.
+The repository already contains foundations for Google identity, shop invitations, member permissions, shared financial records, revision-aware sync, audit history, ledgers and versioned backups. These foundations still require end-to-end verification. The server-authoritative subscription enforcement foundation and platform-admin subscription callable are now implemented, with emulator coverage added but not yet verified in a completed run. The full admin console, signed offline entitlement snapshots, grace-period policy, payment reconciliation, complete reporting suite, specialist modules and production operations remain outstanding.
