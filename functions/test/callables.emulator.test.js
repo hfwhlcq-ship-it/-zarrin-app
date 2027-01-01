@@ -214,9 +214,13 @@ test('trusted callable lifecycle: shop, invitation, membership audit and five-de
   });
   assert.notEqual(suspendedRegistration.status, 200);
 
-  const slots = [];
-  const deviceKeys = [];
-  for (let i = 0; i < 5; i++) {
+  // Earlier financial writes auto-register the owner's first test device.
+  // Count that existing slot toward the five-device subscription limit.
+  const ownerDevice = testDeviceCredentials.get(`${shopId}:${owner.idToken}`);
+  assert.ok(ownerDevice, 'financial write should have registered the owner test device');
+  const slots = [ownerDevice.deviceSlotId];
+  const deviceKeys = [ownerDevice.deviceKey];
+  for (let i = slots.length; i < 5; i++) {
     const deviceKey = crypto.randomUUID();
     const result = await call('registerDevice', owner.idToken, {
       shopId, deviceKey, appVersion: 'test'
