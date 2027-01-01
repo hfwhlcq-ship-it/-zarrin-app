@@ -30,9 +30,10 @@ Zarrin is intended to be a multi-tenant, multi-user gold-shop management product
 **Acceptance:** changing local storage, reinstalling the app or changing the device clock cannot extend a subscription or bypass a server-side suspension. No payment provider or paid service is activated without explicit approval.
 
 ### C3 — Device activation and limits
-- [ ] Register devices through authenticated backend operations.
+- [x] Register devices through authenticated backend operations with server-side entitlement and permission checks.
 - [x] Enforce a configurable server-side plan device limit; initial trial and paid plans currently use five devices.
-- [ ] Provide device list, last-seen status, friendly name and revoke action.
+- [x] Provide a permission-checked device list, app version, last-seen status and revoke action in the Android WebView UI.
+- [ ] Add friendly device names and a clear Android first-run registration flow; current registration callable is implemented but not yet wired to automatic app onboarding.
 - [ ] Define replacement flow for lost or damaged devices.
 - [ ] Handle reinstall and device identity rotation without silently consuming extra slots.
 - [ ] Audit every activation, revocation and replacement.
@@ -68,7 +69,7 @@ Zarrin is intended to be a multi-tenant, multi-user gold-shop management product
 - [x] Add subscription/member-gated, rate-limited aggregate query with minimum-five-shop suppression and rounded/banded output.
 - [x] Add owner-controlled opt-in/opt-out and monthly market insights dashboard to Android WebView settings.
 - [x] Add paginated, idempotent historical transaction backfill on owner opt-in, including historical tombstone reconciliation; emulator coverage passed in GitHub Actions run #39.
-- [ ] Complete broader emulator/security verification and Android build/device testing; the focused Firebase callable, native source-contract and Firestore-rules workflow passed in run #39.
+- [ ] Complete broader emulator/security verification and Android build/device testing; the focused Firebase callable, native source-contract and Firestore-rules workflow passed in run #40.
 - [ ] Verify existing gold, currency, cash, expense, journal, stock and settlement calculations against shop scenarios (not yet completed).
 - [ ] Complete customer/supplier balances and aging reports.
 - [ ] Add sales, purchases, gross/net profit and period comparison reports.
