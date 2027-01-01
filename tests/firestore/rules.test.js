@@ -37,6 +37,7 @@ async function seedShop(shopId, members) {
       ownerUid: 'owner',
       status: 'active',
       name: shopId,
+      subscription: { plan: 'annual', status: 'active', expiresAt: new Date(Date.now() + 86400000), deviceLimit: 5 },
     });
     for (const [uid, permissions] of Object.entries(members)) {
       await setDoc(doc(db, 'shops', shopId, 'members', uid), {
@@ -560,4 +561,26 @@ test('financial journal records require accounting.post permission', async () =>
     });
   });
   await assertSucceeds(writeFinancialRecord('workerA', 'journal-authorized'));
+});
+
+
+test('expired subscription blocks direct Firestore reads and writes', async () => {
+  await env.withSecurityRulesDisabled(async (context) => {
+    await updateDoc(doc(context.firestore(), 'shops', 'shop-a'), {
+      'subscription.expiresAt': new Date(Date.now() - 1000),
+    });
+  });
+  const db = signedIn('workerA');
+  await assertFails(getDoc(doc(db, 'shops', 'shop-a', 'records', 'sale-1')));
+  await assertFails(getDocs(collection(db, 'shops', 'shop-a', 'records')));
+});
+
+test('suspended subscription blocks direct Firestore reads', async () => {
+  await env.withSecurityRulesDisabled(async (context) => {
+    await updateDoc(doc(context.firestore(), 'shops', 'shop-a'), {
+      'subscription.status': 'suspended',
+    });
+  });
+  const db = signedIn('workerA');
+  await assertFails(getDoc(doc(db, 'shops', 'shop-a', 'records', 'sale-1')));
 });
