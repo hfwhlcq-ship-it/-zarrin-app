@@ -311,7 +311,8 @@ test('cross-tenant record creation is rejected even with matching audit and rece
     revision: 1, operationId, operation: 'create', before: null, after: record,
   });
   batch.set(doc(db, 'shops', 'shop-b', 'operationReceipts', operationId), {
-    revision: 1, operation: 'create',
+    shopId: 'shop-b', operationId, actorUid: 'workerA',
+    entityId: recordId, revision: 1, operation: 'create',
   });
   await assertFails(batch.commit());
 });
