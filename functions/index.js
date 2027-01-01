@@ -3,7 +3,7 @@
 const crypto = require('node:crypto');
 const { onCall, HttpsError } = require('firebase-functions/v2/https');
 const { initializeApp } = require('firebase-admin/app');
-const { getFirestore, FieldValue, Timestamp } = require('firebase-admin/firestore');
+const { getFirestore, FieldValue, Timestamp, FieldPath } = require('firebase-admin/firestore');
 const marketInsights = require('./market-insights');
 
 initializeApp();
@@ -903,7 +903,7 @@ async function backfillMarketInsights(shopId) {
   // Re-read each current record and the shop consent inside the transaction.
   // The private contribution ledger makes retries and repeated opt-ins idempotent.
   while (true) {
-    let query = recordsRef.where('type', '==', 'transaction').orderBy('__name__').limit(pageSize);
+    let query = recordsRef.where('type', '==', 'transaction').orderBy(FieldPath.documentId()).limit(pageSize);
     if (cursor) query = query.startAfter(cursor);
     const page = await query.get();
     if (page.empty) break;
@@ -922,7 +922,7 @@ async function backfillMarketInsights(shopId) {
   // Existing tombstones remove transactions deleted before the shop opted in.
   cursor = null;
   while (true) {
-    let query = recordsRef.where('type', '==', 'tombstone').orderBy('__name__').limit(pageSize);
+    let query = recordsRef.where('type', '==', 'tombstone').orderBy(FieldPath.documentId()).limit(pageSize);
     if (cursor) query = query.startAfter(cursor);
     const page = await query.get();
     if (page.empty) break;
