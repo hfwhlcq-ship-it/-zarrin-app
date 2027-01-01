@@ -528,7 +528,8 @@ exports.loadShopAudit = onCall(async (request) => {
     db.doc(`shops/${shopId}/deviceSlots/${deviceSlotId}`).get()
   ]);
   if (!shopSnap.exists || shopSnap.data().status !== 'active') fail('not-found', 'فروشگاه فعال پیدا نشد.');
-  assertShopEntitlement(shopSnap.data());
+  const entitlement = assertShopEntitlement(shopSnap.data());
+  if (DEVICE_SLOTS.indexOf(deviceSlotId) >= entitlement.deviceLimit) fail('permission-denied', 'این دستگاه از سقف اشتراک فعلی خارج است.');
   if (!memberSnap.exists || memberSnap.data().status !== 'active' ||
       memberSnap.data().permissions?.['audit.read'] !== true) {
     fail('permission-denied', 'اجازه مشاهده تاریخچه تغییرات را ندارید.');
@@ -584,7 +585,8 @@ exports.listShopDevices = onCall(async (request) => {
   }
   const entitlement = shopSnap.data().subscription;
   const deviceLimit = Math.max(1, Math.min(DEVICE_SLOTS.length, Number(entitlement.deviceLimit) || 0));
-  const refs = DEVICE_SLOTS.slice(0, deviceLimit).map(slotId =>
+  // Include over-limit legacy slots so the owner can see and revoke them after a plan downgrade.
+  const refs = DEVICE_SLOTS.map(slotId =>
     db.doc(`shops/${shopId}/deviceSlots/${slotId}`).get()
   );
   const snapshots = await Promise.all(refs);
@@ -617,7 +619,7 @@ exports.registerDevice = onCall(async (request) => {
     const memberRef = db.doc(`shops/${shopId}/members/${actor.uid}`);
     const [shopSnap, memberSnap] = await Promise.all([tx.get(db.doc(`shops/${shopId}`)), tx.get(memberRef)]);
     if (!shopSnap.exists || shopSnap.data().status !== 'active') fail('not-found', 'فروشگاه فعال پیدا نشد.');
-    assertShopEntitlement(shopSnap.data());
+    const entitlement = assertShopEntitlement(shopSnap.data());
     if (!memberSnap.exists || memberSnap.data().status !== 'active' ||
         (memberSnap.data().permissions?.['devices.register'] !== true &&
          memberSnap.data().permissions?.['accounting.post'] !== true)) {
@@ -628,10 +630,14 @@ exports.registerDevice = onCall(async (request) => {
     if (snaps.some(s => s.exists && s.data().deviceKey === deviceKey)) {
       const existing = snaps.find(s => s.exists && s.data().deviceKey === deviceKey);
       if (existing.data().uid !== actor.uid || existing.data().status !== 'active') fail('permission-denied', 'این دستگاه قبلاً به حساب دیگری متصل شده است.');
+      if (DEVICE_SLOTS.indexOf(existing.id) >= entitlement.deviceLimit) {
+        fail('resource-exhausted', 'جایگاه این دستگاه از سقف اشتراک فعلی بیشتر است؛ مالک باید دستگاه‌های مازاد را مدیریت کند.');
+      }
       return { slotId: existing.id, alreadyRegistered: true };
     }
-    const entitlement = assertShopEntitlement(shopSnap.data());
     const deviceLimit = Math.max(1, Math.min(DEVICE_SLOTS.length, Number(entitlement.deviceLimit) || 0));
+    const activeCount = snaps.filter(s => s.exists && s.data().status === 'active').length;
+    if (activeCount >= deviceLimit) fail('resource-exhausted', `ظرفیت ${deviceLimit} دستگاه اشتراک تکمیل است.`);
     const index = snaps.slice(0, deviceLimit).findIndex(s => !s.exists);
     if (index < 0) fail('resource-exhausted', `ظرفیت ${deviceLimit} دستگاه اشتراک تکمیل است.`);
     const slotId = DEVICE_SLOTS[index];
@@ -702,7 +708,8 @@ exports.heartbeatDevice = onCall(async (request) => {
       tx.get(db.doc(`shops/${shopId}`)), tx.get(db.doc(`shops/${shopId}/members/${actor.uid}`))
     ]);
     if (!shopSnap.exists || shopSnap.data().status !== 'active') fail('not-found', 'فروشگاه فعال پیدا نشد.');
-    assertShopEntitlement(shopSnap.data());
+    const entitlement = assertShopEntitlement(shopSnap.data());
+    if (DEVICE_SLOTS.indexOf(slotId) >= entitlement.deviceLimit) fail('permission-denied', 'این جایگاه از سقف دستگاه‌های اشتراک فعلی خارج است.');
     if (!memberSnap.exists || memberSnap.data().status !== 'active' || memberSnap.data().permissions?.['devices.heartbeat'] !== true) {
       fail('permission-denied', 'اجازه ثبت وضعیت دستگاه را ندارید.');
     }
@@ -719,7 +726,7 @@ exports.revokeDevice = onCall(async (request) => {
   const actor = requireAuth(request);
   const shopId = cleanText(request.data?.shopId, 128);
   const slotId = cleanText(request.data?.slotId, 32);
-  if (!DEVICE_SLOTS.includes(slotId)) fail('invalid-argument', 'شناسه دستگاه معتبر نیست.');
+  if (!/^[A-Za-z0-9_-]{1,128}$/.test(shopId) || !DEVICE_SLOTS.includes(slotId)) fail('invalid-argument', 'شناسه فروشگاه یا دستگاه معتبر نیست.');
   const ref = db.doc(`shops/${shopId}/deviceSlots/${slotId}`);
   await db.runTransaction(async tx => {
     const [shopSnap, memberSnap] = await Promise.all([
@@ -766,6 +773,7 @@ exports.restoreDevice = onCall(async (request) => {
     ]);
     if (!shopSnap.exists || shopSnap.data().status !== 'active') fail('not-found', 'فروشگاه فعال پیدا نشد.');
     const entitlement = assertShopEntitlement(shopSnap.data());
+    if (DEVICE_SLOTS.indexOf(slotId) >= entitlement.deviceLimit) fail('resource-exhausted', 'جایگاه این دستگاه خارج از سقف اشتراک فعلی است.');
     if (shopSnap.data().ownerUid !== actor.uid || !memberSnap.exists ||
         memberSnap.data().status !== 'active' || memberSnap.data().permissions?.['devices.revoke'] !== true) {
       fail('permission-denied', 'فعال‌سازی مجدد دستگاه فقط با دسترسی مالک فروشگاه امکان‌پذیر است.');
@@ -988,7 +996,8 @@ exports.loadShopRecords = onCall(async (request) => {
       tx.get(shopRef), tx.get(memberRef), tx.get(deviceRef)
     ]);
     if (!shopSnap.exists || shopSnap.data().status !== 'active') fail('not-found', 'فروشگاه فعال پیدا نشد.');
-    assertShopEntitlement(shopSnap.data());
+    const entitlement = assertShopEntitlement(shopSnap.data());
+    if (DEVICE_SLOTS.indexOf(deviceSlotId) >= entitlement.deviceLimit) fail('permission-denied', 'این دستگاه از سقف اشتراک فعلی خارج است.');
     if (!memberSnap.exists || memberSnap.data().status !== 'active' ||
         memberSnap.data().permissions?.['records.read_all'] !== true) {
       fail('permission-denied', 'اجازه مشاهده اسناد فروشگاه را ندارید.');
@@ -1048,7 +1057,8 @@ exports.saveFinancialRecord = onCall(async (request) => {
       tx.get(db.doc(`shops/${shopId}`)), tx.get(memberRef), tx.get(receiptRef), tx.get(recordRef), tx.get(deviceRef)
     ]);
     if (!shopSnap.exists || shopSnap.data().status !== 'active') fail('not-found', 'فروشگاه فعال پیدا نشد.');
-    assertShopEntitlement(shopSnap.data());
+    const entitlement = assertShopEntitlement(shopSnap.data());
+    if (DEVICE_SLOTS.indexOf(deviceSlotId) >= entitlement.deviceLimit) fail('permission-denied', 'این دستگاه از سقف اشتراک فعلی خارج است.');
     if (!memberSnap.exists || memberSnap.data().status !== 'active') fail('permission-denied', 'عضویت فعال لازم است.');
     const permissions = memberSnap.data().permissions || {};
     if (permissions['accounting.post'] !== true) fail('permission-denied', 'اجازه ثبت اسناد حسابداری را ندارید.');
@@ -1261,11 +1271,12 @@ exports.listPlatformShopDevices = onCall(async (request) => {
   if (!shopSnap.exists) fail('not-found', 'فروشگاه پیدا نشد.');
   const sub = shopSnap.data().subscription || {};
   const deviceLimit = Number.isSafeInteger(sub.deviceLimit) ? Math.min(sub.deviceLimit, DEVICE_SLOTS.length) : 0;
-  const slots = await Promise.all(DEVICE_SLOTS.slice(0, deviceLimit).map(async slotId => {
+  const slots = await Promise.all(DEVICE_SLOTS.map(async slotId => {
     const snap = await db.doc(`shops/${shopId}/deviceSlots/${slotId}`).get();
     if (!snap.exists) return null;
     const d = snap.data();
     return { slotId, status: d.status === 'active' ? 'active' : 'revoked',
+      deviceName: cleanText(d.deviceName, 80) || 'دستگاه اندرویدی',
       appVersion: cleanText(d.appVersion, 32),
       registeredAt: d.registeredAt?.toMillis?.() || null,
       lastSeenAt: d.lastSeenAt?.toMillis?.() || null };
@@ -1300,6 +1311,7 @@ exports.setPlatformShopDeviceStatus = onCall(async (request) => {
     }
     if (action === 'restore') {
       const entitlement = assertShopEntitlement(shopSnap.data());
+      if (DEVICE_SLOTS.indexOf(slotId) >= entitlement.deviceLimit) fail('resource-exhausted', 'جایگاه این دستگاه خارج از سقف اشتراک فعلی است.');
       const activeCount = allSlots.filter(s => s.exists && s.data().status === 'active').length;
       if (activeCount >= entitlement.deviceLimit) fail('resource-exhausted', 'ظرفیت دستگاه‌های اشتراک تکمیل است.');
     }
