@@ -1,5 +1,7 @@
 # Zarrin implementation roadmap and acceptance gates
 
+Commercial product backlog: see [docs/COMMERCIAL_PRODUCT_PLAN.md](./COMMERCIAL_PRODUCT_PLAN.md) for tenant isolation, licensing, subscriptions, device limits, admin console, reports, gold-shop modules, recovery and release acceptance criteria.
+
 This is the delivery checklist for the complete product with custom per-user permissions. A phase is not complete because code exists; it is complete only after its acceptance tests pass. No APK/build/deploy or paid service is authorized without explicit approval.
 
 ## Phase 0 — Baseline and safety
