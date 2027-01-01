@@ -1040,6 +1040,38 @@ exports.getShopSubscription = onCall(async (request) => {
   };
 });
 
+exports.listPlatformShops = onCall(async (request) => {
+  requireAuth(request);
+  if (request.auth?.token?.platformAdmin !== true) {
+    fail('permission-denied', 'این بخش فقط برای مدیر پلتفرم مجاز است.');
+  }
+  const pageSize = Math.min(50, Math.max(1, Number(request.data?.pageSize) || 25));
+  const snapshot = await db.collection('shops').orderBy('createdAt', 'desc').limit(pageSize).get();
+  const shops = await Promise.all(snapshot.docs.map(async doc => {
+    const shop = doc.data();
+    const sub = shop.subscription || {};
+    const slots = await Promise.all(DEVICE_SLOTS.map(slot =>
+      db.doc(`shops/${doc.id}/deviceSlots/${slot}`).get()
+    ));
+    const expiresAt = sub.expiresAt instanceof Timestamp ? sub.expiresAt.toMillis() : null;
+    const entitlementStatus = sub.status === 'active' &&
+      (sub.plan === 'lifetime' ? sub.expiresAt === null : expiresAt !== null && expiresAt > Date.now())
+      ? 'active' : (['suspended', 'revoked'].includes(sub.status) ? sub.status : 'expired');
+    return {
+      shopId: doc.id,
+      name: cleanText(shop.name, 120),
+      shopStatus: cleanText(shop.status, 24),
+      plan: cleanText(sub.plan, 24) || 'unconfigured',
+      subscriptionStatus: entitlementStatus,
+      expiresAt,
+      deviceLimit: Number.isSafeInteger(sub.deviceLimit) ? sub.deviceLimit : 0,
+      activeDeviceCount: slots.filter(slot => slot.exists && slot.data().status === 'active').length,
+      createdAt: shop.createdAt instanceof Timestamp ? shop.createdAt.toMillis() : null
+    };
+  }));
+  return { shops, count: shops.length };
+});
+
 exports.setShopSubscription = onCall(async (request) => {
   const actor = requireAuth(request);
   if (request.auth?.token?.platformAdmin !== true) {
