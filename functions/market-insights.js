@@ -9,7 +9,8 @@ function deriveMarketContribution({ recordId, record, enabled }) {
   if (enabled !== true || !record || record.type !== 'transaction' ||
       record.deletedAt != null || !record.data || typeof record.data !== 'object') return null;
   const data = record.data;
-  if (!MARKET_KINDS.has(data.kind) || !MARKET_DIRECTIONS.has(data.direction) ||
+  const direction = data.direction || (data.kind === 'sale' || data.kind === 'buy' ? data.kind : null);
+  if (!MARKET_KINDS.has(data.kind) || !MARKET_DIRECTIONS.has(direction) ||
       !Number.isSafeInteger(data.total) || data.total <= 0 ||
       typeof data.date !== 'string') return null;
 
@@ -27,7 +28,7 @@ function deriveMarketContribution({ recordId, record, enabled }) {
     contributionId: crypto.createHash('sha256').update(safeId).digest('hex'),
     period,
     kind: data.kind,
-    direction: data.direction,
+    direction,
     amountToman: data.total
   });
 }
