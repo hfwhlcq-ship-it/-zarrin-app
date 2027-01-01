@@ -32,13 +32,14 @@ Zarrin is intended to be a multi-tenant, multi-user gold-shop management product
 ### C3 — Device activation and limits
 - [x] Register devices through authenticated backend operations with server-side entitlement and permission checks.
 - [x] Enforce a configurable server-side plan device limit; initial trial and paid plans currently use five devices.
-- [x] Provide a permission-checked device list, app version, last-seen status and revoke action in the Android WebView UI.
+- [x] Provide a permission-checked device list, app version, last-seen status and a revoke-record action in the Android WebView UI.
+- [ ] Bind a stable native device identity to financial sync and reject revoked/unregistered devices server-side; current revoke action updates the device slot and blocks that key from re-registering, but does not yet terminate active sessions or gate existing sync calls.
 - [ ] Add friendly device names and a clear Android first-run registration flow; current registration callable is implemented but not yet wired to automatic app onboarding.
 - [ ] Define replacement flow for lost or damaged devices.
 - [ ] Handle reinstall and device identity rotation without silently consuming extra slots.
 - [ ] Audit every activation, revocation and replacement.
 
-**Acceptance:** the configured limit is enforced server-side, concurrent activation cannot exceed it, and revocation prevents future privileged sync. Existing offline data must not be silently erased.
+**Acceptance:** the configured limit is enforced server-side, concurrent activation cannot exceed it, and server-side sync rejects revoked or unregistered device identities. Existing offline data must not be silently erased.
 
 ### C4 — Central platform administration
 - [ ] Build a separate, authenticated admin surface for shop onboarding and customer support.
