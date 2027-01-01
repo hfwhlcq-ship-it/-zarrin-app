@@ -392,7 +392,7 @@ test('platform owner can inspect and revoke or restore shop devices with audit r
   assert.equal(created.status, 200, JSON.stringify(created.body));
   const shopId = created.body.result.shopId;
   const registered = await call('registerDevice', owner.idToken, {
-    shopId, deviceKey: 'platform-device-key-123456789', appVersion: '1.2.3'
+    shopId, deviceKey: 'platform-device-key-123456789', appVersion: '1.2.3', deviceName: 'Pixel test device'
   });
   assert.equal(registered.status, 200, JSON.stringify(registered.body));
   const supportSummary = await call('getPlatformShopSupportSummary', support.idToken, { shopId });
@@ -585,6 +585,7 @@ test('shop device listing is permission-checked and reflects revocation', async 
   assert.equal(listed.body.result.devices.length, 1);
   assert.equal(listed.body.result.devices[0].slotId, registered.body.result.slotId);
   assert.equal(listed.body.result.devices[0].status, 'active');
+  assert.equal(listed.body.result.devices[0].deviceName, 'دستگاه اندرویدی');
   assert.equal(Object.hasOwn(listed.body.result.devices[0], 'deviceKey'), false);
   assert.equal(Object.hasOwn(listed.body.result.devices[0], 'uid'), false);
 

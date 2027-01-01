@@ -3,6 +3,7 @@ package com.zarrin.app;
 import android.app.Activity;
 import android.content.SharedPreferences;
 import android.os.Bundle;
+import android.os.Build;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -214,7 +215,10 @@ public class MainActivity extends Activity {
             Map<String, Object> args = new HashMap<>();
             args.put("shopId", shopId);
             args.put("deviceKey", deviceKey);
-            args.put("appVersion", appVersion == null ? "" : appVersion);
+            args.put("appVersion", appVersion == null || appVersion.isEmpty() ? BuildConfig.VERSION_NAME : appVersion);
+            String manufacturer = Build.MANUFACTURER == null ? "" : Build.MANUFACTURER.trim();
+            String model = Build.MODEL == null ? "Android" : Build.MODEL.trim();
+            args.put("deviceName", (manufacturer + " " + model).trim());
             runOnUiThread(() -> FirebaseFunctions.getInstance()
                     .getHttpsCallable("registerDevice")
                     .call(args)

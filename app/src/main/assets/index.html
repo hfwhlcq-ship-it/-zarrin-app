@@ -497,7 +497,7 @@ async function loadShopDevices(){
    const details=document.createElement('div');details.className='small';
    const status=device.status==='active'?'فعال':'لغوشده';
    const lastSeen=device.lastSeenAt?new Date(device.lastSeenAt).toLocaleString('fa-IR'):'نامشخص';
-   details.textContent=device.slotId+' | '+status+' | نسخه برنامه: '+(device.appVersion||'نامشخص')+' | آخرین فعالیت: '+lastSeen;
+   details.textContent=(device.deviceName||device.slotId)+' | '+status+' | نسخه برنامه: '+(device.appVersion||'نامشخص')+' | آخرین فعالیت: '+lastSeen;
    row.appendChild(details);
    if(device.status==='active'){
     const revoke=document.createElement('button');revoke.className='danger';revoke.textContent='لغو دسترسی دستگاه';

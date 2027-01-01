@@ -488,6 +488,7 @@ exports.listShopDevices = onCall(async (request) => {
       slotId: snap.id,
       status: data.status === 'active' ? 'active' : 'revoked',
       appVersion: cleanText(data.appVersion, 32),
+      deviceName: cleanText(data.deviceName, 80) || 'دستگاه اندرویدی',
       registeredAt: data.registeredAt instanceof Timestamp ? data.registeredAt.toMillis() : null,
       lastSeenAt: data.lastSeenAt instanceof Timestamp ? data.lastSeenAt.toMillis() : null
     };
@@ -504,7 +505,8 @@ exports.registerDevice = onCall(async (request) => {
   const shopId = cleanText(request.data?.shopId, 128);
   const deviceKey = cleanText(request.data?.deviceKey, 128);
   const appVersion = cleanText(request.data?.appVersion, 32);
-  if (!shopId || deviceKey.length < 16) fail('invalid-argument', 'شناسه نصب معتبر نیست.');
+  const deviceName = cleanText(request.data?.deviceName, 80) || 'دستگاه اندرویدی';
+  if (!/^[A-Za-z0-9_-]{1,128}$/.test(shopId) || deviceKey.length < 16) fail('invalid-argument', 'شناسه نصب معتبر نیست.');
   const result = await db.runTransaction(async tx => {
     const memberRef = db.doc(`shops/${shopId}/members/${actor.uid}`);
     const [shopSnap, memberSnap] = await Promise.all([tx.get(db.doc(`shops/${shopId}`)), tx.get(memberRef)]);
@@ -530,7 +532,7 @@ exports.registerDevice = onCall(async (request) => {
     const audit = auditRef(shopId);
     const operationId = crypto.randomUUID();
     const deviceRecord = {
-      uid: actor.uid, deviceKey, appVersion, status: 'active',
+      uid: actor.uid, deviceKey, appVersion, deviceName, status: 'active',
       registeredAt: FieldValue.serverTimestamp(), lastSeenAt: FieldValue.serverTimestamp(),
       revision: 1, operationId, lastAuditId: audit.id
     };

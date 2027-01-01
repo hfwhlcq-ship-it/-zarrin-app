@@ -21,6 +21,6 @@ test('WebView financial integration persists journals, stock movements and local
     'function goldAmounts(', 'function makeJournal(', 'function reverseFinanceSource(',
     "postTransactionFinance(t,'create')", 'migrateLegacyFinance();saveAll()',
     'backupVersion:4', 'function deleteExpense(id)',
-    'getPlatformShopSupportSummary', 'platformAccountSummary', 'جزئیات حساب فروشگاه'
+    'getPlatformShopSupportSummary', 'platformAccountSummary', 'جزئیات حساب فروشگاه', 'deviceName', 'Build.MANUFACTURER'
   ]) assert.ok(html.includes(marker), 'missing financial integration marker: ' + marker);
 });
