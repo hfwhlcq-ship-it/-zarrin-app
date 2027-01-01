@@ -211,6 +211,49 @@ test('trusted callable lifecycle: shop, invitation, membership audit and five-de
     ...overflowSecondPage.body.result.members.map(member => member.uid)
   ];
   assert.equal(new Set(paginatedIds).size, 101, 'cursor pagination must not duplicate or skip members');
+
+  async function seedRecordPaginationShop(recordCount, label) {
+    const createdShop = await call('createShop', owner.idToken, { name: label });
+    assert.equal(createdShop.status, 200, JSON.stringify(createdShop.body));
+    const paginationShopId = createdShop.body.result.shopId;
+    const batch = adminDb.batch();
+    for (let index = 0; index < recordCount; index++) {
+      const recordId = `record-page-${String(index).padStart(3, '0')}`;
+      batch.create(adminDb.doc(`shops/${paginationShopId}/records/${recordId}`), {
+        shopId: paginationShopId, type: 'transaction',
+        data: { kind: 'sale', total: 100 }, revision: 1
+      });
+    }
+    await batch.commit();
+    return paginationShopId;
+  }
+  const exactlyFullRecordsShopId = await seedRecordPaginationShop(200, 'Exactly Two Hundred Records');
+  const exactlyFullRecords = await call('loadShopRecords', owner.idToken, { shopId: exactlyFullRecordsShopId });
+  assert.equal(exactlyFullRecords.status, 200, JSON.stringify(exactlyFullRecords.body));
+  assert.equal(exactlyFullRecords.body.result.records.length, 200);
+  assert.equal(exactlyFullRecords.body.result.hasMore, false,
+    'exactly 200 records must not advertise an empty next page');
+  assert.equal(exactlyFullRecords.body.result.nextAfter, null);
+
+  const overflowRecordsShopId = await seedRecordPaginationShop(201, 'Two Hundred And One Records');
+  const overflowRecordsFirst = await call('loadShopRecords', owner.idToken, { shopId: overflowRecordsShopId });
+  assert.equal(overflowRecordsFirst.status, 200, JSON.stringify(overflowRecordsFirst.body));
+  assert.equal(overflowRecordsFirst.body.result.records.length, 200);
+  assert.equal(overflowRecordsFirst.body.result.hasMore, true);
+  assert.ok(overflowRecordsFirst.body.result.nextAfter);
+  const overflowRecordsSecond = await call('loadShopRecords', owner.idToken, {
+    shopId: overflowRecordsShopId, afterId: overflowRecordsFirst.body.result.nextAfter
+  });
+  assert.equal(overflowRecordsSecond.status, 200, JSON.stringify(overflowRecordsSecond.body));
+  assert.equal(overflowRecordsSecond.body.result.records.length, 1);
+  assert.equal(overflowRecordsSecond.body.result.hasMore, false);
+  assert.equal(overflowRecordsSecond.body.result.nextAfter, null);
+  const paginatedRecordIds = [
+    ...overflowRecordsFirst.body.result.records.map(record => record.id),
+    ...overflowRecordsSecond.body.result.records.map(record => record.id)
+  ];
+  assert.equal(new Set(paginatedRecordIds).size, 201,
+    'financial record cursor pagination must not duplicate or skip records');
   assert.ok(memberDirectory.body.result.members.some(member => member.uid === invited.uid && member.email === invited.email));
   assert.equal(Object.hasOwn(memberDirectory.body.result.members[0], 'deviceKey'), false);
   const memberDirectoryDenied = await call('listShopMembers', invited.idToken, { shopId });
