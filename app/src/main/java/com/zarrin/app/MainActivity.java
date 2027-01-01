@@ -320,7 +320,7 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
-        public void loadShopRecords(String shopId, String callbackId) {
+        public void loadShopRecords(String shopId, String afterId, String callbackId) {
             if (!firebaseConfigured || firebaseAuth == null || firebaseAuth.getCurrentUser() == null) {
                 sendNativeResult(callbackId, nativeResult(false, null, "ابتدا با حساب Google وارد شوید."));
                 return;
@@ -329,9 +329,21 @@ public class MainActivity extends Activity {
                 sendNativeResult(callbackId, nativeResult(false, null, "شناسه فروشگاه معتبر نیست."));
                 return;
             }
+            SharedPreferences preferences = getSharedPreferences("zarrin_device", MODE_PRIVATE);
+            String deviceKey = preferences.getString("device_key", null);
+            String deviceSlotId = preferences.getString("device_slot_" + shopId, null);
+            if (deviceKey == null || deviceKey.length() < 16 ||
+                    deviceSlotId == null || !deviceSlotId.matches("slot-[1-5]")) {
+                sendNativeResult(callbackId, nativeResult(false, null,
+                        "ابتدا همین دستگاه را در مدیریت دستگاه‌های فروشگاه ثبت کنید."));
+                return;
+            }
             Map<String, Object> args = new HashMap<>();
             args.put("shopId", shopId);
+            args.put("deviceKey", deviceKey);
+            args.put("deviceSlotId", deviceSlotId);
             args.put("pageSize", 200);
+            if (afterId != null && !afterId.isEmpty()) args.put("afterId", afterId);
             runOnUiThread(() -> FirebaseFunctions.getInstance()
                     .getHttpsCallable("loadShopRecords")
                     .call(args)
