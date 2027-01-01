@@ -70,6 +70,7 @@ Acceptance requires tests proving that a shop cannot inspect another shop's cont
 - Opt-out disables contribution first, reconciles the shop's existing bucket totals out of global aggregates, and deletes its private per-record ledger; re-enabling is blocked while cleanup is pending.
 - Added an authenticated, subscription/member-gated, rate-limited market query callable. Results require at least five distinct contributing shops and expose only broad count/amount bands, not exact contributor counts or shop identities.
 - Firestore rules explicitly deny client access to global aggregate buckets, per-shop contribution buckets, contribution ledgers and unmatched rate-limit paths.
-- **Not implemented yet:** historical backfill of transactions that existed before a shop opted in, dashboard/UI integration, richer product taxonomy and broader emulator acceptance/security coverage.
+- Android WebView settings now includes owner-controlled opt-in/opt-out controls and a monthly market dashboard that calls the protected aggregate endpoint.
+- **Not implemented yet:** historical backfill of transactions that existed before a shop opted in, richer product taxonomy and broader emulator acceptance/security coverage. Android build/device verification is also pending.
 
 These helpers are a tested-by-source-design foundation only; they do not yet collect or display market statistics. Do not describe market insights as available until the full pipeline, privacy controls, and emulator tests pass.
