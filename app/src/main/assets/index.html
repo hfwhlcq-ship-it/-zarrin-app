@@ -965,7 +965,7 @@ async function getPlatformShopSupportSummary(shopId){
   box.innerHTML='<b>جزئیات حساب فروشگاه</b><br>نام: '+platformEscape(s.name)+'<br>شناسه: '+platformEscape(s.shopId)+'<br>وضعیت: '+platformEscape(s.shopStatus)+'<br>اعضای کل: '+Number(s.memberCount||0)+' | اعضای فعال: '+Number(s.activeMemberCount||0)+(s.plan?'<br>طرح: '+platformEscape(s.plan)+' | وضعیت اشتراک: '+platformEscape(s.subscriptionStatus)+'<br>ظرفیت دستگاه: '+Number(s.deviceLimit||0):'')+'<br>ایجاد: '+(s.createdAt?new Date(s.createdAt).toLocaleString('fa-IR'):'نامشخص')+' | آخرین بروزرسانی: '+(s.updatedAt?new Date(s.updatedAt).toLocaleString('fa-IR'):'نامشخص');
  }catch(error){box.textContent='دریافت جزئیات حساب ناموفق بود: '+error.message}
 }
-async async function loadPlatformShopDevices(shopId){
+async function loadPlatformShopDevices(shopId){
  const panel=$('platformDevicePanel'),box=$('platformDeviceList');
  panel.classList.remove('hidden');box.textContent='در حال دریافت فهرست دستگاه‌ها...';
  try{
