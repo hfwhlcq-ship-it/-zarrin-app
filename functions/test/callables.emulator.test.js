@@ -209,7 +209,7 @@ test('trusted callable lifecycle: shop, invitation, membership audit and five-de
     shopId, deviceKey: crypto.randomUUID(), appVersion: 'test'
   });
   assert.notEqual(sixth.status, 200);
-  assert.match(JSON.stringify(sixth.body), /resource-exhausted|ظرفیت پنج دستگاه/);
+  assert.match(JSON.stringify(sixth.body), /RESOURCE_EXHAUSTED|ظرفیت (?:پنج|5) دستگاه/i);
 
   const revoke = await call('revokeDevice', owner.idToken, { shopId, slotId: slots[0] });
   assert.equal(revoke.status, 200, JSON.stringify(revoke.body));
