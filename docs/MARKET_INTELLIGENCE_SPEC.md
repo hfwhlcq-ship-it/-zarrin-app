@@ -64,5 +64,11 @@ Exclude expenses, cash entries, journals, settlements, accounts, tombstones and 
 
 Acceptance requires tests proving that a shop cannot inspect another shop's contribution or raw records; non-admins cannot call operator analytics; fewer than five shops never produce a visible result; opt-out stops future processing and removes/reconciles prior contributions; and retries or edits never double-count.
 
-## Current status
-Design only. The existing financial record schema includes transaction kinds and amounts, but this repository does not yet implement consent, contribution extraction, aggregate storage, privacy suppression, or a market dashboard. Do not describe market insights as available until the implementation and emulator tests pass.
+## Current implementation status
+- Owner-only, default-off consent callable and immutable audit event are implemented; emulator coverage is added but not yet executed.
+- Pure server-side contribution extraction helpers now whitelist only transaction kind, explicit/inferable sale-vs-buy direction, integer-toman total, coarse month, and a one-way record hash. Customer names, contact details, notes, identifiers and original dates are excluded.
+- Pure delta and five-shop threshold helpers are covered by a dedicated source test file; the source test command includes that file.
+- Firestore rules explicitly deny client access to the planned global aggregate bucket and per-shop contribution-ledger paths.
+- **Not implemented yet:** the transaction-triggered contribution ledger/aggregate updates, opt-out historical cleanup, rate-limited aggregate query callable, rounding/banding, dashboard and full emulator acceptance tests.
+
+These helpers are a tested-by-source-design foundation only; they do not yet collect or display market statistics. Do not describe market insights as available until the full pipeline, privacy controls, and emulator tests pass.
