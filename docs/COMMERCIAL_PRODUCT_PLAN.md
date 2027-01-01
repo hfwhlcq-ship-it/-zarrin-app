@@ -61,7 +61,7 @@ Zarrin is intended to be a multi-tenant, multi-user gold-shop management product
 - [x] Define and enforce backend permission keys for shared read, create, update, void/delete, restore, export, accounting post, audit read, member invitation/access, and device actions; confirm each financial callable checks the appropriate permission.
 - [ ] Complete UI-level affordances and denial states for every permission; UI visibility is not the security boundary. Member list, pagination, suspend/reactivate and permission editing are implemented; device and other settings controls still need permission-aware polish.
 - [x] Audit shop creation, invitations, membership/access changes, financial record writes/revisions/deletions and device actions. Sign-in and export audit coverage remains to be added.
-- [ ] Add server-paginated audit filters by actor, operation, record, date and revision; current UI displays the latest 100 events without filter controls.
+- [x] Add server-side cursor pagination and filters for actor email, operation, record/device ID, date range and revision; Android WebView exposes filter controls and page navigation. Categorical filters are intentionally limited to one at a time (date range can be combined) to keep Firestore composite-index requirements bounded. Sign-in and export audit coverage remains pending.
 
 **Acceptance:** each user can perform only explicitly granted operations; audit entries identify authenticated actor, action, target, time and revision and cannot be edited by ordinary shop members.
 
