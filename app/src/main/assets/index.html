@@ -578,16 +578,21 @@ async function loadShopDevices(){
    const details=document.createElement('div');details.className='small';
    const status=device.status==='active'?'فعال':'لغوشده';
    const lastSeen=device.lastSeenAt?new Date(device.lastSeenAt).toLocaleString('fa-IR'):'نامشخص';
-   details.textContent=(device.deviceName||device.slotId)+' | '+status+' | نسخه برنامه: '+(device.appVersion||'نامشخص')+' | آخرین فعالیت: '+lastSeen;
+   const overLimit=device.withinPlanLimit===false;
+   details.textContent=(device.deviceName||device.slotId)+' | '+status+(overLimit?' | خارج از سقف اشتراک':'')+' | نسخه برنامه: '+(device.appVersion||'نامشخص')+' | آخرین فعالیت: '+lastSeen;
    row.appendChild(details);
    if(device.status==='active'){
     const revoke=document.createElement('button');revoke.className='danger';revoke.textContent='لغو دسترسی دستگاه';
     revoke.addEventListener('click',()=>revokeShopDevice(device.slotId));
     row.appendChild(revoke);
    }else{
-    const restore=document.createElement('button');restore.className='light';restore.textContent='فعال‌سازی مجدد با تأیید مالک';
-    restore.addEventListener('click',()=>restoreShopDevice(device.slotId));
-    row.appendChild(restore);
+    if(!overLimit){
+     const restore=document.createElement('button');restore.className='light';restore.textContent='فعال‌سازی مجدد با تأیید مالک';
+     restore.addEventListener('click',()=>restoreShopDevice(device.slotId));
+     row.appendChild(restore);
+    }else{
+     const note=document.createElement('div');note.className='small';note.textContent='این جایگاه پس از کاهش سقف اشتراک قابل فعال‌سازی نیست؛ برای ثبت گوشی جدید آن را آزاد کنید.';row.appendChild(note);
+    }
     const replace=document.createElement('button');replace.className='danger';replace.textContent='آزادسازی برای گوشی جایگزین';
     replace.addEventListener('click',()=>releaseShopDeviceSlot(device.slotId));
     row.appendChild(replace);
@@ -885,7 +890,7 @@ async function loadPlatformShopDevices(shopId){
   const result=await callNativeFunction('listPlatformShopDevices',{shopId});
   const devices=Array.isArray(result.devices)?result.devices:[];
   box.innerHTML='<p>دستگاه فعال: '+Number(result.activeCount||0)+' از '+Number(result.deviceLimit||0)+'</p>'+
-   (devices.length?devices.map(device=>'<div class="item"><b>'+platformEscape(device.slotId)+'</b> — '+(device.status==='active'?'فعال':'لغوشده')+'<br>نسخه برنامه: '+platformEscape(device.appVersion||'نامشخص')+'<br>آخرین فعالیت: '+(device.lastSeenAt?new Date(device.lastSeenAt).toLocaleString('fa-IR'):'ثبت نشده')+'<br><button class="light" onclick="changePlatformDeviceStatus(\''+platformEscape(shopId)+'\',\''+platformEscape(device.slotId)+'\',\''+(device.status==='active'?'revoke':'restore')+'\')">'+(device.status==='active'?'لغو دسترسی':'فعال‌سازی مجدد')+'</button></div>').join(''):'دستگاهی ثبت نشده است.');
+   (devices.length?devices.map(device=>'<div class="item"><b>'+platformEscape(device.slotId)+'</b> — '+(device.status==='active'?'فعال':'لغوشده')+(device.withinPlanLimit===false?' — خارج از سقف اشتراک':'')+'<br>نسخه برنامه: '+platformEscape(device.appVersion||'نامشخص')+'<br>آخرین فعالیت: '+(device.lastSeenAt?new Date(device.lastSeenAt).toLocaleString('fa-IR'):'ثبت نشده')+(device.status==='active'?'<br><button class="light" onclick="changePlatformDeviceStatus(\\''+platformEscape(shopId)+'\\',\\''+platformEscape(device.slotId)+'\\',\\'revoke\\')">لغو دسترسی</button>':device.withinPlanLimit===false?'<br><span class="small">برای آزادسازی جایگاه خارج از سقف، مالک فروشگاه باید اقدام کند.</span>':'<br><button class="light" onclick="changePlatformDeviceStatus(\\''+platformEscape(shopId)+'\\',\\''+platformEscape(device.slotId)+'\\',\\'restore\\')">فعال‌سازی مجدد</button>')+'</div>').join(''):'دستگاهی ثبت نشده است.');
  }catch(error){box.textContent='دریافت دستگاه‌ها ناموفق بود: '+error.message}
 }
 async function changePlatformDeviceStatus(shopId,slotId,action){
