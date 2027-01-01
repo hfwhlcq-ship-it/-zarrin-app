@@ -119,6 +119,13 @@ test('manual cloud sync creates new records and updates with the expected revisi
   assert.equal(updated.calls.length, 1);
   assert.equal(updated.calls[0].payload.expectedRevision, 2);
 
+  const committedButResponseLost = await run([{ id: 'tx-1', type: 'transaction', revision: 3, data: changed }], [changed],
+    { 'tx-1': 2 }, { 'tx-1': JSON.stringify(old) });
+  assert.equal(committedButResponseLost.calls.length, 0, 'matching local and remote data means the previous write already committed');
+  assert.equal(committedButResponseLost.context.cloudRevisions['tx-1'], 3);
+  assert.equal(committedButResponseLost.context.cloudSnapshots['tx-1'], JSON.stringify(changed));
+  assert.match(committedButResponseLost.context.cloudStatus || '', /تعارض نیازمند بررسی: 0/);
+
   const conflicted = await run([{ id: 'tx-1', type: 'transaction', revision: 3, data: old }], [changed],
     { 'tx-1': 2 }, { 'tx-1': JSON.stringify(old) });
   assert.equal(conflicted.calls.length, 0);
