@@ -625,14 +625,14 @@ function marketMetrics(contribution, sign) {
 function addMarketMetrics(target, contribution, sign) {
   for (const [key, value] of Object.entries(marketMetrics(contribution, sign))) target[key] = (target[key] || 0) + value;
 }
+
 async function applyMarketRecordChange(tx, shopId, recordId, before, after, enabled) {
-  const previous = marketInsights.deriveMarketContribution({ recordId, record: before, enabled: enabled && before?.type === 'transaction' });
+  let previous = marketInsights.deriveMarketContribution({ recordId, record: before, enabled: enabled && before?.type === 'transaction' });
   const next = marketInsights.deriveMarketContribution({ recordId, record: after, enabled: enabled && after?.type === 'transaction' });
-  if (!previous && !next) return;
-  const previousId = previous ? marketBucketId(previous) : null;
+  let previousId = previous ? marketBucketId(previous) : null;
   const nextId = next ? marketBucketId(next) : null;
-  const ids = [...new Set([previousId, nextId].filter(Boolean))];
-  const refs = new Map(ids.map(id => [id, {
+  const initialIds = [...new Set([previousId, nextId].filter(Boolean))];
+  const refs = new Map(initialIds.map(id => [id, {
     shop: db.doc(`shops/${shopId}/marketInsightsBuckets/${id}`),
     global: db.doc(`marketInsightBuckets/${id}`)
   }]));
@@ -641,6 +641,14 @@ async function applyMarketRecordChange(tx, shopId, recordId, before, after, enab
     const [shopSnap, globalSnap] = await Promise.all([tx.get(pair.shop), tx.get(pair.global)]);
     snapshots.set(id, { shop: shopSnap, global: globalSnap });
   }
+  // Existing transactions predate participation. Only subtract a previous
+  // contribution if this shop's private bucket proves it was already counted.
+  if (previous && !snapshots.get(previousId)?.shop.exists) {
+    previous = null;
+    previousId = null;
+  }
+  const ids = [...new Set([previousId, nextId].filter(Boolean))];
+  if (!ids.length) return;
   const deltas = new Map(ids.map(id => [id, { count: 0, amountToman: 0, saleCount: 0, saleAmountToman: 0, buyCount: 0, buyAmountToman: 0 }]));
   if (previous) addMarketMetrics(deltas.get(previousId), previous, -1);
   if (next) addMarketMetrics(deltas.get(nextId), next, 1);
