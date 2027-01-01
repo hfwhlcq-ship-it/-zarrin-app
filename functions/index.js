@@ -727,6 +727,55 @@ async function applyMarketRecordChange(tx, shopId, recordId, before, after, enab
   else if (ledgerSnap.exists) tx.delete(ledgerRef);
 }
 
+exports.loadShopRecords = onCall(async (request) => {
+  const actor = requireAuth(request);
+  const shopId = cleanText(request.data?.shopId, 128);
+  const deviceSlotId = cleanText(request.data?.deviceSlotId, 32);
+  const deviceKey = cleanText(request.data?.deviceKey, 128);
+  const afterId = cleanText(request.data?.afterId, 128);
+  const pageSize = request.data?.pageSize === undefined ? 200 : request.data.pageSize;
+  if (!/^[A-Za-z0-9_-]{1,128}$/.test(shopId) ||
+      !DEVICE_SLOTS.includes(deviceSlotId) || deviceKey.length < 16 ||
+      !Number.isSafeInteger(pageSize) || pageSize < 1 || pageSize > 200 ||
+      (afterId && !/^[A-Za-z0-9_-]{1,128}$/.test(afterId))) {
+    fail('invalid-argument', 'درخواست دریافت اسناد یا شناسه دستگاه معتبر نیست.');
+  }
+  return db.runTransaction(async tx => {
+    const shopRef = db.doc(`shops/${shopId}`);
+    const memberRef = db.doc(`shops/${shopId}/members/${actor.uid}`);
+    const deviceRef = db.doc(`shops/${shopId}/deviceSlots/${deviceSlotId}`);
+    const [shopSnap, memberSnap, deviceSnap] = await Promise.all([
+      tx.get(shopRef), tx.get(memberRef), tx.get(deviceRef)
+    ]);
+    if (!shopSnap.exists || shopSnap.data().status !== 'active') fail('not-found', 'فروشگاه فعال پیدا نشد.');
+    assertShopEntitlement(shopSnap.data());
+    if (!memberSnap.exists || memberSnap.data().status !== 'active' ||
+        memberSnap.data().permissions?.['records.read_all'] !== true) {
+      fail('permission-denied', 'اجازه مشاهده اسناد فروشگاه را ندارید.');
+    }
+    if (!deviceSnap.exists || deviceSnap.data().status !== 'active' ||
+        deviceSnap.data().uid !== actor.uid || deviceSnap.data().deviceKey !== deviceKey) {
+      fail('permission-denied', 'این دستگاه ثبت نشده یا دسترسی آن لغو شده است.');
+    }
+    const recordsRef = db.collection(`shops/${shopId}/records`);
+    let query = recordsRef.orderBy(FieldPath.documentId()).limit(pageSize);
+    if (afterId) query = query.startAfter(afterId);
+    const page = await tx.get(query);
+    const records = page.docs.map(document => ({
+      id: document.id,
+      type: document.get('type'),
+      data: document.get('data') || null,
+      revision: document.get('revision') || 1
+    }));
+    tx.update(deviceRef, { lastSeenAt: FieldValue.serverTimestamp() });
+    return {
+      records,
+      hasMore: page.docs.length === pageSize,
+      nextAfter: page.docs.length ? page.docs[page.docs.length - 1].id : null
+    };
+  });
+});
+
 exports.saveFinancialRecord = onCall(async (request) => {
   const actor = requireAuth(request);
   const shopId = cleanText(request.data?.shopId, 128);
