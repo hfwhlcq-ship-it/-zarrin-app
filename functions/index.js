@@ -363,6 +363,37 @@ exports.acceptInvite = onCall(async (request) => {
   return { accepted: true };
 });
 
+exports.listShopMembers = onCall(async (request) => {
+  const actor = requireAuth(request);
+  const shopId = cleanText(request.data?.shopId, 128);
+  if (!/^[A-Za-z0-9_-]{1,128}$/.test(shopId)) fail('invalid-argument', 'شناسه فروشگاه معتبر نیست.');
+  const [shopSnap, actorSnap] = await Promise.all([
+    db.doc(`shops/${shopId}`).get(),
+    db.doc(`shops/${shopId}/members/${actor.uid}`).get()
+  ]);
+  if (!shopSnap.exists || shopSnap.data().status !== 'active') fail('not-found', 'فروشگاه فعال پیدا نشد.');
+  assertShopEntitlement(shopSnap.data());
+  if (!actorSnap.exists || actorSnap.data().status !== 'active' ||
+      actorSnap.data().permissions?.['members.read'] !== true) {
+    fail('permission-denied', 'اجازه مشاهده اعضای فروشگاه را ندارید.');
+  }
+  const snapshot = await db.collection(`shops/${shopId}/members`).orderBy('createdAt', 'asc').limit(100).get();
+  const members = snapshot.docs.map(doc => {
+    const data = doc.data();
+    return {
+      uid: doc.id,
+      email: cleanText(data.email, 254),
+      role: data.role === 'owner' ? 'owner' : (data.role === 'admin' ? 'admin' : 'member'),
+      status: data.status === 'active' ? 'active' : 'suspended',
+      permissions: Object.fromEntries(Object.entries(data.permissions || {}).filter(([key, value]) =>
+        KNOWN_PERMISSIONS.has(key) && typeof value === 'boolean')),
+      createdAt: data.createdAt instanceof Timestamp ? data.createdAt.toMillis() : 0,
+      updatedAt: data.updatedAt instanceof Timestamp ? data.updatedAt.toMillis() : 0
+    };
+  });
+  return { members, hasMore: snapshot.size === 100 };
+});
+
 exports.updateMemberAccess = onCall(async (request) => {
   const actor = requireAuth(request);
   const shopId = cleanText(request.data?.shopId, 128);
