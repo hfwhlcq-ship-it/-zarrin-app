@@ -44,10 +44,10 @@ Zarrin is intended to be a multi-tenant, multi-user gold-shop management product
 ### C4 — Central platform administration
 - [x] Add an authenticated platform-admin overview callable that lists shop name/status, plan/expiry and active-device usage only; it does not return financial records, customer data or shop audit payloads.
 - [x] Add a restricted Android admin console for loading the shop overview and activating, renewing, suspending or revoking a subscription with a required reason and confirmation for blocking actions.
-- [x] Add an out-of-band Firebase Admin claim-management script. It preserves unrelated custom claims, requires an operator identity and reason, supports grant/revoke, and writes a platform-admin audit record. It must run from a trusted operator workstation with Application Default Credentials; no client-side claim assignment exists.
-- [x] Keep `setShopSubscription` callable restricted to `platformAdmin: true`; subscription changes write immutable shop audit events with actor and reason.
-- [ ] Add cursor pagination and search/filtering to the platform shop overview (current first release returns at most 50 shops).
-- [ ] Add least-privilege role separation for support, billing and platform owner; the current platformAdmin claim is a single privileged role.
+- [x] Add an out-of-band Firebase Admin claim-management script. It preserves unrelated custom claims, requires an operator identity and reason, supports role grant/revoke, and writes a pending audit entry before claim mutation, then records applied/failed outcome. It must run from a trusted operator workstation with Application Default Credentials; no client-side claim assignment exists.
+- [x] Keep `setShopSubscription` callable restricted to platform_owner or billing_admin; subscription changes write immutable shop audit events with actor and reason.
+- [x] Add stable cursor pagination (50 records/page) and server-side name/ID, shop-status and plan filters. Filters apply to each fetched page; operators can continue through pages.
+- [x] Add least-privilege platform roles: support_agent (redacted read-only overview), billing_admin (overview + subscription changes), platform_owner (full current platform-admin scope). Legacy platformAdmin remains a backward-compatible platform_owner claim.
 - [ ] Add controlled admin device actions and a customer-account metadata view beyond device counts.
 - [ ] Add production operator runbook, credential rotation and recovery procedures.
 - [x] Add emulator coverage for admin-only listing and verify that financial/customer fields are not returned.
