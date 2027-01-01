@@ -380,12 +380,21 @@ function callNativeFunction(name,payload){
   catch(error){delete nativeCalls[id];reject(error)}
  })
 }
-function loadNativeRecords(shopId){
- return new Promise((resolve,reject)=>{
-  if(!window.ZarrinNative||!ZarrinNative.loadShopRecords){reject(new Error('خواندن اطلاعات ابری در این نسخه در دسترس نیست.'));return}
-  const id='zarrin-'+Date.now()+'-'+(++nativeCallSequence);nativeCalls[id]={resolve,reject};
-  try{ZarrinNative.loadShopRecords(shopId,id)}catch(error){delete nativeCalls[id];reject(error)}
- })
+async function loadNativeRecords(shopId){
+ if(!window.ZarrinNative||!ZarrinNative.loadShopRecords)throw new Error('خواندن اطلاعات ابری در این نسخه در دسترس نیست.');
+ const records=[];let afterId=null;let pages=0;
+ while(true){
+  const page=await new Promise((resolve,reject)=>{
+   const id='zarrin-'+Date.now()+'-'+(++nativeCallSequence);nativeCalls[id]={resolve,reject};
+   try{ZarrinNative.loadShopRecords(shopId,id)}catch(error){delete nativeCalls[id];reject(error)}
+  });
+  if(!page||!Array.isArray(page.records))throw new Error('صفحه اسناد ابری معتبر نیست');
+  records.push(...page.records);pages++;
+  if(!page.hasMore)break;
+  if(!page.nextAfter||page.nextAfter===afterId||pages>1000)throw new Error('ادامه صفحه‌بندی اسناد نامعتبر است');
+  afterId=page.nextAfter;
+ }
+ return records;
 }
 function setCloudStatus(message){const el=$('cloudStatus');if(el)el.textContent=message}
 function loadNativeAudit(shopId){
