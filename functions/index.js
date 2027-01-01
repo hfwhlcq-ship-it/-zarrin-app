@@ -998,10 +998,12 @@ exports.loadShopRecords = onCall(async (request) => {
       fail('permission-denied', 'این دستگاه ثبت نشده یا دسترسی آن لغو شده است.');
     }
     const recordsRef = db.collection(`shops/${shopId}/records`);
-    let query = recordsRef.orderBy(FieldPath.documentId()).limit(pageSize);
+    let query = recordsRef.orderBy(FieldPath.documentId());
     if (afterId) query = query.startAfter(afterId);
-    const page = await tx.get(query);
-    const records = page.docs.map(document => ({
+    const page = await tx.get(query.limit(pageSize + 1));
+    const pageDocs = page.docs.slice(0, pageSize);
+    const hasMore = page.docs.length > pageSize;
+    const records = pageDocs.map(document => ({
       id: document.id,
       type: document.get('type'),
       data: document.get('data') || null,
@@ -1010,8 +1012,8 @@ exports.loadShopRecords = onCall(async (request) => {
     tx.update(deviceRef, { lastSeenAt: FieldValue.serverTimestamp() });
     return {
       records,
-      hasMore: page.docs.length === pageSize,
-      nextAfter: page.docs.length ? page.docs[page.docs.length - 1].id : null
+      hasMore,
+      nextAfter: hasMore && pageDocs.length ? pageDocs[pageDocs.length - 1].id : null
     };
   });
 });
