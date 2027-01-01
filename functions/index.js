@@ -16,7 +16,7 @@ const OWNER_PERMISSIONS = Object.freeze({
   'devices.read': true, 'devices.register': true, 'devices.heartbeat': true, 'devices.revoke': true,
   'audit.read': true, 'subscription.read': true, 'shop.update': true,
   'cash.create': true, 'cash.update': true, 'expenses.create': true, 'expenses.update': true,
-  'accounting.post': true, 'reports.export': true, 'market_insights.manage': true
+  'accounting.post': true, 'reports.export': true
 });
 const KNOWN_PERMISSIONS = new Set(Object.keys(OWNER_PERMISSIONS));
 const DEVICE_SLOTS = ['slot-1', 'slot-2', 'slot-3', 'slot-4', 'slot-5'];
@@ -122,7 +122,7 @@ exports.createShop = onCall(async (request) => {
   const shopRecord = {
     ownerUid: actor.uid, name, status: 'active',
     subscription: { plan: 'trial', status: 'active', startedAt: Timestamp.now(), expiresAt: Timestamp.fromMillis(Date.now() + COMMERCIAL_PLANS.trial.days * 86400000), deviceLimit: COMMERCIAL_PLANS.trial.deviceLimit, revision: 1 },
-    createdAt: now, updatedAt: now, schemaVersion: 1,
+    createdAt: now, updatedAt: now, schemaVersion: 1,\n    marketInsights: { enabled: false, consentVersion: null, updatedAt: null, updatedBy: null },
     revision: 1, operationId: shopOperationId, lastAuditId: shopAudit.id
   };
   const ownerMember = {
