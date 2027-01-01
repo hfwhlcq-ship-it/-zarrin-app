@@ -171,7 +171,19 @@ hr{border:0;border-top:1px solid #3c434b}
 <button class="light" onclick="loadMarketInsights()">مشاهده روند بازار</button>
 <div id="marketInsightsResult" class="result">برای مشاهده آمار، فروشگاه باید به فضای ابری متصل باشد.</div>
 </div>
-<button class="light" onclick="showCloudAudit()">نمایش تاریخچه تغییرات کاربران</button><div id="cloudAuditHistory"></div>
+<button class="light" onclick="showCloudAudit()">نمایش تاریخچه تغییرات کاربران</button><div id="cloudAuditHistory"></div><div class="notice-card" id="platformAdminCard"><b>🛡️ پنل مدیریت مرکزی زرین</b>
+<p class="small">فقط حساب دارای مجوز مدیر پلتفرم می‌تواند این بخش را مشاهده و استفاده کند. این پنل فقط اطلاعات مدیریتی فروشگاه و دستگاه‌ها را می‌خواند و به دفاتر مالی دسترسی ندارد.</p>
+<button class="primary" onclick="loadPlatformShops()">بارگذاری فهرست فروشگاه‌ها</button>
+<div id="platformShopsResult" class="result">برای بررسی مجوز و بارگذاری فهرست، دکمه را بزنید.</div>
+<div id="platformSubscriptionEditor" class="hidden">
+<hr><b>مدیریت اشتراک فروشگاه</b>
+<label>شناسه فروشگاه</label><input id="platformShopId" readonly>
+<label>طرح اشتراک</label><select id="platformPlan"><option value="trial">آزمایشی</option><option value="monthly">ماهانه</option><option value="quarterly">سه‌ماهه</option><option value="semiannual">شش‌ماهه</option><option value="annual">سالانه</option><option value="lifetime">دائمی</option></select>
+<label>وضعیت</label><select id="platformStatus"><option value="active">فعال / تمدید</option><option value="suspended">تعلیق</option><option value="revoked">لغو</option></select>
+<label>مدت سفارشی (روز، اختیاری)</label><input id="platformDurationDays" type="number" min="1" max="3650" placeholder="مدت پیش‌فرض طرح">
+<label>دلیل تغییر (الزامی)</label><input id="platformReason" maxlength="300" placeholder="شماره درخواست یا توضیح حداقل ۵ حرف">
+<button class="primary" onclick="savePlatformSubscription()">ثبت تغییر اشتراک</button>
+</div></div>
 <p class="small">همگام‌سازی فقط با فشردن این دکمه انجام می‌شود تا مصرف شبکه و فضای ابری ناخواسته نباشد. ارسال و دریافت اسناد مالی فقط از دستگاه ثبت‌شده و فعال مجاز است؛ لغو دستگاه، دسترسی خواندن و نوشتن آن را در سرور رد می‌کند. فایل‌های پیوست فعلاً روی همین دستگاه می‌مانند.</p>
 </div><label>نام فروشگاه</label><input id="shopName" placeholder="نام طلافروشی"><label>شماره تماس فروشگاه</label><input id="shopPhone"><label>درصد مالیات پیش‌فرض</label><input id="defaultTax" type="number" value="0"><button class="primary" onclick="saveSettings()">ذخیره تنظیمات</button><hr><h3>پشتیبان اطلاعات</h3><button class="light" onclick="exportData()">دریافت فایل پشتیبان</button><label>بازیابی فایل پشتیبان</label><input type="file" id="backupFile" accept=".json"><button class="light" onclick="importData()">بازیابی اطلاعات</button><p class="small">اطلاعات در حافظه همین مرورگر ذخیره می‌شود. مرتب پشتیبان بگیرید.</p></section>
 </div>
@@ -650,6 +662,36 @@ async function readAttachments(id){const files=Array.from($(id).files||[]);retur
 $('marketGold').addEventListener('input',()=>{calcSale();calculateBuy();calculateGold()});
 $('cCount').addEventListener('input',calcCurrency);$('cUnit').addEventListener('input',calcCurrency);$('cRate').addEventListener('input',calcCurrency);$('cPaidAmount').addEventListener('input',calcCurrency);$('sPaidAmount').addEventListener('input',calcSale);$('bPaidAmount').addEventListener('input',calculateBuy);$('mPaidAmount').addEventListener('input',calculateMolten);['mWeight','mCarat','mPrice','marketGold','mDirection'].forEach(id=>$(id).addEventListener('input',calculateMolten));
 function calcCurrency(){try{const total=roundMoney(BigInt(scaledInteger($('cCount').value||0,1000,'تعداد'))*BigInt(scaledInteger($('cUnit').value||1,1000,'ارزش واحد'))*BigInt(scaledInteger($('cRate').value||0,1,'نرخ')),1000000n);$('currencyResult').innerHTML=money(total)+' تومان'+paymentPreview('cPaidAmount',total)}catch(e){$('currencyResult').textContent=e.message}}
+function platformEscape(value){return String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))}
+async function loadPlatformShops(){
+ const box=$('platformShopsResult');box.textContent='در حال بررسی مجوز مدیر و دریافت فهرست فروشگاه‌ها...';
+ $('platformSubscriptionEditor').classList.add('hidden');
+ try{
+  const result=await callNativeFunction('listPlatformShops',{pageSize:50});
+  const rows=Array.isArray(result.shops)?result.shops:[];
+  box.innerHTML=rows.length?rows.map(shop=>'<div class="item"><b>'+platformEscape(shop.name||'بدون نام')+'</b><br>شناسه: '+platformEscape(shop.shopId)+'<br>وضعیت فروشگاه: '+platformEscape(shop.shopStatus)+' | اشتراک: '+platformEscape(shop.plan)+' / '+platformEscape(shop.subscriptionStatus)+'<br>پایان: '+(shop.expiresAt?new Date(shop.expiresAt).toLocaleDateString('fa-IR'):'بدون تاریخ')+' | دستگاه فعال: '+Number(shop.activeDeviceCount||0)+' از '+Number(shop.deviceLimit||0)+'<br><button class="light" onclick="selectPlatformShop(\''+platformEscape(shop.shopId)+'\',\''+platformEscape(shop.plan)+'\')">مدیریت اشتراک</button></div>').join(''):'فروشگاهی ثبت نشده است';
+ }catch(error){box.textContent='دسترسی رد شد یا دریافت فهرست ناموفق بود: '+error.message}
+}
+function selectPlatformShop(shopId,plan){
+ $('platformShopId').value=shopId;
+ $('platformPlan').value=['trial','monthly','quarterly','semiannual','annual','lifetime'].includes(plan)?plan:'monthly';
+ $('platformStatus').value='active';$('platformDurationDays').value='';$('platformReason').value='';
+ $('platformSubscriptionEditor').classList.remove('hidden');
+}
+async function savePlatformSubscription(){
+ const shopId=$('platformShopId').value,plan=$('platformPlan').value,status=$('platformStatus').value;
+ const reason=$('platformReason').value.trim(),rawDays=$('platformDurationDays').value;
+ if(!shopId||reason.length<5){alert('شناسه فروشگاه و دلیل معتبر الزامی است.');return}
+ if(rawDays&&(!Number.isInteger(Number(rawDays))||Number(rawDays)<1||Number(rawDays)>3650||plan==='lifetime')){alert('مدت سفارشی باید بین ۱ تا ۳۶۵۰ روز باشد و برای طرح دائمی وارد نشود.');return}
+ if(status!=='active'&&!confirm('با این تغییر، دسترسی فروشگاه به عملیات سرور محدود می‌شود. ادامه می‌دهید؟'))return;
+ try{
+  const payload={shopId,plan,status,reason};
+  if(rawDays)payload.durationDays=Number(rawDays);
+  await callNativeFunction('setShopSubscription',payload);
+  alert('وضعیت اشتراک در سرور ثبت شد و رویداد آن در تاریخچه فروشگاه ذخیره شد.');
+  await loadPlatformShops();
+ }catch(error){alert('ثبت تغییر انجام نشد: '+error.message)}
+}
 migrateLegacyFinance();saveAll();loadSettings();$('cloudShopId').value=cloudShopId;setDates();refresh();calcSale();calculateBuy();calculateGold();calculateMolten();calcCurrency();
 </script>
 </body>
