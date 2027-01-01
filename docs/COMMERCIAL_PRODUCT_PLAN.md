@@ -62,14 +62,14 @@ Zarrin is intended to be a multi-tenant, multi-user gold-shop management product
 **Acceptance:** each user can perform only explicitly granted operations; audit entries identify authenticated actor, action, target, time and revision and cannot be edited by ordinary shop members.
 
 ### C6 — Financial workflows and reports
-- [x] Add owner-only, default-off market-insights consent callable with immutable audit event and emulator test coverage (test added; execution pending).
+- [x] Add owner-only, default-off market-insights consent callable with immutable audit event and successful emulator verification.
 - [x] Integrate privacy-minimized contribution ledger and aggregate bucket updates into trusted financial-record writes, including revision and transaction tombstone reconciliation.
 - [x] Reconcile a shop's existing contribution buckets and delete its private contribution ledgers on opt-out; prevent re-enable during cleanup.
 - [x] Add subscription/member-gated, rate-limited aggregate query with minimum-five-shop suppression and rounded/banded output.
 - [x] Add owner-controlled opt-in/opt-out and monthly market insights dashboard to Android WebView settings.
-- [x] Add paginated, idempotent historical transaction backfill on owner opt-in, including historical tombstone reconciliation; emulator coverage added, execution pending.
-- [ ] Complete emulator/security verification and Android build/device testing.
-- [ ] Verify existing gold, currency, cash, expense, journal, stock and settlement calculations against shop scenarios.
+- [x] Add paginated, idempotent historical transaction backfill on owner opt-in, including historical tombstone reconciliation; emulator coverage passed in GitHub Actions run #39.
+- [ ] Complete broader emulator/security verification and Android build/device testing; the focused Firebase callable, native source-contract and Firestore-rules workflow passed in run #39.
+- [ ] Verify existing gold, currency, cash, expense, journal, stock and settlement calculations against shop scenarios (not yet completed).
 - [ ] Complete customer/supplier balances and aging reports.
 - [ ] Add sales, purchases, gross/net profit and period comparison reports.
 - [ ] Add inventory valuation, stock movement, count and discrepancy reports.
@@ -123,4 +123,4 @@ Zarrin is intended to be a multi-tenant, multi-user gold-shop management product
 
 ## Current implementation boundary
 
-The repository already contains foundations for Google identity, shop invitations, member permissions, shared financial records, revision-aware sync, audit history, ledgers and versioned backups. These foundations still require end-to-end verification. The server-authoritative subscription enforcement foundation and platform-admin subscription callable are implemented. Trusted backend operations and Firestore rules check subscription status/expiry; emulator coverage has been added but not yet verified in a completed run. The full admin console, signed offline entitlement snapshots, grace-period policy, payment reconciliation, complete reporting suite, specialist modules and production operations remain outstanding.
+The repository already contains foundations for Google identity, shop invitations, member permissions, shared financial records, revision-aware sync, audit history, ledgers and versioned backups. These foundations still require end-to-end verification. The server-authoritative subscription enforcement foundation and platform-admin subscription callable are implemented. Trusted backend operations and Firestore rules check subscription status/expiry. The market-insights branch's run #39 passed callable/emulator, native source-contract and Firestore-rules steps; this does not establish full product readiness or Android device compatibility. The full admin console, signed offline entitlement snapshots, grace-period policy, payment reconciliation, complete reporting suite, specialist modules and production operations remain outstanding.
