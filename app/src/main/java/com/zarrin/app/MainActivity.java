@@ -1,6 +1,7 @@
 package com.zarrin.app;
 
 import android.app.Activity;
+import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
@@ -41,6 +42,7 @@ import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 import java.util.concurrent.Executor;
 
@@ -193,6 +195,42 @@ public class MainActivity extends Activity {
     }
 
     private final class ZarrinBridge {
+        @JavascriptInterface
+        public void registerCurrentDevice(String shopId, String appVersion, String callbackId) {
+            if (!firebaseConfigured || firebaseAuth == null || firebaseAuth.getCurrentUser() == null) {
+                sendNativeResult(callbackId, nativeResult(false, null, "ابتدا با حساب Google وارد شوید."));
+                return;
+            }
+            if (shopId == null || !shopId.matches("[A-Za-z0-9_-]{1,128}")) {
+                sendNativeResult(callbackId, nativeResult(false, null, "شناسه فروشگاه معتبر نیست."));
+                return;
+            }
+            SharedPreferences preferences = getSharedPreferences("zarrin_device", MODE_PRIVATE);
+            String deviceKey = preferences.getString("device_key", null);
+            if (deviceKey == null || deviceKey.length() < 16) {
+                deviceKey = UUID.randomUUID().toString() + UUID.randomUUID().toString();
+                preferences.edit().putString("device_key", deviceKey).apply();
+            }
+            Map<String, Object> args = new HashMap<>();
+            args.put("shopId", shopId);
+            args.put("deviceKey", deviceKey);
+            args.put("appVersion", appVersion == null ? "" : appVersion);
+            final String stableDeviceKey = deviceKey;
+            runOnUiThread(() -> FirebaseFunctions.getInstance()
+                    .getHttpsCallable("registerDevice")
+                    .call(args)
+                    .addOnCompleteListener(task -> {
+                        if (task.isSuccessful()) {
+                            sendNativeResult(callbackId, nativeResult(true, task.getResult().getData(), ""));
+                        } else {
+                            String message = task.getException() == null
+                                    ? "ثبت دستگاه انجام نشد."
+                                    : task.getException().getMessage();
+                            sendNativeResult(callbackId, nativeResult(false, null, message));
+                        }
+                    }));
+        }
+
         @JavascriptInterface
         public void getAuthState() {
             publishAuthState("");
