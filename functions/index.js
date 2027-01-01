@@ -435,7 +435,17 @@ exports.updateMemberAccess = onCall(async (request) => {
     let changed = false;
     if (change.permissions !== undefined) {
       if (actorPerms['members.update_permissions'] !== true) fail('permission-denied', 'اجازه تغییر مجوزها را ندارید.');
-      const requestedPermissions = validatePermissions(change.permissions);
+      const requestedPermissions = {};
+      if (!change.permissions || typeof change.permissions !== 'object' || Array.isArray(change.permissions)) {
+        fail('invalid-argument', 'ساختار مجوزها معتبر نیست.');
+      }
+      for (const [permission, enabled] of Object.entries(change.permissions)) {
+        if (!KNOWN_PERMISSIONS.has(permission) || typeof enabled !== 'boolean') {
+          fail('invalid-argument', 'مجوز ناشناخته یا مقدار نامعتبر است.');
+        }
+        requestedPermissions[permission] = enabled;
+      }
+      if (Object.keys(requestedPermissions).length === 0) fail('invalid-argument', 'مجوزی برای تغییر ارسال نشده است.');
       const mergedPermissions = { ...(before.permissions || {}) };
       for (const [permission, enabled] of Object.entries(requestedPermissions)) {
         if (actorPerms[permission] !== true) {
