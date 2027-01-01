@@ -683,11 +683,13 @@ exports.getShopSubscription = onCall(async (request) => {
     fail('permission-denied', 'اجازه مشاهده وضعیت اشتراک را ندارید.');
   }
   const sub = shopSnap.data().subscription || null;
-  const expired = !sub || sub.status !== 'active' ||
-    (sub.expiresAt instanceof Timestamp && sub.expiresAt.toMillis() <= Date.now());
+  const active = !!sub && sub.status === 'active' && (
+    (sub.plan === 'lifetime' && sub.expiresAt === null) ||
+    (sub.plan !== 'lifetime' && sub.expiresAt instanceof Timestamp && sub.expiresAt.toMillis() > Date.now())
+  );
   return {
     plan: sub?.plan || 'unconfigured',
-    status: expired ? (['suspended', 'revoked'].includes(sub?.status) ? sub.status : 'expired') : 'active',
+    status: active ? 'active' : (['suspended', 'revoked'].includes(sub?.status) ? sub.status : 'expired'),
     startedAt: sub?.startedAt?.toMillis?.() || null,
     expiresAt: sub?.expiresAt?.toMillis?.() || null,
     deviceLimit: Number.isSafeInteger(sub?.deviceLimit) ? sub.deviceLimit : 0,
@@ -707,7 +709,7 @@ exports.setShopSubscription = onCall(async (request) => {
   const reason = cleanText(request.data?.reason, 300);
   if (!shopId || !Object.hasOwn(COMMERCIAL_PLANS, plan) ||
       !['active', 'suspended', 'revoked'].includes(status) || reason.length < 5 ||
-      (durationDays !== undefined && (!Number.isSafeInteger(durationDays) || durationDays < 1 || durationDays > 3650))) {
+      (durationDays !== undefined && (!Number.isSafeInteger(durationDays) || durationDays < 1 || durationDays > 3650 || plan === 'lifetime'))) {
     fail('invalid-argument', 'اطلاعات اشتراک معتبر نیست.');
   }
   const shopRef = db.doc(`shops/${shopId}`);
