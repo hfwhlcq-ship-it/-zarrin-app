@@ -66,9 +66,10 @@ Acceptance requires tests proving that a shop cannot inspect another shop's cont
 
 ## Current implementation status
 - Owner-only, default-off consent callable and immutable audit event are implemented; emulator coverage is added but not yet executed.
-- Pure server-side contribution extraction helpers now whitelist only transaction kind, explicit/inferable sale-vs-buy direction, integer-toman total, coarse month, and a one-way record hash. Customer names, contact details, notes, identifiers and original dates are excluded.
-- Pure delta and five-shop threshold helpers are covered by a dedicated source test file; the source test command includes that file.
-- Firestore rules explicitly deny client access to the planned global aggregate bucket and per-shop contribution-ledger paths.
-- **Not implemented yet:** the transaction-triggered contribution ledger/aggregate updates, opt-out historical cleanup, rate-limited aggregate query callable, rounding/banding, dashboard and full emulator acceptance tests.
+- Server-side transaction writes now update private per-shop buckets and global aggregate buckets atomically, using a hashed per-record contribution ledger for idempotent revisions and deletion tombstones.
+- Opt-out disables contribution first, reconciles the shop's existing bucket totals out of global aggregates, and deletes its private per-record ledger; re-enabling is blocked while cleanup is pending.
+- Added an authenticated, subscription/member-gated, rate-limited market query callable. Results require at least five distinct contributing shops and expose only broad count/amount bands, not exact contributor counts or shop identities.
+- Firestore rules explicitly deny client access to global aggregate buckets, per-shop contribution buckets, contribution ledgers and unmatched rate-limit paths.
+- **Not implemented yet:** historical backfill of transactions that existed before a shop opted in, dashboard/UI integration, richer product taxonomy and broader emulator acceptance/security coverage.
 
 These helpers are a tested-by-source-design foundation only; they do not yet collect or display market statistics. Do not describe market insights as available until the full pipeline, privacy controls, and emulator tests pass.
