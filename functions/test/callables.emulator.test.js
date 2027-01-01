@@ -5,11 +5,13 @@ const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
 const { initializeApp } = require('firebase-admin/app');
 const { getAuth } = require('firebase-admin/auth');
+const { getFirestore, Timestamp } = require('firebase-admin/firestore');
 
 const projectId = process.env.GCLOUD_PROJECT || 'demo-zarrin-local';
 const authBase = 'http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1';
 const adminApp = initializeApp({ projectId }, 'callable-emulator-tests');
 const adminAuth = getAuth(adminApp);
+const adminDb = getFirestore(adminApp);
 const callableBase = `http://127.0.0.1:5001/${projectId}/us-central1`;
 const apiKey = 'fake-api-key';
 
@@ -279,6 +281,29 @@ test('server-side subscription lifecycle is enforced and platform-admin only', a
   const renewed = await call('getShopSubscription', owner.idToken, { shopId });
   assert.equal(renewed.body.result.plan, 'monthly');
   assert.equal(renewed.body.result.status, 'active');
+
+  // Expiry is evaluated against trusted server time, not any client-provided clock.
+  await adminDb.doc(`shops/${shopId}`).update({
+    'subscription.expiresAt': Timestamp.fromMillis(Date.now() - 60_000)
+  });
+  const expiredStatus = await call('getShopSubscription', owner.idToken, { shopId });
+  assert.equal(expiredStatus.status, 200, JSON.stringify(expiredStatus.body));
+  assert.equal(expiredStatus.body.result.status, 'expired');
+  const expiredWrite = await call('updateShop', owner.idToken, {
+    shopId, change: { name: 'Must Not Update After Expiry' }
+  });
+  assert.notEqual(expiredWrite.status, 200,
+    'an expired entitlement must block trusted operations regardless of client clock');
+
+  // Only a trusted platform-admin renewal restores access.
+  const expiryRenewal = await call('setShopSubscription', admin.idToken, {
+    shopId, plan: 'monthly', status: 'active', reason: 'renew after expiry'
+  });
+  assert.equal(expiryRenewal.status, 200, JSON.stringify(expiryRenewal.body));
+  const afterRenewal = await call('updateShop', owner.idToken, {
+    shopId, change: { name: 'Updated After Server Renewal' }
+  });
+  assert.equal(afterRenewal.status, 200, JSON.stringify(afterRenewal.body));
 
   const suspended = await call('setShopSubscription', admin.idToken, {
     shopId, plan: 'monthly', status: 'suspended', reason: 'test suspension'
