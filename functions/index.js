@@ -877,7 +877,6 @@ exports.saveFinancialRecord = onCall(async (request) => {
       fail('failed-precondition', 'سند وجود ندارد یا نسخه مورد انتظار تغییر کرده است.');
     }
     const revision = Number(before?.revision || 0) + 1;
-    tx.update(deviceRef, { lastSeenAt: FieldValue.serverTimestamp() });
     const audit = auditRef(shopId);
     const after = {
       ...(before || {}), shopId, type: recordType, data,
@@ -887,6 +886,7 @@ exports.saveFinancialRecord = onCall(async (request) => {
       revision, operationId, lastAuditId: audit.id
     };
     await applyMarketRecordChange(tx, shopId, recordId, before, after, shopSnap.data().marketInsights?.enabled === true);
+    tx.update(deviceRef, { lastSeenAt: FieldValue.serverTimestamp() });
     if (recordType === 'tombstone' && data.targetType === 'transaction') {
       await applyMarketRecordChange(tx, shopId, data.targetRecordId, null, null, false);
     }
