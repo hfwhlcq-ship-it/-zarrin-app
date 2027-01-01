@@ -74,7 +74,8 @@ Zarrin is intended to be a multi-tenant, multi-user gold-shop management product
 - [x] Add paginated, idempotent historical transaction backfill on owner opt-in, including historical tombstone reconciliation; emulator coverage passed in GitHub Actions run #39.
 - [x] Focused Firebase callable/emulator, native source-contract and Firestore security-rules workflow passed on current branch head in run #119 (no APK build). Android build/device testing remains pending.
 - [ ] Verify existing gold, currency, cash, expense, journal, stock and settlement calculations against shop scenarios (not yet completed).
-- [ ] Complete customer/supplier balances and aging reports.
+- [x] Add local customer/supplier outstanding-balance and aging report: separates receivables from sales and payables from purchases, groups by counterparty, shows 0–30/31–60/61–90/90+ day bands, future and invalid dates, and excludes settled invoices. Legacy records without payment fields follow the prior app behavior and are treated as settled; invalid payment data is counted separately.
+- [ ] Move report aggregation to a trusted server-side paginated report for very large shops and verify multi-device completeness before treating this as a consolidated cloud report.
 - [ ] Add sales, purchases, gross/net profit and period comparison reports.
 - [ ] Add inventory valuation, stock movement, count and discrepancy reports.
 - [ ] Add cash, bank and daily closing reports.
