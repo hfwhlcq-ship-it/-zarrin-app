@@ -63,8 +63,10 @@ Zarrin is intended to be a multi-tenant, multi-user gold-shop management product
 
 ### C6 — Financial workflows and reports
 - [x] Add owner-only, default-off market-insights consent callable with immutable audit event and emulator test coverage (test added; execution pending).
-- [x] Add privacy-minimized contribution extraction, deterministic delta and five-shop threshold helpers with source tests; explicitly deny client access to analytics internal paths.
-- [ ] Integrate contribution ledger and aggregate updates into the trusted financial-record write path; implement opt-out cleanup, rate-limited aggregate query, rounding and dashboard.
+- [x] Integrate privacy-minimized contribution ledger and aggregate bucket updates into trusted financial-record writes, including revision and transaction tombstone reconciliation.
+- [x] Reconcile a shop's existing contribution buckets and delete its private contribution ledgers on opt-out; prevent re-enable during cleanup.
+- [x] Add subscription/member-gated, rate-limited aggregate query with minimum-five-shop suppression and rounded/banded output.
+- [ ] Backfill historical transactions when a shop first opts in; build dashboard/UI and complete emulator/security verification.
 - [ ] Verify existing gold, currency, cash, expense, journal, stock and settlement calculations against shop scenarios.
 - [ ] Complete customer/supplier balances and aging reports.
 - [ ] Add sales, purchases, gross/net profit and period comparison reports.
