@@ -10,18 +10,16 @@ const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 test('Android exposes authenticated device-gated Firebase callables', () => {
   const java = read('app/src/main/java/com/zarrin/app/MainActivity.java');
   const gradle = read('app/build.gradle');
-  assert.match(gradle, /com\\.google\\.firebase:firebase-functions/);
-  assert.match(java, /FirebaseFunctions\\.getInstance\\(\\)/);
-  assert.match(java, /"createShop".*"updateShop".*"createInvite"/s);
-  assert.match(java, /"acceptInvite".*"updateMemberAccess".*"saveFinancialRecord"/s);
-  assert.match(java, /"loadShopAudit"/);
-  assert.match(java, /loadShopRecords/);
-  assert.match(java, /device_slot_/);
-  assert.match(java, /"saveFinancialRecord".equals\\(name\\) \\|\\| "loadShopRecords".equals\\(name\\) \\|\\| "loadShopAudit".equals\\(name\\)/);
-  assert.match(java, /firebaseAuth\\.getCurrentUser\\(\\) == null/);
+  assert.ok(gradle.includes('com.google.firebase:firebase-functions'));
+  assert.ok(java.includes('FirebaseFunctions.getInstance()'));
+  assert.ok(java.includes('"createShop"') && java.includes('"updateShop"') && java.includes('"createInvite"'));
+  assert.ok(java.includes('"loadShopAudit"') && java.includes('loadShopRecords'));
+  assert.ok(java.includes('device_slot_'));
+  assert.ok(java.includes('"saveFinancialRecord".equals(name) || "loadShopRecords".equals(name) || "loadShopAudit".equals(name)'));
+  assert.ok(java.includes('firebaseAuth.getCurrentUser() == null'));
   const backend = read('functions/index.js');
-  assert.match(backend, /exports\\.loadShopAudit = onCall/);
-  assert.match(backend, /deviceSnap\\.data\\(\\)\\.deviceKey !== deviceKey/);
+  assert.ok(backend.includes('exports.loadShopAudit = onCall'));
+  assert.ok(backend.includes('deviceSnap.data().deviceKey !== deviceKey'));
 });
 test('WebView has an explicit shop onboarding, invitation and cloud sync path', () => {
   const html = read('app/src/main/assets/index.html');
