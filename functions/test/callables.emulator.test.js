@@ -403,6 +403,14 @@ test('platform owner can inspect and revoke or restore shop devices with audit r
   for (const forbidden of ['members', 'ownerUid', 'email', 'uid', 'records', 'customers']) {
     assert.equal(Object.hasOwn(supportSummary.body.result, forbidden), false);
   }
+  const billingSummary = await call('getPlatformShopSupportSummary', billing.idToken, { shopId });
+  assert.equal(billingSummary.status, 200, JSON.stringify(billingSummary.body));
+  assert.equal(billingSummary.body.result.memberCount, 1);
+  assert.equal(billingSummary.body.result.plan, 'trial');
+  assert.equal(billingSummary.body.result.deviceLimit, 5);
+  for (const forbidden of ['members', 'ownerUid', 'email', 'uid', 'records', 'customers', 'deviceKey']) {
+    assert.equal(Object.hasOwn(billingSummary.body.result, forbidden), false);
+  }
   const ownerSummary = await call('getPlatformShopSupportSummary', platformOwner.idToken, { shopId });
   assert.equal(ownerSummary.status, 200, JSON.stringify(ownerSummary.body));
   assert.equal(ownerSummary.body.result.plan, 'trial');
