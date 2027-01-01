@@ -383,6 +383,42 @@ test('platform roles separate support read-only access from billing and owner pe
   assert.ok(filtered.body.result.shops.some(row => row.shopId === shopId));
 });
 
+test('platform owner can inspect and revoke or restore shop devices with audit reason', async () => {
+  const owner = await createVerifiedUser('platform-device-shop-owner');
+  const platformOwner = await createVerifiedUser('platform-device-admin', { platformAdmin: true });
+  const billing = await createVerifiedUser('platform-device-billing', { platformRole: 'billing_admin' });
+  const support = await createVerifiedUser('platform-device-support', { platformRole: 'support_agent' });
+  const created = await call('createShop', owner.idToken, { name: 'Platform Device Shop' });
+  assert.equal(created.status, 200, JSON.stringify(created.body));
+  const shopId = created.body.result.shopId;
+  const registered = await call('registerDevice', owner.idToken, {
+    shopId, deviceKey: 'platform-device-key-123456789', appVersion: '1.2.3'
+  });
+  assert.equal(registered.status, 200, JSON.stringify(registered.body));
+  const deniedBilling = await call('listPlatformShopDevices', billing.idToken, { shopId });
+  assert.notEqual(deniedBilling.status, 200);
+  const deniedSupport = await call('listPlatformShopDevices', support.idToken, { shopId });
+  assert.notEqual(deniedSupport.status, 200);
+  const listed = await call('listPlatformShopDevices', platformOwner.idToken, { shopId });
+  assert.equal(listed.status, 200, JSON.stringify(listed.body));
+  assert.equal(listed.body.result.activeCount, 1);
+  assert.equal(Object.hasOwn(listed.body.result.devices[0], 'deviceKey'), false);
+  assert.equal(Object.hasOwn(listed.body.result.devices[0], 'uid'), false);
+  const revoked = await call('setPlatformShopDeviceStatus', platformOwner.idToken, {
+    shopId, slotId: registered.body.result.slotId, action: 'revoke', reason: 'security support request'
+  });
+  assert.equal(revoked.status, 200, JSON.stringify(revoked.body));
+  const afterRevoke = await call('listPlatformShopDevices', platformOwner.idToken, { shopId });
+  assert.equal(afterRevoke.status, 200, JSON.stringify(afterRevoke.body));
+  assert.equal(afterRevoke.body.result.activeCount, 0);
+  assert.equal(afterRevoke.body.result.devices[0].status, 'revoked');
+  const restored = await call('setPlatformShopDeviceStatus', platformOwner.idToken, {
+    shopId, slotId: registered.body.result.slotId, action: 'restore', reason: 'owner approved restore'
+  });
+  assert.equal(restored.status, 200, JSON.stringify(restored.body));
+  const afterRestore = await call('listPlatformShopDevices', platformOwner.idToken, { shopId });
+  assert.equal(afterRestore.body.result.activeCount, 1);
+});
 test('market insights participation is opt-in and controlled only by the shop owner', async () => {
   const owner = await createVerifiedUser('market-owner');
   const staff = await createVerifiedUser('market-staff');
