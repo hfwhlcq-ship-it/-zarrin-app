@@ -67,6 +67,7 @@ test('financial payload validator accepts the shared record contracts and reject
   const end = backend.indexOf('exports.saveFinancialRecord', start);
   assert.ok(start >= 0 && end > start, 'financial validator must be present');
   const context = {
+    exports: {},
     cleanText: (value, max) => typeof value === 'string' ? value.trim().slice(0, max) : '',
     fail: (code, message) => { throw new Error(code + ': ' + message); }
   };
