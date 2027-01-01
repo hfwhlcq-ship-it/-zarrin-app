@@ -29,6 +29,7 @@ import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.functions.FirebaseFunctions;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.QueryDocumentSnapshot;
+import com.google.firebase.firestore.Query;
 import com.google.firebase.Timestamp;
 
 import org.json.JSONObject;
@@ -231,6 +232,33 @@ public class MainActivity extends Activity {
             }
         }
 
+        private void appendRecordsPage(Query query, JSONArray records, String callbackId) {
+            query.limit(200).get()
+                    .addOnSuccessListener(snapshot -> {
+                        for (QueryDocumentSnapshot document : snapshot) {
+                            try {
+                                JSONObject item = new JSONObject();
+                                item.put("id", document.getId());
+                                item.put("type", document.getString("type"));
+                                Object data = document.get("data");
+                                item.put("data", data instanceof Map ? new JSONObject((Map<?, ?>) data) : JSONObject.NULL);
+                                Long revision = document.getLong("revision");
+                                item.put("revision", revision == null ? 0 : revision);
+                                records.put(item);
+                            } catch (Exception ignored) {
+                            }
+                        }
+                        if (snapshot.size() == 200) {
+                            appendRecordsPage(query.startAfter(snapshot.getDocuments().get(snapshot.size() - 1)), records, callbackId);
+                        } else {
+                            sendNativeResult(callbackId, nativeResult(true, records, ""));
+                        }
+                    })
+                    .addOnFailureListener(error -> sendNativeResult(
+                            callbackId, nativeResult(false, null, error.getMessage())
+                    ));
+        }
+
         @JavascriptInterface
         public void loadShopRecords(String shopId, String callbackId) {
             if (!firebaseConfigured || firebaseAuth == null || firebaseAuth.getCurrentUser() == null) {
@@ -241,28 +269,9 @@ public class MainActivity extends Activity {
                 sendNativeResult(callbackId, nativeResult(false, null, "شناسه فروشگاه معتبر نیست."));
                 return;
             }
-            runOnUiThread(() -> FirebaseFirestore.getInstance()
-                    .collection("shops").document(shopId).collection("records")
-                    .get()
-                    .addOnSuccessListener(snapshot -> {
-                        JSONArray records = new JSONArray();
-                        for (QueryDocumentSnapshot document : snapshot) {
-                            try {
-                                JSONObject item = new JSONObject();
-                                item.put("id", document.getId());
-                                item.put("type", document.getString("type"));
-                                Object data = document.get("data");
-                                item.put("data", data instanceof Map ? new JSONObject((Map<?, ?>) data) : JSONObject.NULL);
-                                item.put("revision", document.getLong("revision") == null ? 0 : document.getLong("revision"));
-                                records.put(item);
-                            } catch (Exception ignored) {
-                            }
-                        }
-                        sendNativeResult(callbackId, nativeResult(true, records, ""));
-                    })
-                    .addOnFailureListener(error -> sendNativeResult(
-                            callbackId, nativeResult(false, null, error.getMessage())
-                    )));
+            Query query = FirebaseFirestore.getInstance()
+                    .collection("shops").document(shopId).collection("records");
+            runOnUiThread(() -> appendRecordsPage(query, new JSONArray(), callbackId));
         }
 
         @JavascriptInterface
@@ -277,6 +286,8 @@ public class MainActivity extends Activity {
             }
             runOnUiThread(() -> FirebaseFirestore.getInstance()
                     .collection("shops").document(shopId).collection("auditLogs")
+                    .orderBy("createdAt", Query.Direction.DESCENDING)
+                    .limit(100)
                     .get()
                     .addOnSuccessListener(snapshot -> {
                         JSONArray events = new JSONArray();
