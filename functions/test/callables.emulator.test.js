@@ -13,7 +13,7 @@ const adminAuth = getAuth(adminApp);
 const callableBase = `http://127.0.0.1:5001/${projectId}/us-central1`;
 const apiKey = 'fake-api-key';
 
-async function createVerifiedUser(label) {
+async function createVerifiedUser(label, customClaims = {}) {
   const email = `${label}-${crypto.randomUUID()}@example.test`;
   const password = 'Test-only-Password-123!';
   const signup = await fetch(`${authBase}/accounts:signUp?key=${apiKey}`, {
@@ -27,6 +27,7 @@ async function createVerifiedUser(label) {
 
   // Use the Admin SDK against the local Auth Emulator to verify test users.
   await adminAuth.updateUser(account.localId, { emailVerified: true });
+  if (Object.keys(customClaims).length) await adminAuth.setCustomUserClaims(account.localId, customClaims);
 
   const signin = await fetch(`${authBase}/accounts:signInWithPassword?key=${apiKey}`, {
     method: 'POST',
@@ -216,4 +217,44 @@ test('trusted callable lifecycle: shop, invitation, membership audit and five-de
     shopId, deviceKey: crypto.randomUUID(), appVersion: 'test'
   });
   assert.equal(replacement.status, 200, JSON.stringify(replacement.body));
+});
+
+
+test('server-side subscription lifecycle is enforced and platform-admin only', async () => {
+  const owner = await createVerifiedUser('subscription-owner');
+  const admin = await createVerifiedUser('platform-admin', { platformAdmin: true });
+  const created = await call('createShop', owner.idToken, { name: 'Subscription Test Shop' });
+  assert.equal(created.status, 200, JSON.stringify(created.body));
+  const shopId = created.body.result.shopId;
+
+  const initial = await call('getShopSubscription', owner.idToken, { shopId });
+  assert.equal(initial.status, 200, JSON.stringify(initial.body));
+  assert.equal(initial.body.result.plan, 'trial');
+  assert.equal(initial.body.result.status, 'active');
+  assert.equal(initial.body.result.deviceLimit, 5);
+
+  const unauthorized = await call('setShopSubscription', owner.idToken, {
+    shopId, plan: 'annual', status: 'active', reason: 'should not be allowed'
+  });
+  assert.notEqual(unauthorized.status, 200, 'shop owner must not self-issue a commercial entitlement');
+
+  const activated = await call('setShopSubscription', admin.idToken, {
+    shopId, plan: 'monthly', status: 'active', reason: 'manual test activation'
+  });
+  assert.equal(activated.status, 200, JSON.stringify(activated.body));
+  const renewed = await call('getShopSubscription', owner.idToken, { shopId });
+  assert.equal(renewed.body.result.plan, 'monthly');
+  assert.equal(renewed.body.result.status, 'active');
+
+  const suspended = await call('setShopSubscription', admin.idToken, {
+    shopId, plan: 'monthly', status: 'suspended', reason: 'test suspension'
+  });
+  assert.equal(suspended.status, 200, JSON.stringify(suspended.body));
+  const status = await call('getShopSubscription', owner.idToken, { shopId });
+  assert.equal(status.body.result.status, 'suspended');
+
+  const blocked = await call('updateShop', owner.idToken, {
+    shopId, change: { name: 'Must Not Update While Suspended' }
+  });
+  assert.notEqual(blocked.status, 200, 'suspended subscription must block trusted shop operations');
 });
