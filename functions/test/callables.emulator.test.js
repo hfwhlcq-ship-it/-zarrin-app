@@ -318,10 +318,7 @@ test('market aggregates require five opted-in shops and are removed after opt-ou
     const created = await call('createShop', owner.idToken, { name: `Market Aggregate Shop ${i}` });
     assert.equal(created.status, 200, JSON.stringify(created.body));
     const shopId = created.body.result.shopId;
-    const consent = await call('setMarketInsightsParticipation', owner.idToken, {
-      shopId, enabled: true, consentVersion: 'market-insights-v1'
-    });
-    assert.equal(consent.status, 200, JSON.stringify(consent.body));
+    // Record exists before consent: opt-in must backfill historical eligible records.
     const saved = await call('saveFinancialRecord', owner.idToken, {
       shopId, recordId: `tx-market-${i}`, recordType: 'transaction',
       operationId: `market-operation-${i}-001`,
@@ -331,6 +328,17 @@ test('market aggregates require five opted-in shops and are removed after opt-ou
       }
     });
     assert.equal(saved.status, 200, JSON.stringify(saved.body));
+    const consent = await call('setMarketInsightsParticipation', owner.idToken, {
+      shopId, enabled: true, consentVersion: 'market-insights-v1'
+    });
+    assert.equal(consent.status, 200, JSON.stringify(consent.body));
+    assert.equal(consent.body.result.backfillComplete, true);
+    // Re-running opt-in/backfill must not double-count the same record.
+    const repeatedConsent = await call('setMarketInsightsParticipation', owner.idToken, {
+      shopId, enabled: true, consentVersion: 'market-insights-v1'
+    });
+    assert.equal(repeatedConsent.status, 200, JSON.stringify(repeatedConsent.body));
+    assert.equal(repeatedConsent.body.result.backfillComplete, true);
     shops.push({ owner, shopId });
   }
 
