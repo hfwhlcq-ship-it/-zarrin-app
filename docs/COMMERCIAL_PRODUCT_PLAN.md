@@ -25,7 +25,7 @@ Zarrin is intended to be a multi-tenant, multi-user gold-shop management product
 - [ ] Define offline entitlement snapshots with a maximum 30-day offline window, secure clock/rollback handling and clear expiry behavior.
 - [ ] Define renewal and manual payment reconciliation workflow before integrating any payment provider.
 - [ ] Keep provider secrets and signing keys out of the APK and repository.
-- [ ] Add emulator tests for activation, expiry, renewal, suspension, revocation, tampered client state and clock rollback (activation and suspension tests added; remaining cases pending).
+- [ ] Add emulator tests for activation, expiry, renewal, suspension, revocation, tampered client state and clock rollback (activation, suspension and revocation tests added; expiry and clock-rollback cases remain pending).
 
 **Acceptance:** changing local storage, reinstalling the app or changing the device clock cannot extend a subscription or bypass a server-side suspension. No payment provider or paid service is activated without explicit approval.
 
@@ -42,7 +42,8 @@ Zarrin is intended to be a multi-tenant, multi-user gold-shop management product
 ### C4 — Central platform administration
 - [ ] Build a separate, authenticated admin surface for shop onboarding and customer support.
 - [ ] List shops by status, plan, expiry and device usage without exposing financial records.
-- [ ] Create and manage entitlements, trial periods, renewals, suspension and revocation.
+- [x] Add a trusted `setShopSubscription` callable for trial/paid plan activation, renewal, suspension and revocation. It requires the Firebase Auth custom claim `platformAdmin: true`.
+- [ ] Build the admin console and a controlled, audited process to assign/remove the platform-admin claim; do not grant it from the client.
 - [ ] View customer account and device metadata with least-privilege access.
 - [ ] Record immutable admin actions and reason codes.
 - [ ] Add role separation for support, billing and platform owner.
@@ -115,4 +116,4 @@ Zarrin is intended to be a multi-tenant, multi-user gold-shop management product
 
 ## Current implementation boundary
 
-The repository already contains foundations for Google identity, shop invitations, member permissions, shared financial records, revision-aware sync, audit history, ledgers and versioned backups. These foundations still require end-to-end verification. The server-authoritative subscription enforcement foundation and platform-admin subscription callable are now implemented, with emulator coverage added but not yet verified in a completed run. The full admin console, signed offline entitlement snapshots, grace-period policy, payment reconciliation, complete reporting suite, specialist modules and production operations remain outstanding.
+The repository already contains foundations for Google identity, shop invitations, member permissions, shared financial records, revision-aware sync, audit history, ledgers and versioned backups. These foundations still require end-to-end verification. The server-authoritative subscription enforcement foundation and platform-admin subscription callable are implemented. Trusted backend operations and Firestore rules check subscription status/expiry; emulator coverage has been added but not yet verified in a completed run. The full admin console, signed offline entitlement snapshots, grace-period policy, payment reconciliation, complete reporting suite, specialist modules and production operations remain outstanding.
