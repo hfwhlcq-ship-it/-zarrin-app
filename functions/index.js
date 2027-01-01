@@ -964,6 +964,8 @@ exports.setMarketInsightsParticipation = onCall(async (request) => {
         tx.delete(localDoc.ref);
       });
     }
+    const contributionLedgers = await db.collection(`shops/${shopId}/marketInsightsContributions`).get();
+    for (const ledgerDoc of contributionLedgers.docs) await ledgerDoc.ref.delete();
     await shopRef.update({ 'marketInsights.cleanupPending': false, 'marketInsights.cleanedAt': FieldValue.serverTimestamp() });
   }
   return { enabled: consent.enabled, consentVersion: consent.consentVersion, cleanupComplete: consent.enabled === false };
