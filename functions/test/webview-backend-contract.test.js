@@ -33,7 +33,7 @@ test('editedAt is behaviorally validated for transactions and expenses', () => {
     fail: (code, message) => { throw new Error(code + ': ' + message); }
   };
   require('node:vm').runInNewContext(
-    backend.slice(start, end) + '\\nthis.validateFinancialPayload = validateFinancialPayload;',
+    backend.slice(start, end) + '\nthis.validateFinancialPayload = validateFinancialPayload;',
     context
   );
   const validate = context.validateFinancialPayload;
