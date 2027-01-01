@@ -924,11 +924,15 @@ exports.saveFinancialRecord = onCall(async (request) => {
       updatedBy: actor.uid, updatedAt: FieldValue.serverTimestamp(),
       revision, operationId, lastAuditId: audit.id
     };
-    await applyMarketRecordChange(tx, shopId, recordId, before, after, shopSnap.data().marketInsights?.enabled === true);
-    tx.update(deviceRef, { lastSeenAt: FieldValue.serverTimestamp() });
+    // Resolve the affected market contribution before the first transaction write.
+    // A transaction tombstone removes the target transaction's ledger entry; it does
+    // not create a contribution for the tombstone document itself.
     if (recordType === 'tombstone' && data.targetType === 'transaction') {
       await applyMarketRecordChange(tx, shopId, data.targetRecordId, null, null, false);
+    } else {
+      await applyMarketRecordChange(tx, shopId, recordId, before, after, shopSnap.data().marketInsights?.enabled === true);
     }
+    tx.update(deviceRef, { lastSeenAt: FieldValue.serverTimestamp() });
     if (before) tx.update(recordRef, after);
     else tx.create(recordRef, after);
 
