@@ -342,6 +342,18 @@ test('market aggregates require five opted-in shops and are removed after opt-ou
     shops.push({ owner, shopId });
   }
 
+  // Editing a contributed transaction must replace its previous amount exactly once.
+  const revised = await call('saveFinancialRecord', shops[0].owner.idToken, {
+    shopId: shops[0].shopId, recordId: 'tx-market-0', recordType: 'transaction',
+    operationId: 'market-operation-update-001', expectedRevision: 1,
+    payload: {
+      id: 'tx-market-0', kind: 'sale', direction: 'sale',
+      date: '2027-01-12', total: 400000000, paidAmount: 400000000
+    }
+  });
+  assert.equal(revised.status, 200, JSON.stringify(revised.body));
+  assert.equal(revised.body.result.revision, 2);
+
   const visible = await call('getMarketInsights', shops[0].owner.idToken, {
     shopId: shops[0].shopId, period: '2027-01'
   });
@@ -351,6 +363,24 @@ test('market aggregates require five opted-in shops and are removed after opt-ou
   assert.equal(visible.body.result.results[0].direction, 'sale');
   assert.equal(visible.body.result.results[0].transactionCountBand, 'کمتر از ۱۰');
   assert.equal(Object.hasOwn(visible.body.result.results[0], 'distinctShopCount'), false);
+
+  // A transaction tombstone must remove that shop's contribution from the aggregate.
+  const deleted = await call('saveFinancialRecord', shops[4].owner.idToken, {
+    shopId: shops[4].shopId, recordId: 'tx-tombstone-market-4', recordType: 'tombstone',
+    operationId: 'market-operation-delete-001',
+    payload: {
+      targetRecordId: 'tx-market-4', targetType: 'transaction',
+      deletedAt: '2027-01-15T10:00:00.000Z',
+      before: { id: 'tx-market-4', kind: 'sale', direction: 'sale', date: '2027-01-12', total: 250000000 }
+    }
+  });
+  assert.equal(deleted.status, 200, JSON.stringify(deleted.body));
+  const suppressedAfterDelete = await call('getMarketInsights', shops[0].owner.idToken, {
+    shopId: shops[0].shopId, period: '2027-01'
+  });
+  assert.equal(suppressedAfterDelete.status, 200, JSON.stringify(suppressedAfterDelete.body));
+  assert.equal(suppressedAfterDelete.body.result.results.length, 0,
+    'deleting one shop transaction must lower distinct contributors below the privacy threshold');
 
   const optedOut = await call('setMarketInsightsParticipation', shops[4].owner.idToken, {
     shopId: shops[4].shopId, enabled: false
