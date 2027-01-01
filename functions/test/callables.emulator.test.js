@@ -257,4 +257,15 @@ test('server-side subscription lifecycle is enforced and platform-admin only', a
     shopId, change: { name: 'Must Not Update While Suspended' }
   });
   assert.notEqual(blocked.status, 200, 'suspended subscription must block trusted shop operations');
+
+  const revoked = await call('setShopSubscription', admin.idToken, {
+    shopId, plan: 'monthly', status: 'revoked', reason: 'test revocation'
+  });
+  assert.equal(revoked.status, 200, JSON.stringify(revoked.body));
+  const revokedStatus = await call('getShopSubscription', owner.idToken, { shopId });
+  assert.equal(revokedStatus.body.result.status, 'revoked');
+  const revokedWrite = await call('updateShop', owner.idToken, {
+    shopId, change: { name: 'Must Not Update After Revocation' }
+  });
+  assert.notEqual(revokedWrite.status, 200, 'revoked subscription must block trusted shop operations');
 });
