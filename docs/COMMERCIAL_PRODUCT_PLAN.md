@@ -50,7 +50,7 @@ Zarrin is intended to be a multi-tenant, multi-user gold-shop management product
 - [x] Add least-privilege platform roles: support_agent (redacted read-only overview), billing_admin (overview + subscription changes), platform_owner (full current platform-admin scope). Legacy platformAdmin remains a backward-compatible platform_owner claim.
 - [x] Add platform_owner-only device inventory, revoke and restore actions with mandatory reason, entitlement/capacity checks on restore, safe metadata-only responses and shop audit events.
 - [x] Add role-scoped support summary with shop lifecycle timestamps and aggregate member counts; support sees no subscription details or member identities.
-- [ ] Add production operator runbook, credential rotation and recovery procedures.
+- [x] Add production operator runbook with trusted credential setup, role boundaries, grant/revoke examples, audit review, incident response and recovery checklist. Actual credential rotation remains an operator-controlled procedure.
 - [x] Add emulator coverage for admin-only listing and verify that financial/customer fields are not returned.
 
 **Acceptance:** platform admin can manage subscriptions and devices but cannot read customer transactions, balances, contacts or audit payloads by default.
