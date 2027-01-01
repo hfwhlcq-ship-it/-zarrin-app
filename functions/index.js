@@ -733,9 +733,10 @@ exports.saveFinancialRecord = onCall(async (request) => {
       updatedBy: actor.uid, updatedAt: FieldValue.serverTimestamp(),
       revision, operationId, lastAuditId: audit.id
     };
+    await applyMarketRecordChange(tx, shopId, recordId, before, after, shopSnap.data().marketInsights?.enabled === true);
     if (before) tx.update(recordRef, after);
     else tx.create(recordRef, after);
-    await applyMarketRecordChange(tx, shopId, recordId, before, after, shopSnap.data().marketInsights?.enabled === true);
+
     tx.create(audit, auditData({
       shopId, actorUid: actor.uid, actorEmail: actor.email, entityId: recordId, operation,
       before, after, operationId
