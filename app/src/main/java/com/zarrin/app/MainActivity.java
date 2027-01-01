@@ -215,7 +215,6 @@ public class MainActivity extends Activity {
             args.put("shopId", shopId);
             args.put("deviceKey", deviceKey);
             args.put("appVersion", appVersion == null ? "" : appVersion);
-            final String stableDeviceKey = deviceKey;
             runOnUiThread(() -> FirebaseFunctions.getInstance()
                     .getHttpsCallable("registerDevice")
                     .call(args)
