@@ -383,6 +383,43 @@ test('platform roles separate support read-only access from billing and owner pe
   assert.ok(filtered.body.result.shops.some(row => row.shopId === shopId));
 });
 
+
+test('only the shop owner can release a revoked device slot for replacement', async () => {
+  const owner = await createVerifiedUser('device-replace-owner');
+  const staff = await createVerifiedUser('device-replace-staff');
+  const created = await call('createShop', owner.idToken, { name: 'Device Replacement Test Shop' });
+  assert.equal(created.status, 200, JSON.stringify(created.body));
+  const shopId = created.body.result.shopId;
+  const invite = await call('createInvite', owner.idToken, {
+    shopId, email: staff.email, permissions: {
+      'records.read_all': true, 'records.create': true, 'records.update': true,
+      'accounting.post': true, 'audit.read': true
+    }
+  });
+  assert.equal(invite.status, 200, JSON.stringify(invite.body));
+  const accepted = await call('acceptInvite', staff.idToken, { inviteId: invite.body.result.inviteId });
+  assert.equal(accepted.status, 200, JSON.stringify(accepted.body));
+  const registered = await call('registerDevice', owner.idToken, {
+    shopId, deviceKey: 'replace-device-key-owner-123456', appVersion: 'test'
+  });
+  assert.equal(registered.status, 200, JSON.stringify(registered.body));
+  const revoked = await call('revokeDevice', owner.idToken, { shopId, slotId: registered.body.result.slotId });
+  assert.equal(revoked.status, 200, JSON.stringify(revoked.body));
+  const denied = await call('releaseRevokedDeviceSlot', staff.idToken, {
+    shopId, slotId: registered.body.result.slotId, reason: 'گوشی گم شده'
+  });
+  assert.notEqual(denied.status, 200, 'staff must not release a revoked device slot');
+  const released = await call('releaseRevokedDeviceSlot', owner.idToken, {
+    shopId, slotId: registered.body.result.slotId, reason: 'تعویض گوشی مالک'
+  });
+  assert.equal(released.status, 200, JSON.stringify(released.body));
+  const replacement = await call('registerDevice', staff.idToken, {
+    shopId, deviceKey: 'replace-device-key-new-phone-123456', appVersion: 'test'
+  });
+  assert.equal(replacement.status, 200, JSON.stringify(replacement.body));
+  assert.equal(replacement.body.result.slotId, registered.body.result.slotId);
+});
+
 test('platform owner can inspect and revoke or restore shop devices with audit reason', async () => {
   const owner = await createVerifiedUser('platform-device-shop-owner');
   const platformOwner = await createVerifiedUser('platform-device-admin', { platformAdmin: true });
