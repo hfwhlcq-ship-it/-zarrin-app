@@ -16,6 +16,9 @@ test('Android exposes only the intended authenticated Firebase callables', () =>
   assert.match(java, /"acceptInvite".*"updateMemberAccess".*"saveFinancialRecord"/s);
   assert.match(java, /loadShopRecords/);
   assert.match(java, /loadShopAudit/);
+  assert.match(java, /query\\.limit\\(200\\)\\.get\\(\\)/);
+  assert.match(java, /query\\.startAfter\\(/);
+  assert.match(java, /orderBy\\(\"createdAt\", Query\\.Direction\\.DESCENDING\\)[\\s\\S]*limit\\(100\\)/);
   assert.match(java, /FirebaseFirestore\.getInstance\(\)/);
   assert.match(java, /firebaseAuth\.getCurrentUser\(\) == null/);
 });
