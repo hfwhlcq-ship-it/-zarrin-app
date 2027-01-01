@@ -27,7 +27,7 @@ function cleanText(value, max) {
   return value.trim().slice(0, max);
 }
 const COMMERCIAL_PLANS = Object.freeze({
-  trial: { days: 14, deviceLimit: 2 },
+  trial: { days: 14, deviceLimit: 5 },
   monthly: { days: 30, deviceLimit: 5 },
   quarterly: { days: 90, deviceLimit: 5 },
   semiannual: { days: 180, deviceLimit: 5 },
@@ -43,6 +43,7 @@ function assertShopEntitlement(shop) {
   if (entitlement.expiresAt instanceof Timestamp && entitlement.expiresAt.toMillis() <= Date.now()) {
     fail('failed-precondition', 'اشتراک این فروشگاه منقضی شده است.');
   }
+  return entitlement;
 }
 
 function requireAuth(request) {
@@ -411,8 +412,10 @@ exports.registerDevice = onCall(async (request) => {
       if (existing.data().uid !== actor.uid || existing.data().status !== 'active') fail('permission-denied', 'این دستگاه قبلاً به حساب دیگری متصل شده است.');
       return { slotId: existing.id, alreadyRegistered: true };
     }
-    const index = snaps.findIndex(s => !s.exists || s.data().status !== 'active');
-    if (index < 0) fail('resource-exhausted', 'ظرفیت پنج دستگاه فروشگاه تکمیل است.');
+    const entitlement = assertShopEntitlement(shopSnap.data());
+    const deviceLimit = Math.max(1, Math.min(DEVICE_SLOTS.length, Number(entitlement.deviceLimit) || 0));
+    const index = snaps.slice(0, deviceLimit).findIndex(s => !s.exists || s.data().status !== 'active');
+    if (index < 0) fail('resource-exhausted', `ظرفیت ${deviceLimit} دستگاه اشتراک تکمیل است.`);
     const slotId = DEVICE_SLOTS[index];
     const audit = auditRef(shopId);
     const operationId = crypto.randomUUID();
