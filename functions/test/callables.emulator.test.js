@@ -330,6 +330,30 @@ test('server-side subscription lifecycle is enforced and platform-admin only', a
 });
 
 
+test('platform admin shop overview is claim-gated and excludes financial data', async () => {
+  const owner = await createVerifiedUser('platform-overview-owner');
+  const admin = await createVerifiedUser('platform-overview-admin', { platformAdmin: true });
+  const outsider = await createVerifiedUser('platform-overview-outsider');
+  const created = await call('createShop', owner.idToken, { name: 'Private Gold Shop' });
+  assert.equal(created.status, 200, JSON.stringify(created.body));
+  const shopId = created.body.result.shopId;
+
+  const denied = await call('listPlatformShops', outsider.idToken, { pageSize: 50 });
+  assert.notEqual(denied.status, 200, 'ordinary signed-in users must not access the platform overview');
+
+  const listed = await call('listPlatformShops', admin.idToken, { pageSize: 50 });
+  assert.equal(listed.status, 200, JSON.stringify(listed.body));
+  const shop = listed.body.result.shops.find(row => row.shopId === shopId);
+  assert.ok(shop, 'new shop should appear in the admin overview');
+  assert.equal(shop.name, 'Private Gold Shop');
+  assert.equal(shop.plan, 'trial');
+  assert.equal(shop.subscriptionStatus, 'active');
+  assert.equal(shop.activeDeviceCount, 0);
+  for (const forbidden of ['records', 'transactions', 'balances', 'customers', 'auditLogs', 'ownerUid']) {
+    assert.equal(Object.hasOwn(shop, forbidden), false, `admin overview must not expose ${forbidden}`);
+  }
+});
+
 test('market insights participation is opt-in and controlled only by the shop owner', async () => {
   const owner = await createVerifiedUser('market-owner');
   const staff = await createVerifiedUser('market-staff');
