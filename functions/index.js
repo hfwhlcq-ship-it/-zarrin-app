@@ -780,7 +780,7 @@ exports.getMarketInsights = onCall(async (request) => {
   const actor = requireAuth(request);
   const shopId = cleanText(request.data?.shopId, 128);
   const period = cleanText(request.data?.period, 7);
-  if (!/^[A-Za-z0-9_-]{1,128}$/.test(shopId) || !/^\\d{4}-\\d{2}$/.test(period) ||
+  if (!/^[A-Za-z0-9_-]{1,128}$/.test(shopId) || !/^\d{4}-\d{2}$/.test(period) ||
       Number(period.slice(5, 7)) < 1 || Number(period.slice(5, 7)) > 12) {
     fail('invalid-argument', 'شناسه فروشگاه یا دوره آماری معتبر نیست.');
   }
