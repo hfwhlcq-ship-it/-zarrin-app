@@ -462,8 +462,10 @@ exports.registerDevice = onCall(async (request) => {
     const [shopSnap, memberSnap] = await Promise.all([tx.get(db.doc(`shops/${shopId}`)), tx.get(memberRef)]);
     if (!shopSnap.exists || shopSnap.data().status !== 'active') fail('not-found', 'فروشگاه فعال پیدا نشد.');
     assertShopEntitlement(shopSnap.data());
-    if (!memberSnap.exists || memberSnap.data().status !== 'active' || memberSnap.data().permissions?.['devices.register'] !== true) {
-      fail('permission-denied', 'اجازه ثبت دستگاه را ندارید.');
+    if (!memberSnap.exists || memberSnap.data().status !== 'active' ||
+        (memberSnap.data().permissions?.['devices.register'] !== true &&
+         memberSnap.data().permissions?.['accounting.post'] !== true)) {
+      fail('permission-denied', 'برای ثبت دستگاه، دسترسی ثبت اسناد یا مدیریت دستگاه لازم است.');
     }
     const refs = DEVICE_SLOTS.map(id => db.doc(`shops/${shopId}/deviceSlots/${id}`));
     const snaps = await Promise.all(refs.map(ref => tx.get(ref)));
@@ -732,6 +734,8 @@ exports.saveFinancialRecord = onCall(async (request) => {
   const recordType = cleanText(request.data?.recordType, 40);
   const operationId = cleanText(request.data?.operationId, 128);
   const expectedRevision = request.data?.expectedRevision;
+  const deviceSlotId = cleanText(request.data?.deviceSlotId, 32);
+  const deviceKey = cleanText(request.data?.deviceKey, 128);
   if (!/^[A-Za-z0-9_-]{1,128}$/.test(shopId) || !/^[A-Za-z0-9_-]{1,128}$/.test(recordId) ||
       !/^[A-Za-z0-9_-]{8,128}$/.test(operationId)) {
     fail('invalid-argument', 'شناسه فروشگاه، سند یا عملیات معتبر نیست.');
@@ -740,19 +744,27 @@ exports.saveFinancialRecord = onCall(async (request) => {
       (!Number.isSafeInteger(expectedRevision) || expectedRevision < 0)) {
     fail('invalid-argument', 'نسخه مورد انتظار معتبر نیست.');
   }
+  if (!DEVICE_SLOTS.includes(deviceSlotId) || deviceKey.length < 16) {
+    fail('permission-denied', 'این درخواست به شناسه دستگاه ثبت‌شده نیاز دارد.');
+  }
   const data = validateFinancialPayload(recordType, request.data?.payload);
   const recordRef = db.doc(`shops/${shopId}/records/${recordId}`);
   const receiptRef = db.doc(`shops/${shopId}/operationReceipts/${operationId}`);
   const result = await db.runTransaction(async tx => {
     const memberRef = db.doc(`shops/${shopId}/members/${actor.uid}`);
-    const [shopSnap, memberSnap, receiptSnap, recordSnap] = await Promise.all([
-      tx.get(db.doc(`shops/${shopId}`)), tx.get(memberRef), tx.get(receiptRef), tx.get(recordRef)
+    const deviceRef = db.doc(`shops/${shopId}/deviceSlots/${deviceSlotId}`);
+    const [shopSnap, memberSnap, receiptSnap, recordSnap, deviceSnap] = await Promise.all([
+      tx.get(db.doc(`shops/${shopId}`)), tx.get(memberRef), tx.get(receiptRef), tx.get(recordRef), tx.get(deviceRef)
     ]);
     if (!shopSnap.exists || shopSnap.data().status !== 'active') fail('not-found', 'فروشگاه فعال پیدا نشد.');
     assertShopEntitlement(shopSnap.data());
     if (!memberSnap.exists || memberSnap.data().status !== 'active') fail('permission-denied', 'عضویت فعال لازم است.');
     const permissions = memberSnap.data().permissions || {};
     if (permissions['accounting.post'] !== true) fail('permission-denied', 'اجازه ثبت اسناد حسابداری را ندارید.');
+    if (!deviceSnap.exists || deviceSnap.data().status !== 'active' ||
+        deviceSnap.data().uid !== actor.uid || deviceSnap.data().deviceKey !== deviceKey) {
+      fail('permission-denied', 'این دستگاه ثبت نشده یا دسترسی آن لغو شده است؛ ابتدا دستگاه را دوباره با تأیید مالک ثبت کنید.');
+    }
     if (receiptSnap.exists) {
       const receipt = receiptSnap.data();
       if (receipt.actorUid !== actor.uid || receipt.entityId !== recordId) {
@@ -770,6 +782,7 @@ exports.saveFinancialRecord = onCall(async (request) => {
       fail('failed-precondition', 'سند وجود ندارد یا نسخه مورد انتظار تغییر کرده است.');
     }
     const revision = Number(before?.revision || 0) + 1;
+    tx.update(deviceRef, { lastSeenAt: FieldValue.serverTimestamp() });
     const audit = auditRef(shopId);
     const after = {
       ...(before || {}), shopId, type: recordType, data,
