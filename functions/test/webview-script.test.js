@@ -25,7 +25,7 @@ test('WebView financial integration persists journals, stock movements and local
     'function goldAmounts(', 'function makeJournal(', 'function reverseFinanceSource(',
     "postTransactionFinance(t,'create')", 'migrateLegacyFinance();saveAll()',
     'backupVersion:4', 'function deleteExpense(id)',
-    'getPlatformShopSupportSummary', 'platformAccountSummary', 'جزئیات حساب فروشگاه', 'deviceName', 'await callRegisterCurrentDevice(cloudShopId)', 'releaseRevokedDeviceSlot', 'آزادسازی برای گوشی جایگزین', 'listShopMembers', 'مدیریت اعضای فروشگاه', 'changeCloudMemberStatus', 'nextAfter', 'نمایش اعضای بعدی', 'auditActorEmail', 'auditOperation', 'auditEntityId', 'auditRevision', 'auditFromDate', 'auditToDate', 'cloudAuditNext', 'نمایش رویدادهای بعدی', 'reportAgingAsOf', 'reportAgingContent', 'showAgingReports', 'گزارش بدهکاران و بستانکاران'
+    'getPlatformShopSupportSummary', 'platformAccountSummary', 'جزئیات حساب فروشگاه', 'deviceName', 'await callRegisterCurrentDevice(cloudShopId)', 'releaseRevokedDeviceSlot', 'آزادسازی برای گوشی جایگزین', 'listShopMembers', 'مدیریت اعضای فروشگاه', 'changeCloudMemberStatus', 'nextAfter', 'نمایش اعضای بعدی', 'auditActorEmail', 'auditOperation', 'auditEntityId', 'auditRevision', 'auditFromDate', 'auditToDate', 'cloudAuditNext', 'نمایش رویدادهای بعدی', 'reportAgingAsOf', 'reportAgingContent', 'showAgingReports', 'report.invalidAmountCount', 'transactions.filter(isSale)', 'transactions.filter(isBuy)', 'گزارش بدهکاران و بستانکاران'
   ]) assert.ok(html.includes(marker), 'missing financial integration marker: ' + marker);
   const nativeFile = path.resolve(__dirname, '../../app/src/main/java/com/zarrin/app/MainActivity.java');
   const nativeSource = fs.readFileSync(nativeFile, 'utf8');
