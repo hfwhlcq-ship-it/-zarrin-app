@@ -16,7 +16,7 @@ const OWNER_PERMISSIONS = Object.freeze({
   'devices.read': true, 'devices.register': true, 'devices.heartbeat': true, 'devices.revoke': true,
   'audit.read': true, 'subscription.read': true, 'shop.update': true,
   'cash.create': true, 'cash.update': true, 'expenses.create': true, 'expenses.update': true,
-  'accounting.post': true, 'reports.export': true
+  'accounting.post': true, 'reports.export': true, 'market_insights.manage': true
 });
 const KNOWN_PERMISSIONS = new Set(Object.keys(OWNER_PERMISSIONS));
 const DEVICE_SLOTS = ['slot-1', 'slot-2', 'slot-3', 'slot-4', 'slot-5'];
@@ -51,6 +51,18 @@ function assertShopEntitlement(shop) {
     fail('failed-precondition', 'محدودیت دستگاه اشتراک معتبر نیست.');
   }
   return entitlement;
+}
+
+function validateMarketInsightsConsent(enabled, consentVersion) {
+  if (typeof enabled !== 'boolean') fail('invalid-argument', 'وضعیت مشارکت باید روشن یا خاموش باشد.');
+  if (enabled && (typeof consentVersion !== 'string' || !/^market-insights-v[1-9][0-9]{0,2}$/.test(consentVersion))) {
+    fail('invalid-argument', 'نسخه رضایت‌نامه معتبر نیست.');
+  }
+  if (!enabled && consentVersion !== undefined &&
+      (typeof consentVersion !== 'string' || !/^market-insights-v[1-9][0-9]{0,2}$/.test(consentVersion))) {
+    fail('invalid-argument', 'نسخه رضایت‌نامه معتبر نیست.');
+  }
+  return { enabled, consentVersion: enabled ? consentVersion : (consentVersion || null) };
 }
 
 function requireAuth(request) {
@@ -667,7 +679,7 @@ exports.saveFinancialRecord = onCall(async (request) => {
   return result;
 });
 
-exports.__test = { validatePermissions, canGrantPermissions, validateFinancialPayload, DEVICE_SLOTS, KNOWN_PERMISSIONS };
+exports.__test = { validatePermissions, canGrantPermissions, validateFinancialPayload, validateMarketInsightsConsent, DEVICE_SLOTS, KNOWN_PERMISSIONS };
 
 
 exports.getShopSubscription = onCall(async (request) => {
@@ -737,4 +749,51 @@ exports.setShopSubscription = onCall(async (request) => {
     }));
   });
   return { updated: true, plan, status };
+});
+
+
+exports.setMarketInsightsParticipation = onCall(async (request) => {
+  const actor = requireAuth(request);
+  const shopId = cleanText(request.data?.shopId, 128);
+  if (!/^[A-Za-z0-9_-]{1,128}$/.test(shopId)) {
+    fail('invalid-argument', 'شناسه فروشگاه معتبر نیست.');
+  }
+  const consent = validateMarketInsightsConsent(request.data?.enabled, request.data?.consentVersion);
+  const shopRef = db.doc(`shops/${shopId}`);
+  const memberRef = db.doc(`shops/${shopId}/members/${actor.uid}`);
+  await db.runTransaction(async tx => {
+    const [shopSnap, memberSnap] = await Promise.all([tx.get(shopRef), tx.get(memberRef)]);
+    if (!shopSnap.exists || shopSnap.data().status !== 'active') {
+      fail('not-found', 'فروشگاه فعال پیدا نشد.');
+    }
+    assertShopEntitlement(shopSnap.data());
+    if (!memberSnap.exists || memberSnap.data().status !== 'active' ||
+        memberSnap.data().role !== 'owner' || shopSnap.data().ownerUid !== actor.uid) {
+      fail('permission-denied', 'فقط مالک اصلی فروشگاه می‌تواند مشارکت در تحلیل بازار را تغییر دهد.');
+    }
+    const before = shopSnap.data().marketInsights || {
+      enabled: false, consentVersion: null, updatedAt: null, updatedBy: null
+    };
+    const after = {
+      enabled: consent.enabled,
+      consentVersion: consent.consentVersion,
+      updatedAt: FieldValue.serverTimestamp(),
+      updatedBy: actor.uid
+    };
+    const audit = auditRef(shopId);
+    const operationId = crypto.randomUUID();
+    tx.update(shopRef, {
+      marketInsights: after,
+      updatedAt: FieldValue.serverTimestamp(),
+      revision: Number(shopSnap.data().revision || 1) + 1,
+      operationId,
+      lastAuditId: audit.id
+    });
+    tx.create(audit, auditData({
+      shopId, actorUid: actor.uid, actorEmail: actor.email, entityId: shopId,
+      operation: consent.enabled ? 'market_insights_opt_in' : 'market_insights_opt_out',
+      before, after, operationId
+    }));
+  });
+  return { enabled: consent.enabled, consentVersion: consent.consentVersion };
 });
