@@ -178,6 +178,7 @@ hr{border:0;border-top:1px solid #3c434b}
 <div id="platformAdminRole" class="small"></div>
 <div id="platformShopsResult" class="result">برای بررسی مجوز و بارگذاری فهرست، دکمه را بزنید.</div>
 <button id="platformNextPage" class="light hidden" onclick="loadPlatformShops(false)">صفحه بعد</button>
+<div id="platformDevicePanel" class="hidden notice-card"><b>مدیریت دستگاه‌های فروشگاه</b><div id="platformDeviceList"></div></div>
 <div id="platformSubscriptionEditor" class="hidden">
 <hr><b>مدیریت اشتراک فروشگاه</b>
 <label>شناسه فروشگاه</label><input id="platformShopId" readonly>
@@ -682,11 +683,34 @@ async function loadPlatformShops(reset=true){
   const rows=Array.isArray(result.shops)?result.shops:[];
   box.innerHTML=rows.length?rows.map(shop=>{
    const canManage=platformAdminProfile.canManageSubscriptions&&shop.plan;
-   return '<div class="item"><b>'+platformEscape(shop.name||'بدون نام')+'</b><br>شناسه: '+platformEscape(shop.shopId)+'<br>وضعیت فروشگاه: '+platformEscape(shop.shopStatus)+(shop.plan?' | اشتراک: '+platformEscape(shop.plan)+' / '+platformEscape(shop.subscriptionStatus):'')+(shop.plan?'<br>پایان: '+(shop.expiresAt?new Date(shop.expiresAt).toLocaleDateString('fa-IR'):'بدون تاریخ')+' | دستگاه فعال: '+Number(shop.activeDeviceCount||0)+' از '+Number(shop.deviceLimit||0):'')+(canManage?'<br><button class="light" onclick="selectPlatformShop(\''+platformEscape(shop.shopId)+'\',\''+platformEscape(shop.plan)+'\')">مدیریت اشتراک</button>':'')+'</div>';
+   const canDevices=platformAdminProfile.canManageDevices;
+   return '<div class="item"><b>'+platformEscape(shop.name||'بدون نام')+'</b><br>شناسه: '+platformEscape(shop.shopId)+'<br>وضعیت فروشگاه: '+platformEscape(shop.shopStatus)+(shop.plan?' | اشتراک: '+platformEscape(shop.plan)+' / '+platformEscape(shop.subscriptionStatus):'')+(shop.plan?'<br>پایان: '+(shop.expiresAt?new Date(shop.expiresAt).toLocaleDateString('fa-IR'):'بدون تاریخ')+' | دستگاه فعال: '+Number(shop.activeDeviceCount||0)+' از '+Number(shop.deviceLimit||0):'')+(canManage?'<br><button class="light" onclick="selectPlatformShop(\\''+platformEscape(shop.shopId)+'\\',\\''+platformEscape(shop.plan)+'\\')">مدیریت اشتراک</button>':'')+(canDevices?'<button class="light" onclick="loadPlatformShopDevices(\\''+platformEscape(shop.shopId)+'\\')">مدیریت دستگاه‌ها</button>':'')+'</div>';
   }).join(''):'در این صفحه موردی با این فیلترها پیدا نشد.';
   platformCursor=result.nextCursor||null;
   if(result.hasMore)$('platformNextPage').classList.remove('hidden');
  }catch(error){box.textContent='دسترسی رد شد یا دریافت فهرست ناموفق بود: '+error.message}
+}
+async function loadPlatformShopDevices(shopId){
+ const panel=$('platformDevicePanel'),box=$('platformDeviceList');
+ panel.classList.remove('hidden');box.textContent='در حال دریافت فهرست دستگاه‌ها...';
+ try{
+  const result=await callNativeFunction('listPlatformShopDevices',{shopId});
+  const devices=Array.isArray(result.devices)?result.devices:[];
+  box.innerHTML='<p>دستگاه فعال: '+Number(result.activeCount||0)+' از '+Number(result.deviceLimit||0)+'</p>'+
+   (devices.length?devices.map(device=>'<div class="item"><b>'+platformEscape(device.slotId)+'</b> — '+(device.status==='active'?'فعال':'لغوشده')+'<br>نسخه برنامه: '+platformEscape(device.appVersion||'نامشخص')+'<br>آخرین فعالیت: '+(device.lastSeenAt?new Date(device.lastSeenAt).toLocaleString('fa-IR'):'ثبت نشده')+'<br><button class="light" onclick="changePlatformDeviceStatus(\\''+platformEscape(shopId)+'\\',\\''+platformEscape(device.slotId)+'\\',\\''+(device.status==='active'?'revoke':'restore')+'\\')">'+(device.status==='active'?'لغو دسترسی':'فعال‌سازی مجدد')+'</button></div>').join(''):'دستگاهی ثبت نشده است.');
+ }catch(error){box.textContent='دریافت دستگاه‌ها ناموفق بود: '+error.message}
+}
+async function changePlatformDeviceStatus(shopId,slotId,action){
+ const reason=prompt('دلیل این تغییر را وارد کنید (حداقل ۵ نویسه):');
+ if(reason===null)return;
+ if(reason.trim().length<5){alert('دلیل باید حداقل ۵ نویسه باشد.');return}
+ if(!confirm(action==='revoke'?'دسترسی ابری این دستگاه لغو شود؟':'دستگاه دوباره فعال شود؟'))return;
+ try{
+  await callNativeFunction('setPlatformShopDeviceStatus',{shopId,slotId,action,reason:reason.trim()});
+  alert('وضعیت دستگاه در سرور تغییر کرد و رویداد آن ثبت شد.');
+  await loadPlatformShopDevices(shopId);
+  await loadPlatformShops(true);
+ }catch(error){alert('تغییر وضعیت دستگاه انجام نشد: '+error.message)}
 }
 function selectPlatformShop(shopId,plan){
  $('platformShopId').value=shopId;
