@@ -46,7 +46,7 @@ const testDeviceCredentials = new Map();
 
 async function call(name, idToken, data) {
   let payload = { ...data };
-  if (['saveFinancialRecord', 'loadShopRecords'].includes(name) && payload.shopId) {
+  if (['saveFinancialRecord', 'loadShopRecords', 'loadShopAudit'].includes(name) && payload.shopId) {
     const cacheKey = `${payload.shopId}:${idToken}`;
     let credentials = testDeviceCredentials.get(cacheKey);
     if (!credentials) {
@@ -630,6 +630,51 @@ test('market aggregates require five opted-in shops and are removed after opt-ou
   assert.equal(suppressed.body.result.results.length, 0, 'four remaining shops must not meet the privacy threshold');
 });
 
+
+test('shop audit history supports secure filters and cursor pagination', async () => {
+  const owner = await createVerifiedUser('audit-pagination-owner');
+  const created = await call('createShop', owner.idToken, { name: 'Audit Pagination Test Shop' });
+  assert.equal(created.status, 200, JSON.stringify(created.body));
+  const shopId = created.body.result.shopId;
+
+  const first = await call('loadShopAudit', owner.idToken, { shopId, pageSize: 1 });
+  assert.equal(first.status, 200, JSON.stringify(first.body));
+  assert.equal(first.body.result.events.length, 1);
+  assert.equal(first.body.result.hasMore, true);
+  assert.ok(first.body.result.nextAfter);
+
+  const second = await call('loadShopAudit', owner.idToken, {
+    shopId, pageSize: 1, afterId: first.body.result.nextAfter
+  });
+  assert.equal(second.status, 200, JSON.stringify(second.body));
+  assert.equal(second.body.result.events.length, 1);
+  assert.notEqual(second.body.result.events[0].id, first.body.result.events[0].id);
+  assert.equal(second.body.result.hasMore, false);
+
+  const filtered = await call('loadShopAudit', owner.idToken, {
+    shopId, pageSize: 20, filters: { operation: 'shop_created' }
+  });
+  assert.equal(filtered.status, 200, JSON.stringify(filtered.body));
+  assert.equal(filtered.body.result.events.length, 1);
+  assert.equal(filtered.body.result.events[0].operation, 'shop_created');
+
+  const dateFiltered = await call('loadShopAudit', owner.idToken, {
+    shopId, pageSize: 20,
+    filters: { fromMs: Date.now() - 60000, toMs: Date.now() + 60000 }
+  });
+  assert.equal(dateFiltered.status, 200, JSON.stringify(dateFiltered.body));
+  assert.ok(dateFiltered.body.result.events.length >= 1);
+
+  const conflictingFilters = await call('loadShopAudit', owner.idToken, {
+    shopId, filters: { operation: 'shop_created', actorEmail: owner.email }
+  });
+  assert.notEqual(conflictingFilters.status, 200, 'multiple categorical filters must be rejected instead of requiring an unprovisioned composite index');
+
+  const invalidCursor = await call('loadShopAudit', owner.idToken, {
+    shopId, afterId: 'missing-audit-cursor'
+  });
+  assert.notEqual(invalidCursor.status, 200, 'unknown audit cursors must be rejected');
+});
 
 test('shop device listing is permission-checked and reflects revocation', async () => {
   const owner = await createVerifiedUser('device-list-owner');
