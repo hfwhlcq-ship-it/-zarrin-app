@@ -893,6 +893,56 @@ exports.setShopSubscription = onCall(async (request) => {
 });
 
 
+async function backfillMarketInsights(shopId) {
+  const shopRef = db.doc(`shops/${shopId}`);
+  const recordsRef = db.collection(`shops/${shopId}/records`);
+  const pageSize = 100;
+  let cursor = null;
+  let processed = 0;
+
+  // Re-read each current record and the shop consent inside the transaction.
+  // The private contribution ledger makes retries and repeated opt-ins idempotent.
+  while (true) {
+    let query = recordsRef.where('type', '==', 'transaction').orderBy('__name__').limit(pageSize);
+    if (cursor) query = query.startAfter(cursor);
+    const page = await query.get();
+    if (page.empty) break;
+    for (const candidate of page.docs) {
+      await db.runTransaction(async tx => {
+        const [shopSnap, recordSnap] = await Promise.all([tx.get(shopRef), tx.get(candidate.ref)]);
+        if (!shopSnap.exists || shopSnap.data().marketInsights?.enabled !== true || !recordSnap.exists) return;
+        await applyMarketRecordChange(tx, shopId, candidate.id, null, recordSnap.data(), true);
+      });
+      processed += 1;
+    }
+    cursor = page.docs[page.docs.length - 1];
+    if (page.size < pageSize) break;
+  }
+
+  // Existing tombstones remove transactions deleted before the shop opted in.
+  cursor = null;
+  while (true) {
+    let query = recordsRef.where('type', '==', 'tombstone').orderBy('__name__').limit(pageSize);
+    if (cursor) query = query.startAfter(cursor);
+    const page = await query.get();
+    if (page.empty) break;
+    for (const candidate of page.docs) {
+      const targetId = candidate.data()?.data?.targetRecordId;
+      if (candidate.data()?.data?.targetType !== 'transaction' ||
+          typeof targetId !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(targetId)) continue;
+      await db.runTransaction(async tx => {
+        const shopSnap = await tx.get(shopRef);
+        if (!shopSnap.exists || shopSnap.data().marketInsights?.enabled !== true) return;
+        await applyMarketRecordChange(tx, shopId, targetId, null, null, false);
+      });
+    }
+    cursor = page.docs[page.docs.length - 1];
+    if (page.size < pageSize) break;
+  }
+  const finalShop = await shopRef.get();
+  return { complete: finalShop.exists && finalShop.data().marketInsights?.enabled === true, processed };
+}
+
 exports.setMarketInsightsParticipation = onCall(async (request) => {
   const actor = requireAuth(request);
   const shopId = cleanText(request.data?.shopId, 128);
@@ -940,6 +990,10 @@ exports.setMarketInsightsParticipation = onCall(async (request) => {
       before, after, operationId
     }));
   });
+  if (consent.enabled === true) {
+    const backfill = await backfillMarketInsights(shopId);
+    return { enabled: true, consentVersion: consent.consentVersion, backfillComplete: backfill.complete, recordsChecked: backfill.processed };
+  }
   if (consent.enabled === false) {
     const localBuckets = await db.collection(`shops/${shopId}/marketInsightsBuckets`).get();
     for (const localDoc of localBuckets.docs) {
@@ -968,5 +1022,5 @@ exports.setMarketInsightsParticipation = onCall(async (request) => {
     for (const ledgerDoc of contributionLedgers.docs) await ledgerDoc.ref.delete();
     await shopRef.update({ 'marketInsights.cleanupPending': false, 'marketInsights.cleanedAt': FieldValue.serverTimestamp() });
   }
-  return { enabled: consent.enabled, consentVersion: consent.consentVersion, cleanupComplete: consent.enabled === false };
+  return { enabled: false, consentVersion: consent.consentVersion, cleanupComplete: true };
 });
