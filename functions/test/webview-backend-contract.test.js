@@ -29,6 +29,7 @@ test('editedAt is behaviorally validated for transactions and expenses', () => {
   const end = backend.indexOf('exports.saveFinancialRecord', start);
   assert.ok(start >= 0 && end > start);
   const context = {
+    exports: {},
     cleanText: (value, max) => typeof value === 'string' ? value.trim().slice(0, max) : '',
     fail: (code, message) => { throw new Error(code + ': ' + message); }
   };
