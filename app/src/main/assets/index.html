@@ -577,6 +577,17 @@ async function createCloudInvite(){
  try{setCloudStatus('در حال ساخت دعوت‌نامه...');const result=await callNativeFunction('createInvite',{shopId:cloudShopId,email,permissions});$('inviteResult').textContent='شناسه دعوت‌نامه: '+result.inviteId+' | شناسه فروشگاه: '+cloudShopId;setCloudStatus('دعوت‌نامه ساخته شد؛ شناسه‌ها را فقط برای عضو موردنظر ارسال کنید.')}
  catch(error){setCloudStatus('خطا: '+error.message);alert(error.message)}
 }
+const cloudPermissionLabels={
+ 'records.read_all':'مشاهده همه اسناد','records.create':'ثبت سند','records.update':'ویرایش سند',
+ 'records.soft_delete':'حذف نرم','records.restore':'بازیابی سند','records.void':'ابطال سند',
+ 'members.read':'مشاهده اعضا','members.invite':'دعوت عضو','members.update_permissions':'تغییر مجوزها',
+ 'members.update_role':'تغییر نقش','members.suspend':'تعلیق عضو',
+ 'devices.read':'مشاهده دستگاه‌ها','devices.register':'ثبت دستگاه','devices.heartbeat':'فعال‌سازی دستگاه',
+ 'devices.revoke':'لغو دستگاه','audit.read':'مشاهده تاریخچه','subscription.read':'مشاهده اشتراک',
+ 'shop.update':'ویرایش فروشگاه','cash.create':'ثبت صندوق','cash.update':'ویرایش صندوق',
+ 'expenses.create':'ثبت هزینه','expenses.update':'ویرایش هزینه','accounting.post':'ثبت حسابداری',
+ 'reports.export':'خروجی گزارش‌ها'
+};
 async function loadCloudMembers(afterId=''){
  const root=$('cloudMembersResult');
  if(zarrinAuthState.status!=='signed_in'){root.textContent='ابتدا با Gmail وارد شوید.';return}
@@ -585,8 +596,7 @@ async function loadCloudMembers(afterId=''){
  try{
   const result=await callNativeFunction('listShopMembers',{shopId:cloudShopId,afterId});
   if(!afterId)root.textContent='';
-  const oldNext=root.querySelector('[data-members-next]');
-  if(oldNext)oldNext.remove();
+  const oldNext=root.querySelector('[data-members-next]');if(oldNext)oldNext.remove();
   const members=Array.isArray(result.members)?result.members:[];
   if(!members.length&&!afterId){root.textContent='عضوی ثبت نشده است.';return}
   members.forEach(member=>{
@@ -596,12 +606,16 @@ async function loadCloudMembers(afterId=''){
    const status=member.status==='active'?'فعال':'تعلیق‌شده';
    details.textContent=(member.email||'ایمیل نامشخص')+' | '+role+' | '+status;
    row.appendChild(details);
-   if(member.role!=='owner'){
-    const action=document.createElement('button');
-    action.className=member.status==='active'?'danger':'light';
+   if(member.role!=='owner'&&result.capabilities?.canSuspend){
+    const action=document.createElement('button');action.className=member.status==='active'?'danger':'light';
     action.textContent=member.status==='active'?'تعلیق عضو':'فعال‌سازی عضو';
     action.addEventListener('click',()=>changeCloudMemberStatus(member.uid,member.status==='active'?'suspended':'active'));
     row.appendChild(action);
+   }
+   if(member.role!=='owner'&&result.capabilities?.canUpdatePermissions){
+    const edit=document.createElement('button');edit.className='light';edit.textContent='ویرایش مجوزها';
+    edit.addEventListener('click',()=>openCloudMemberPermissions(member,result.capabilities.grantablePermissions||[]));
+    row.appendChild(edit);
    }
    root.appendChild(row);
   });
@@ -611,14 +625,39 @@ async function loadCloudMembers(afterId=''){
   }
  }catch(error){root.textContent='دریافت اعضا ناموفق بود: '+error.message}
 }
+function openCloudMemberPermissions(member,grantable){
+ const keys=grantable.filter(key=>Object.hasOwn(cloudPermissionLabels,key));
+ if(!keys.length){alert('مجوز قابل تغییری در سطح دسترسی شما وجود ندارد.');return}
+ const panel=document.createElement('div');panel.className='notice-card';
+ const heading=document.createElement('b');heading.textContent='مجوزهای '+(member.email||'عضو');panel.appendChild(heading);
+ const note=document.createElement('p');note.className='small';note.textContent='فقط مجوزهایی نمایش داده می‌شوند که اختیار اعطای آن‌ها را دارید. تغییرات در تاریخچه فروشگاه ثبت می‌شود.';panel.appendChild(note);
+ const controls=[];
+ keys.forEach(key=>{
+  const label=document.createElement('label');label.className='small';
+  const input=document.createElement('input');input.type='checkbox';input.checked=member.permissions?.[key]===true;
+  input.style.width='auto';input.style.marginInlineEnd='8px';
+  label.appendChild(input);label.appendChild(document.createTextNode(cloudPermissionLabels[key]));
+  panel.appendChild(label);controls.push({key,input});
+ });
+ const save=document.createElement('button');save.className='primary';save.textContent='ذخیره مجوزها';
+ save.addEventListener('click',async()=>{
+  const patch={};controls.forEach(({key,input})=>patch[key]=input.checked);
+  save.disabled=true;
+  try{
+   await callNativeFunction('updateMemberAccess',{shopId:cloudShopId,targetUid:member.uid,change:{permissions:patch}});
+   panel.remove();await loadCloudMembers();alert('مجوزهای عضو به‌روزرسانی شد.');
+  }catch(error){save.disabled=false;alert('ذخیره مجوزها ناموفق بود: '+error.message)}
+ });
+ const cancel=document.createElement('button');cancel.className='light';cancel.textContent='انصراف';cancel.addEventListener('click',()=>panel.remove());
+ panel.appendChild(save);panel.appendChild(cancel);
+ $('cloudMembersResult').appendChild(panel);
+}
 async function changeCloudMemberStatus(targetUid,status){
  const label=status==='suspended'?'تعلیق':'فعال‌سازی مجدد';
  if(!confirm(label+' این عضو انجام شود؟ دسترسی ابری او بلافاصله تغییر می‌کند.'))return;
  const root=$('cloudMembersResult');
- try{
-  await callNativeFunction('updateMemberAccess',{shopId:cloudShopId,targetUid,change:{status}});
-  await loadCloudMembers();
- }catch(error){root.textContent=label+' عضو ناموفق بود: '+error.message}
+ try{await callNativeFunction('updateMemberAccess',{shopId:cloudShopId,targetUid,change:{status}});await loadCloudMembers()}
+ catch(error){root.textContent=label+' عضو ناموفق بود: '+error.message}
 }
 async function acceptCloudInvite(){
  if(!cloudShopId){alert('شناسه فروشگاه را ثبت کنید');return}
