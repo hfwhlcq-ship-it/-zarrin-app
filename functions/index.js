@@ -412,6 +412,45 @@ exports.updateMemberAccess = onCall(async (request) => {
   return { updated: true };
 });
 
+exports.listShopDevices = onCall(async (request) => {
+  const actor = requireAuth(request);
+  const shopId = cleanText(request.data?.shopId, 128);
+  if (!/^[A-Za-z0-9_-]{1,128}$/.test(shopId)) fail('invalid-argument', 'شناسه فروشگاه معتبر نیست.');
+  const [shopSnap, memberSnap] = await Promise.all([
+    db.doc(`shops/${shopId}`).get(),
+    db.doc(`shops/${shopId}/members/${actor.uid}`).get()
+  ]);
+  if (!shopSnap.exists || shopSnap.data().status !== 'active' ||
+      !memberSnap.exists || memberSnap.data().status !== 'active') {
+    fail('permission-denied', 'عضویت فعال در فروشگاه لازم است.');
+  }
+  assertShopEntitlement(shopSnap.data());
+  if (memberSnap.data().permissions?.['devices.read'] !== true) {
+    fail('permission-denied', 'اجازه مشاهده دستگاه‌های فروشگاه را ندارید.');
+  }
+  const entitlement = shopSnap.data().subscription;
+  const deviceLimit = Math.max(1, Math.min(DEVICE_SLOTS.length, Number(entitlement.deviceLimit) || 0));
+  const refs = DEVICE_SLOTS.slice(0, deviceLimit).map(slotId =>
+    db.doc(`shops/${shopId}/deviceSlots/${slotId}`).get()
+  );
+  const snapshots = await Promise.all(refs);
+  const devices = snapshots.filter(snap => snap.exists).map(snap => {
+    const data = snap.data();
+    return {
+      slotId: snap.id,
+      status: data.status === 'active' ? 'active' : 'revoked',
+      appVersion: cleanText(data.appVersion, 32),
+      registeredAt: data.registeredAt instanceof Timestamp ? data.registeredAt.toMillis() : null,
+      lastSeenAt: data.lastSeenAt instanceof Timestamp ? data.lastSeenAt.toMillis() : null
+    };
+  }).sort((a, b) => a.slotId.localeCompare(b.slotId));
+  return {
+    deviceLimit,
+    activeCount: devices.filter(device => device.status === 'active').length,
+    devices
+  };
+});
+
 exports.registerDevice = onCall(async (request) => {
   const actor = requireAuth(request);
   const shopId = cleanText(request.data?.shopId, 128);
