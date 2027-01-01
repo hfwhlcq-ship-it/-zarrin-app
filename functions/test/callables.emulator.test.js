@@ -40,16 +40,42 @@ async function createVerifiedUser(label, customClaims = {}) {
   return { email, idToken: verified.idToken, uid: verified.localId };
 }
 
+const testDeviceCredentials = new Map();
+
 async function call(name, idToken, data) {
+  let payload = { ...data };
+  if (name === 'saveFinancialRecord' && payload.shopId) {
+    const cacheKey = `${payload.shopId}:${idToken}`;
+    let credentials = testDeviceCredentials.get(cacheKey);
+    if (!credentials) {
+      const deviceKey = crypto.randomUUID() + crypto.randomUUID();
+      const registered = await fetch(`${callableBase}/registerDevice`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', authorization: `Bearer ${idToken}` },
+        body: JSON.stringify({ data: { shopId: payload.shopId, deviceKey, appVersion: 'emulator-test' } })
+      });
+      const registration = await registered.json();
+      if (registered.ok) {
+        credentials = { deviceKey, deviceSlotId: registration.result.slotId };
+        testDeviceCredentials.set(cacheKey, credentials);
+      }
+    }
+    if (credentials) payload = { ...payload, ...credentials };
+  }
   const response = await fetch(`${callableBase}/${name}`, {
     method: 'POST',
     headers: {
       'content-type': 'application/json',
       authorization: `Bearer ${idToken}`
     },
-    body: JSON.stringify({ data })
+    body: JSON.stringify({ data: payload })
   });
   const body = await response.json();
+  if (name === 'registerDevice' && response.ok) {
+    testDeviceCredentials.set(`${payload.shopId}:${idToken}`, {
+      deviceKey: payload.deviceKey, deviceSlotId: body.result.slotId
+    });
+  }
   return { status: response.status, body };
 }
 
@@ -431,4 +457,18 @@ test('shop device listing is permission-checked and reflects revocation', async 
   assert.equal(afterRevoke.status, 200, JSON.stringify(afterRevoke.body));
   assert.equal(afterRevoke.body.result.activeCount, 0);
   assert.equal(afterRevoke.body.result.devices[0].status, 'revoked');
+
+  const revokedDeviceWrite = await call('saveFinancialRecord', owner.idToken, {
+    shopId, recordId: 'revoked-device-write-001', recordType: 'journal',
+    operationId: 'revoked-device-op-001',
+    payload: {
+      currency: 'IRR_TOMAN', debit: 100, credit: 100,
+      lines: [
+        { accountCode: 'CASH', debit: 100, credit: 0 },
+        { accountCode: 'GOLD_SALES', debit: 0, credit: 100 }
+      ]
+    }
+  });
+  assert.notEqual(revokedDeviceWrite.status, 200,
+    'a device whose slot was revoked must not write financial records');
 });
