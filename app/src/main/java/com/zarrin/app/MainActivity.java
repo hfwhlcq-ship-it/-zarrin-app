@@ -364,13 +364,14 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
-        public void loadShopAudit(String shopId, String callbackId) {
+        public void loadShopAudit(String shopId, String filtersJson, String afterId, int pageSize, String callbackId) {
             if (!firebaseConfigured || firebaseAuth == null || firebaseAuth.getCurrentUser() == null) {
                 sendNativeResult(callbackId, nativeResult(false, null, "ابتدا با حساب Google وارد شوید."));
                 return;
             }
-            if (shopId == null || !shopId.matches("[A-Za-z0-9_-]{1,128}")) {
-                sendNativeResult(callbackId, nativeResult(false, null, "شناسه فروشگاه معتبر نیست."));
+            if (shopId == null || !shopId.matches("[A-Za-z0-9_-]{1,128}") ||
+                    pageSize < 1 || pageSize > 100) {
+                sendNativeResult(callbackId, nativeResult(false, null, "شناسه فروشگاه یا اندازه صفحه معتبر نیست."));
                 return;
             }
             SharedPreferences preferences = getSharedPreferences("zarrin_device", MODE_PRIVATE);
@@ -386,6 +387,15 @@ public class MainActivity extends Activity {
             args.put("shopId", shopId);
             args.put("deviceKey", deviceKey);
             args.put("deviceSlotId", deviceSlotId);
+            args.put("pageSize", pageSize);
+            if (afterId != null && !afterId.isEmpty()) args.put("afterId", afterId);
+            try {
+                JSONObject filterObject = new JSONObject(filtersJson == null ? "{}" : filtersJson);
+                args.put("filters", jsonObjectToMap(filterObject));
+            } catch (Exception exception) {
+                sendNativeResult(callbackId, nativeResult(false, null, "فیلتر تاریخچه معتبر نیست."));
+                return;
+            }
             runOnUiThread(() -> FirebaseFunctions.getInstance()
                     .getHttpsCallable("loadShopAudit")
                     .call(args)
