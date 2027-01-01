@@ -493,9 +493,26 @@ exports.loadShopAudit = onCall(async (request) => {
   const shopId = cleanText(request.data?.shopId, 128);
   const deviceSlotId = cleanText(request.data?.deviceSlotId, 32);
   const deviceKey = cleanText(request.data?.deviceKey, 128);
+  const afterId = cleanText(request.data?.afterId, 128);
+  const pageSize = request.data?.pageSize === undefined ? 50 : request.data.pageSize;
+  const filters = request.data?.filters && typeof request.data.filters === 'object' && !Array.isArray(request.data.filters)
+    ? request.data.filters : {};
+  const actorEmail = cleanText(filters.actorEmail, 254).toLowerCase();
+  const operation = cleanText(filters.operation, 64);
+  const entityId = cleanText(filters.entityId, 128);
+  const fromMs = filters.fromMs === undefined || filters.fromMs === null ? null : filters.fromMs;
+  const toMs = filters.toMs === undefined || filters.toMs === null ? null : filters.toMs;
   if (!/^[A-Za-z0-9_-]{1,128}$/.test(shopId) ||
-      !DEVICE_SLOTS.includes(deviceSlotId) || deviceKey.length < 16) {
-    fail('invalid-argument', 'شناسه فروشگاه یا دستگاه معتبر نیست.');
+      !DEVICE_SLOTS.includes(deviceSlotId) || deviceKey.length < 16 ||
+      !Number.isSafeInteger(pageSize) || pageSize < 1 || pageSize > 100 ||
+      (afterId && !/^[A-Za-z0-9_-]{1,128}$/.test(afterId)) ||
+      (actorEmail && !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(actorEmail)) ||
+      (operation && !/^[a-z0-9_]{1,64}$/.test(operation)) ||
+      (entityId && !/^[A-Za-z0-9_-]{1,128}$/.test(entityId)) ||
+      (fromMs !== null && (!Number.isSafeInteger(fromMs) || fromMs < 0)) ||
+      (toMs !== null && (!Number.isSafeInteger(toMs) || toMs < 0)) ||
+      (fromMs !== null && toMs !== null && fromMs > toMs)) {
+    fail('invalid-argument', 'فیلتر یا صفحه تاریخچه معتبر نیست.');
   }
   const [shopSnap, memberSnap, deviceSnap] = await Promise.all([
     db.doc(`shops/${shopId}`).get(),
@@ -512,9 +529,22 @@ exports.loadShopAudit = onCall(async (request) => {
       deviceSnap.data().uid !== actor.uid || deviceSnap.data().deviceKey !== deviceKey) {
     fail('permission-denied', 'این دستگاه ثبت نشده یا دسترسی آن لغو شده است.');
   }
-  const snapshot = await db.collection(`shops/${shopId}/auditLogs`)
-    .orderBy('createdAt', 'desc').limit(100).get();
-  const events = snapshot.docs.map(document => ({
+  const collection = db.collection(`shops/${shopId}/auditLogs`);
+  let query = collection.orderBy('createdAt', 'desc').orderBy(FieldPath.documentId(), 'desc');
+  if (actorEmail) query = query.where('actorEmail', '==', actorEmail);
+  if (operation) query = query.where('operation', '==', operation);
+  if (entityId) query = query.where('entityId', '==', entityId);
+  if (fromMs !== null) query = query.where('createdAt', '>=', Timestamp.fromMillis(fromMs));
+  if (toMs !== null) query = query.where('createdAt', '<=', Timestamp.fromMillis(toMs));
+  if (afterId) {
+    const cursor = await collection.doc(afterId).get();
+    if (!cursor.exists) fail('invalid-argument', 'نشانگر صفحه تاریخچه معتبر نیست.');
+    query = query.startAfter(cursor);
+  }
+  const snapshot = await query.limit(pageSize + 1).get();
+  const hasMore = snapshot.docs.length > pageSize;
+  const pageDocs = snapshot.docs.slice(0, pageSize);
+  const events = pageDocs.map(document => ({
     id: document.id,
     actorEmail: document.get('actorEmail') || '',
     actorUid: document.get('actorUid') || '',
@@ -524,7 +554,7 @@ exports.loadShopAudit = onCall(async (request) => {
     createdAt: document.get('createdAt') instanceof Timestamp
       ? document.get('createdAt').toMillis() : 0
   }));
-  return { events };
+  return { events, hasMore, nextAfter: hasMore && pageDocs.length ? pageDocs[pageDocs.length - 1].id : null };
 });
 
 exports.listShopDevices = onCall(async (request) => {
