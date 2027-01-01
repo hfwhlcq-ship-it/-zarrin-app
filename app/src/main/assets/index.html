@@ -159,6 +159,13 @@ hr{border:0;border-top:1px solid #3c434b}
 <button class="light" onclick="acceptCloudInvite()">پذیرش دعوت‌نامه</button>
 <hr><div class="small" id="cloudStatus">برای همگام‌سازی، ابتدا وارد حساب Google شوید و فروشگاه را انتخاب کنید.</div>
 <button class="primary" onclick="syncCloudRecords()">همگام‌سازی اطلاعات مالی با فروشگاه</button>
+<hr><div class="notice-card" id="marketInsightsCard"><b>📊 تحلیل بازار زرین</b>
+<p class="small">با رضایت مالک، آمار کلی خریدوفروش فروشگاه شما به‌صورت ناشناس در تحلیل بازار مشارکت می‌کند. نام فروشگاه و اطلاعات مشتریان نمایش داده نمی‌شود. آمار فقط وقتی نمایش داده می‌شود که حداقل پنج فروشگاه مستقل در آن دسته مشارکت داشته باشند.</p>
+<div class="grid2"><div><label>ماه گزارش</label><input id="marketInsightsPeriod" type="month"></div></div>
+<div class="actions"><button class="primary" onclick="enableMarketInsights()">موافقت و مشارکت فروشگاه</button><button class="light" onclick="disableMarketInsights()">لغو مشارکت و حذف سهم قبلی</button></div>
+<button class="light" onclick="loadMarketInsights()">مشاهده روند بازار</button>
+<div id="marketInsightsResult" class="result">برای مشاهده آمار، فروشگاه باید به فضای ابری متصل باشد.</div>
+</div>
 <button class="light" onclick="showCloudAudit()">نمایش تاریخچه تغییرات کاربران</button><div id="cloudAuditHistory"></div>
 <p class="small">همگام‌سازی فقط با فشردن این دکمه انجام می‌شود تا مصرف شبکه و فضای ابری ناخواسته نباشد. فایل‌های پیوست فعلاً روی همین دستگاه می‌مانند.</p>
 </div><label>نام فروشگاه</label><input id="shopName" placeholder="نام طلافروشی"><label>شماره تماس فروشگاه</label><input id="shopPhone"><label>درصد مالیات پیش‌فرض</label><input id="defaultTax" type="number" value="0"><button class="primary" onclick="saveSettings()">ذخیره تنظیمات</button><hr><h3>پشتیبان اطلاعات</h3><button class="light" onclick="exportData()">دریافت فایل پشتیبان</button><label>بازیابی فایل پشتیبان</label><input type="file" id="backupFile" accept=".json"><button class="light" onclick="importData()">بازیابی اطلاعات</button><p class="small">اطلاعات در حافظه همین مرورگر ذخیره می‌شود. مرتب پشتیبان بگیرید.</p></section>
@@ -382,6 +389,46 @@ function loadNativeAudit(shopId){
   const id='zarrin-'+Date.now()+'-'+(++nativeCallSequence);nativeCalls[id]={resolve,reject};
   try{ZarrinNative.loadShopAudit(shopId,id)}catch(error){delete nativeCalls[id];reject(error)}
  })
+}
+async function enableMarketInsights(){
+ if(zarrinAuthState.status!=='signed_in'){alert('ابتدا با Gmail وارد شوید');return}
+ if(!cloudShopId){alert('شناسه فروشگاه را ثبت کنید');return}
+ try{
+  const result=await callNativeFunction('setMarketInsightsParticipation',{shopId:cloudShopId,enabled:true,consentVersion:'market-insights-v1'});
+  alert(result.enabled?'مشارکت فروشگاه در تحلیل بازار فعال شد.':'وضعیت مشارکت تغییر نکرد.');
+ }catch(error){alert('فعال‌سازی فقط برای مالک اصلی فروشگاه مجاز است. '+error.message)}
+}
+async function disableMarketInsights(){
+ if(zarrinAuthState.status!=='signed_in'){alert('ابتدا با Gmail وارد شوید');return}
+ if(!cloudShopId){alert('شناسه فروشگاه را ثبت کنید');return}
+ if(!confirm('مشارکت فروشگاه لغو شود و سهم آماری قبلی آن از آمار بازار حذف شود؟'))return;
+ try{
+  const result=await callNativeFunction('setMarketInsightsParticipation',{shopId:cloudShopId,enabled:false});
+  alert(result.cleanupComplete?'مشارکت لغو شد و سهم قبلی فروشگاه حذف شد.':'درخواست لغو ثبت شد.');
+ }catch(error){alert('لغو مشارکت انجام نشد: '+error.message)}
+}
+async function loadMarketInsights(){
+ const root=$('marketInsightsResult');
+ if(zarrinAuthState.status!=='signed_in'){root.textContent='ابتدا با Gmail وارد شوید.';return}
+ if(!cloudShopId){root.textContent='ابتدا شناسه فروشگاه ابری را ثبت کنید.';return}
+ const period=$('marketInsightsPeriod').value;
+ if(!/^\\d{4}-\\d{2}$/.test(period)){root.textContent='ماه گزارش را انتخاب کنید.';return}
+ root.textContent='در حال دریافت آمار تجمیعی...';
+ try{
+  const result=await callNativeFunction('getMarketInsights',{shopId:cloudShopId,period});
+  root.textContent='';
+  if(!result.results||!result.results.length){root.textContent='برای این ماه هنوز حداقل پنج فروشگاه مستقل در یک دسته مشارکت نکرده‌اند؛ به همین دلیل آماری نمایش داده نمی‌شود.';return}
+  const heading=document.createElement('p');heading.textContent='آمار ناشناس فروشگاه‌های مشارکت‌کننده — '+period;root.appendChild(heading);
+  result.results.forEach(row=>{
+   const item=document.createElement('div');item.className='notice-card';
+   const kindNames={sale:'طلای ساخته‌شده',buy:'خرید طلا',molten:'آب‌شده',currency:'ارز'};
+   const direction=row.direction==='sale'?'فروش':'خرید';
+   const label=document.createElement('b');label.textContent=(kindNames[row.kind]||row.kind)+' — '+direction;
+   const details=document.createElement('div');details.className='small';
+   details.textContent='تعداد معاملات: '+row.transactionCountBand+' | مبلغ کل: '+row.amountBand;
+   item.appendChild(label);item.appendChild(details);root.appendChild(item);
+  });
+ }catch(error){root.textContent='دریافت آمار ناموفق بود: '+error.message}
 }
 async function showCloudAudit(){
  if(zarrinAuthState.status!=='signed_in'){alert('ابتدا با Gmail وارد شوید');return}
