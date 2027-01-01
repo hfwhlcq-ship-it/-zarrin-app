@@ -41,7 +41,7 @@ test('untrusted financial text is escaped in every WebView list and invoice rend
   const context = {
     transactions: [transaction], expenses: [expense],
     cashEntries: [{ id: 3, direction: 'in', amount: 10, date: malicious, time: malicious, note: malicious }],
-    stockMovements: [{ kind: 'currency', currencyType: malicious, quantityMilli: 1000 }],
+    stockMovements: [{ kind: 'currency', currencyType: malicious, quantityMilli: 1000 }, { kind: 'currency', currencyType: 'USD', quantityMilli: 2000 }],
     settings: { shopName: malicious }, today: () => '2027-01-02',
     money: value => String(Number(value) || 0),
     paidAmountOf: item => item.paidAmount == null ? Number(item.total) || 0 : Number(item.paidAmount) || 0,

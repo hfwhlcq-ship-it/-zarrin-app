@@ -117,4 +117,14 @@ test('older backup is accepted and invalid backup leaves current data untouched'
   assert.equal(invalid.writes.length, 0);
   assert.equal(invalid.migrated, 0);
   assert.ok(invalid.alerts.some(message => message.includes('معتبر نیست')));
+
+  const mismatchedTenant = restore({
+    backupVersion: 4, transactions: [{ id: 'foreign-shop-record' }],
+    cashEntries: [], expenses: [], cloudShopId: 'shop-a', boundShopId: 'shop-b'
+  });
+  assert.equal(mismatchedTenant.context.transactions[0].id, 'existing',
+    'a backup with conflicting tenant IDs must not partially replace current records');
+  assert.equal(mismatchedTenant.context.cloudShopId, '');
+  assert.equal(mismatchedTenant.context.cloudDataShopId, '');
+  assert.equal(mismatchedTenant.writes.length, 0);
 });
