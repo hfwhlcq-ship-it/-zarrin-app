@@ -40,8 +40,15 @@ function assertShopEntitlement(shop) {
   if (!entitlement || entitlement.status !== 'active') {
     fail('failed-precondition', 'اشتراک این فروشگاه فعال نیست؛ برای تمدید با پشتیبانی تماس بگیرید.');
   }
-  if (entitlement.expiresAt instanceof Timestamp && entitlement.expiresAt.toMillis() <= Date.now()) {
+  if (entitlement.plan === 'lifetime') {
+    if (entitlement.expiresAt !== null) fail('failed-precondition', 'اعتبار اشتراک دائمی نامعتبر است.');
+  } else if (!(entitlement.expiresAt instanceof Timestamp)) {
+    fail('failed-precondition', 'تاریخ پایان اشتراک معتبر نیست.');
+  } else if (entitlement.expiresAt.toMillis() <= Date.now()) {
     fail('failed-precondition', 'اشتراک این فروشگاه منقضی شده است.');
+  }
+  if (!Number.isSafeInteger(entitlement.deviceLimit) || entitlement.deviceLimit < 1 || entitlement.deviceLimit > DEVICE_SLOTS.length) {
+    fail('failed-precondition', 'محدودیت دستگاه اشتراک معتبر نیست.');
   }
   return entitlement;
 }
@@ -680,7 +687,7 @@ exports.getShopSubscription = onCall(async (request) => {
     (sub.expiresAt instanceof Timestamp && sub.expiresAt.toMillis() <= Date.now());
   return {
     plan: sub?.plan || 'unconfigured',
-    status: expired ? (sub?.status === 'suspended' ? 'suspended' : 'expired') : 'active',
+    status: expired ? (['suspended', 'revoked'].includes(sub?.status) ? sub.status : 'expired') : 'active',
     startedAt: sub?.startedAt?.toMillis?.() || null,
     expiresAt: sub?.expiresAt?.toMillis?.() || null,
     deviceLimit: Number.isSafeInteger(sub?.deviceLimit) ? sub.deviceLimit : 0,
