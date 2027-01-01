@@ -35,7 +35,9 @@ test('excludes non-consenting, deleted, malformed and ambiguous-direction record
   const base = { type: 'transaction', data: { kind: 'sale', direction: 'sale', total: 100, date: '2027-01-02' } };
   assert.equal(deriveMarketContribution({ recordId: 'tx-1', record: base, enabled: false }), null);
   assert.equal(deriveMarketContribution({ recordId: 'tx-1', record: { ...base, deletedAt: 'x' }, enabled: true }), null);
-  assert.equal(deriveMarketContribution({ recordId: 'tx-1', record: { ...base, data: { ...base.data, direction: undefined } }, enabled: true }), null);
+  assert.equal(deriveMarketContribution({ recordId: 'tx-1', record: { ...base, data: { ...base.data, kind: 'molten', direction: undefined } }, enabled: true }), null);
+  const inferred = deriveMarketContribution({ recordId: 'tx-2', record: { ...base, data: { kind: 'sale', total: 100, date: '2027-01-02' } }, enabled: true });
+  assert.equal(inferred.direction, 'sale');
   assert.equal(deriveMarketContribution({ recordId: 'tx-1', record: { ...base, data: { ...base.data, date: 'not-a-date' } }, enabled: true }), null);
 });
 
