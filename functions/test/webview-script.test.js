@@ -21,7 +21,7 @@ test('WebView financial integration persists journals, stock movements and local
     'function goldAmounts(', 'function makeJournal(', 'function reverseFinanceSource(',
     "postTransactionFinance(t,'create')", 'migrateLegacyFinance();saveAll()',
     'backupVersion:4', 'function deleteExpense(id)',
-    'getPlatformShopSupportSummary', 'platformAccountSummary', 'جزئیات حساب فروشگاه', 'deviceName', 'await callRegisterCurrentDevice(cloudShopId)', 'releaseRevokedDeviceSlot', 'آزادسازی برای گوشی جایگزین'
+    'getPlatformShopSupportSummary', 'platformAccountSummary', 'جزئیات حساب فروشگاه', 'deviceName', 'await callRegisterCurrentDevice(cloudShopId)', 'releaseRevokedDeviceSlot', 'آزادسازی برای گوشی جایگزین', 'listShopMembers', 'مدیریت اعضای فروشگاه', 'changeCloudMemberStatus'
   ]) assert.ok(html.includes(marker), 'missing financial integration marker: ' + marker);
   const nativeFile = path.resolve(__dirname, '../../app/src/main/java/com/zarrin/app/MainActivity.java');
   const nativeSource = fs.readFileSync(nativeFile, 'utf8');
