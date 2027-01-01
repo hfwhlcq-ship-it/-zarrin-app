@@ -472,8 +472,8 @@ function validateFinancialPayload(type, payload) {
     fail('invalid-argument', 'نوع یا محتوای سند مالی معتبر نیست.');
   }
   const allowed = {
-    transaction: ['id', 'kind', 'direction', 'date', 'time', 'name', 'phone', 'type', 'weight', 'carat', 'price', 'total', 'note', 'numberRate', 'nationalId', 'cardNumber', 'sheba', 'buyExtra', 'assayNo', 'lab', 'assayCarat', 'beforeWeight', 'afterWeight', 'base', 'wage', 'profit', 'tax', 'wagePercent', 'profitPercent', 'taxPercent', 'paidAmount', 'remainingAmount', 'paymentStatus', 'paymentHistory', 'invoice', 'count', 'unit'],
-    expense: ['id', 'category', 'amount', 'date', 'time', 'payer', 'method', 'note'],
+    transaction: ['id', 'kind', 'direction', 'date', 'time', 'name', 'phone', 'type', 'weight', 'carat', 'price', 'total', 'note', 'numberRate', 'nationalId', 'cardNumber', 'sheba', 'buyExtra', 'assayNo', 'lab', 'assayCarat', 'beforeWeight', 'afterWeight', 'base', 'wage', 'profit', 'tax', 'wagePercent', 'profitPercent', 'taxPercent', 'paidAmount', 'remainingAmount', 'paymentStatus', 'paymentHistory', 'invoice', 'count', 'unit', 'editedAt'],
+    expense: ['id', 'category', 'amount', 'date', 'time', 'payer', 'method', 'note', 'editedAt'],
     cash_entry: ['id', 'direction', 'amount', 'note', 'date', 'time'],
     tombstone: ['targetRecordId', 'targetType', 'deletedAt', 'before'],
     journal: ['id', 'currency', 'debit', 'credit', 'lines', 'sourceId', 'reversalOf', 'entryDate', 'memo', 'kind', 'operation', 'reason', 'createdAt'],
@@ -491,13 +491,15 @@ function validateFinancialPayload(type, payload) {
         typeof data.date !== 'string' || data.date.length > 32 ||
         (data.direction !== undefined && !['sale', 'buy'].includes(data.direction)) ||
         (data.paidAmount !== undefined && (!Number.isSafeInteger(data.paidAmount) || data.paidAmount < 0 || data.paidAmount > data.total)) ||
+        (data.editedAt !== undefined && (typeof data.editedAt !== 'string' || data.editedAt.length > 40)) ||
         (data.id === undefined || !['string', 'number'].includes(typeof data.id))) {
       fail('invalid-argument', 'اطلاعات معامله معتبر نیست.');
     }
   } else if (type === 'expense') {
     if ((data.id === undefined || !['string', 'number'].includes(typeof data.id)) ||
         !cleanText(data.category, 120) || !Number.isSafeInteger(data.amount) || data.amount <= 0 ||
-        typeof data.date !== 'string' || data.date.length > 32) {
+        typeof data.date !== 'string' || data.date.length > 32 ||
+        (data.editedAt !== undefined && (typeof data.editedAt !== 'string' || data.editedAt.length > 40))) {
       fail('invalid-argument', 'اطلاعات هزینه معتبر نیست.');
     }
   } else if (type === 'cash_entry') {
