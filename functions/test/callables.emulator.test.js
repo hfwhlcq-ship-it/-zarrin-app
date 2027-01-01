@@ -330,28 +330,57 @@ test('server-side subscription lifecycle is enforced and platform-admin only', a
 });
 
 
-test('platform admin shop overview is claim-gated and excludes financial data', async () => {
+test('platform roles separate support read-only access from billing and owner permissions', async () => {
   const owner = await createVerifiedUser('platform-overview-owner');
   const admin = await createVerifiedUser('platform-overview-admin', { platformAdmin: true });
+  const billing = await createVerifiedUser('platform-overview-billing', { platformRole: 'billing_admin' });
+  const support = await createVerifiedUser('platform-overview-support', { platformRole: 'support_agent' });
   const outsider = await createVerifiedUser('platform-overview-outsider');
   const created = await call('createShop', owner.idToken, { name: 'Private Gold Shop' });
   assert.equal(created.status, 200, JSON.stringify(created.body));
   const shopId = created.body.result.shopId;
-
   const denied = await call('listPlatformShops', outsider.idToken, { pageSize: 50 });
-  assert.notEqual(denied.status, 200, 'ordinary signed-in users must not access the platform overview');
-
-  const listed = await call('listPlatformShops', admin.idToken, { pageSize: 50 });
-  assert.equal(listed.status, 200, JSON.stringify(listed.body));
-  const shop = listed.body.result.shops.find(row => row.shopId === shopId);
-  assert.ok(shop, 'new shop should appear in the admin overview');
-  assert.equal(shop.name, 'Private Gold Shop');
-  assert.equal(shop.plan, 'trial');
-  assert.equal(shop.subscriptionStatus, 'active');
-  assert.equal(shop.activeDeviceCount, 0);
-  for (const forbidden of ['records', 'transactions', 'balances', 'customers', 'auditLogs', 'ownerUid']) {
-    assert.equal(Object.hasOwn(shop, forbidden), false, `admin overview must not expose ${forbidden}`);
+  assert.notEqual(denied.status, 200);
+  const supportProfile = await call('getPlatformAdminProfile', support.idToken, {});
+  assert.equal(supportProfile.status, 200, JSON.stringify(supportProfile.body));
+  assert.equal(supportProfile.body.result.canManageSubscriptions, false);
+  const supportList = await call('listPlatformShops', support.idToken, { pageSize: 50 });
+  assert.equal(supportList.status, 200, JSON.stringify(supportList.body));
+  const supportShop = supportList.body.result.shops.find(row => row.shopId === shopId);
+  assert.ok(supportShop);
+  assert.equal(supportShop.plan, null);
+  const supportWrite = await call('setShopSubscription', support.idToken, {
+    shopId, plan: 'annual', status: 'active', reason: 'support must not change billing'
+  });
+  assert.notEqual(supportWrite.status, 200);
+  for (const manager of [admin, billing]) {
+    const profile = await call('getPlatformAdminProfile', manager.idToken, {});
+    assert.equal(profile.status, 200, JSON.stringify(profile.body));
+    assert.equal(profile.body.result.canManageSubscriptions, true);
+    const listed = await call('listPlatformShops', manager.idToken, { pageSize: 50 });
+    assert.equal(listed.status, 200, JSON.stringify(listed.body));
+    const shop = listed.body.result.shops.find(row => row.shopId === shopId);
+    assert.ok(shop);
+    assert.equal(shop.name, 'Private Gold Shop');
+    assert.equal(shop.plan, 'trial');
+    for (const forbidden of ['records', 'transactions', 'balances', 'customers', 'auditLogs', 'ownerUid']) {
+      assert.equal(Object.hasOwn(shop, forbidden), false);
+    }
   }
+  const activated = await call('setShopSubscription', billing.idToken, {
+    shopId, plan: 'monthly', status: 'active', reason: 'billing role activation'
+  });
+  assert.equal(activated.status, 200, JSON.stringify(activated.body));
+  const pageOne = await call('listPlatformShops', admin.idToken, { pageSize: 1 });
+  assert.equal(pageOne.status, 200, JSON.stringify(pageOne.body));
+  assert.equal(pageOne.body.result.shops.length, 1);
+  assert.ok(pageOne.body.result.nextCursor);
+  const pageTwo = await call('listPlatformShops', admin.idToken, { pageSize: 1, cursor: pageOne.body.result.nextCursor });
+  assert.equal(pageTwo.status, 200, JSON.stringify(pageTwo.body));
+  assert.notEqual(pageTwo.body.result.shops[0].shopId, pageOne.body.result.shops[0].shopId);
+  const filtered = await call('listPlatformShops', admin.idToken, { pageSize: 50, search: 'private gold', plan: 'monthly' });
+  assert.equal(filtered.status, 200, JSON.stringify(filtered.body));
+  assert.ok(filtered.body.result.shops.some(row => row.shopId === shopId));
 });
 
 test('market insights participation is opt-in and controlled only by the shop owner', async () => {
