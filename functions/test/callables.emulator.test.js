@@ -79,6 +79,26 @@ test('trusted callable lifecycle: shop, invitation, membership audit and five-de
   });
   assert.equal(revokeInviteResult.status, 200, JSON.stringify(revokeInviteResult.body));
 
+  // Tenant isolation: a user who belongs to shop A must not write into shop B.
+  const secondShop = await call('createShop', invited.idToken, { name: 'Independent Emulator Shop' });
+  assert.equal(secondShop.status, 200, JSON.stringify(secondShop.body));
+  const foreignShopId = secondShop.body.result.shopId;
+  const crossTenantWrite = await call('saveFinancialRecord', owner.idToken, {
+    shopId: foreignShopId, recordId: 'cross-tenant-record-001', recordType: 'journal',
+    operationId: 'cross-tenant-op-0001', payload: {
+      currency: 'IRR_TOMAN', debit: 100, credit: 100,
+      lines: [
+        { accountCode: 'CASH', debit: 100, credit: 0 },
+        { accountCode: 'GOLD_SALES', debit: 0, credit: 100 }
+      ]
+    }
+  });
+  assert.notEqual(crossTenantWrite.status, 200, 'a member of another shop must not write financial records');
+  const crossTenantShopUpdate = await call('updateShop', owner.idToken, {
+    shopId: foreignShopId, change: { name: 'Unauthorized Rename' }
+  });
+  assert.notEqual(crossTenantShopUpdate.status, 200, 'a member of another shop must not change shop settings');
+
   const shopUpdate = await call('updateShop', owner.idToken, {
     shopId, change: { name: 'Zarrin Emulator Shop Updated', phone: '+3580000000' }
   });
