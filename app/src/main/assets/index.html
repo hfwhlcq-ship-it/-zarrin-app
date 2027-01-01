@@ -160,7 +160,7 @@ hr{border:0;border-top:1px solid #3c434b}
 <hr><div class="small" id="cloudStatus">برای همگام‌سازی، ابتدا وارد حساب Google شوید و فروشگاه را انتخاب کنید.</div>
 <button class="primary" onclick="syncCloudRecords()">همگام‌سازی اطلاعات مالی با فروشگاه</button>
 <hr><div class="notice-card" id="shopDevicesCard"><b>📱 مدیریت دستگاه‌های فروشگاه</b>
-<p class="small">فهرست دستگاه‌های ثبت‌شده، نسخه برنامه و آخرین فعالیت را ببینید. علامت‌گذاری لغوشده، رکورد ثبت دستگاه را غیرفعال می‌کند؛ قطع قطعی همگام‌سازی دستگاه‌های قبلاً واردشده هنوز به اتصال شناسه دستگاه به همه درخواست‌های مالی نیاز دارد.</p>
+<p class="small">فهرست دستگاه‌های ثبت‌شده، نام گوشی، نسخه برنامه و آخرین فعالیت را ببینید. هنگام اولین همگام‌سازی مجاز، دستگاه به‌صورت خودکار ثبت می‌شود؛ برای نصب مجدد یا گوشی جایگزین، ابتدا دستگاه قبلی را با تأیید مالک لغو کنید.</p>
 <div class="actions"><button class="primary" onclick="registerThisDevice()">ثبت همین دستگاه</button><button class="light" onclick="loadShopDevices()">به‌روزرسانی فهرست دستگاه‌ها</button></div>
 <div id="shopDevicesResult" class="result">برای مشاهده دستگاه‌ها، وارد حساب فروشگاه شوید.</div>
 </div>
@@ -581,7 +581,10 @@ async function syncCloudRecords(){
   {type:'stock_movement',get:()=>stockMovements,set:v=>stockMovements=v}
  ];
  try{
-  setCloudStatus('در حال دریافت اطلاعات مشترک...');const remote=await loadNativeRecords(cloudShopId);
+  setCloudStatus('در حال بررسی و ثبت امن این دستگاه برای همگام‌سازی...');
+  await callRegisterCurrentDevice(cloudShopId);
+  setCloudStatus('دستگاه تأیید شد؛ در حال دریافت اطلاعات مشترک...');
+  const remote=await loadNativeRecords(cloudShopId);
   if(!Array.isArray(remote))throw new Error('پاسخ اطلاعات ابری معتبر نیست');
   let pulled=0,pushed=0,conflicts=0;const conflictIds=new Set();
   const addConflict=id=>{if(!conflictIds.has(id)){conflictIds.add(id);conflicts++}};
