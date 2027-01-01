@@ -249,6 +249,10 @@ test('trusted callable lifecycle: shop, invitation, membership audit and five-de
     shopId: deviceLimitShopId, slotId: slots[0]
   });
   assert.equal(revoke.status, 200, JSON.stringify(revoke.body));
+  const releasedSlot = await call('releaseRevokedDeviceSlot', owner.idToken, {
+    shopId: deviceLimitShopId, slotId: slots[0], reason: 'تعویض دستگاه آزمایشی'
+  });
+  assert.equal(releasedSlot.status, 200, JSON.stringify(releasedSlot.body));
   const replacement = await call('registerDevice', owner.idToken, {
     shopId: deviceLimitShopId, deviceKey: crypto.randomUUID() + crypto.randomUUID(), appVersion: 'test'
   });
@@ -393,11 +397,12 @@ test('only the shop owner can release a revoked device slot for replacement', as
   const invite = await call('createInvite', owner.idToken, {
     shopId, email: staff.email, permissions: {
       'records.read_all': true, 'records.create': true, 'records.update': true,
-      'accounting.post': true, 'audit.read': true
+      'accounting.post': true, 'audit.read': true,
+      'devices.register': true, 'devices.heartbeat': true
     }
   });
   assert.equal(invite.status, 200, JSON.stringify(invite.body));
-  const accepted = await call('acceptInvite', staff.idToken, { inviteId: invite.body.result.inviteId });
+  const accepted = await call('acceptInvite', staff.idToken, { shopId, inviteId: invite.body.result.inviteId });
   assert.equal(accepted.status, 200, JSON.stringify(accepted.body));
   const registered = await call('registerDevice', owner.idToken, {
     shopId, deviceKey: 'replace-device-key-owner-123456', appVersion: 'test'
