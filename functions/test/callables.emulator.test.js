@@ -395,6 +395,19 @@ test('platform owner can inspect and revoke or restore shop devices with audit r
     shopId, deviceKey: 'platform-device-key-123456789', appVersion: '1.2.3'
   });
   assert.equal(registered.status, 200, JSON.stringify(registered.body));
+  const supportSummary = await call('getPlatformShopSupportSummary', support.idToken, { shopId });
+  assert.equal(supportSummary.status, 200, JSON.stringify(supportSummary.body));
+  assert.equal(supportSummary.body.result.memberCount, 1);
+  assert.equal(supportSummary.body.result.activeMemberCount, 1);
+  assert.equal(Object.hasOwn(supportSummary.body.result, 'plan'), false);
+  for (const forbidden of ['members', 'ownerUid', 'email', 'uid', 'records', 'customers']) {
+    assert.equal(Object.hasOwn(supportSummary.body.result, forbidden), false);
+  }
+  const ownerSummary = await call('getPlatformShopSupportSummary', platformOwner.idToken, { shopId });
+  assert.equal(ownerSummary.status, 200, JSON.stringify(ownerSummary.body));
+  assert.equal(ownerSummary.body.result.plan, 'trial');
+  const outsiderSummary = await call('getPlatformShopSupportSummary', (await createVerifiedUser('platform-summary-outsider')).idToken, { shopId });
+  assert.notEqual(outsiderSummary.status, 200);
   const deniedBilling = await call('listPlatformShopDevices', billing.idToken, { shopId });
   assert.notEqual(deniedBilling.status, 200);
   const deniedSupport = await call('listPlatformShopDevices', support.idToken, { shopId });
