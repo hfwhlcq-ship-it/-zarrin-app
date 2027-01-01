@@ -146,6 +146,13 @@ test('trusted callable lifecycle: shop, invitation, membership audit and five-de
   const accepted = await call('acceptInvite', invited.idToken, { shopId, inviteId });
   assert.equal(accepted.status, 200, JSON.stringify(accepted.body));
   assert.equal(accepted.body.result.accepted, true);
+  const memberDirectory = await call('listShopMembers', owner.idToken, { shopId });
+  assert.equal(memberDirectory.status, 200, JSON.stringify(memberDirectory.body));
+  assert.equal(memberDirectory.body.result.members.length, 2);
+  assert.ok(memberDirectory.body.result.members.some(member => member.uid === invited.uid && member.email === invited.email));
+  assert.equal(Object.hasOwn(memberDirectory.body.result.members[0], 'deviceKey'), false);
+  const memberDirectoryDenied = await call('listShopMembers', invited.idToken, { shopId });
+  assert.notEqual(memberDirectoryDenied.status, 200, 'members without members.read must not enumerate shop users');
   const duplicateMemberInvite = await call('createInvite', owner.idToken, {
     shopId, email: invited.email, permissions: { 'records.read_all': true }
   });
