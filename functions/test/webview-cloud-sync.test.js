@@ -7,22 +7,22 @@ const path = require('node:path');
 const root = path.resolve(__dirname, '../..');
 const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 
-test('Android exposes only the intended authenticated Firebase callables', () => {
+test('Android exposes authenticated device-gated Firebase callables', () => {
   const java = read('app/src/main/java/com/zarrin/app/MainActivity.java');
   const gradle = read('app/build.gradle');
-  assert.match(gradle, /com\.google\.firebase:firebase-functions/);
-  assert.match(java, /FirebaseFunctions\.getInstance\(\)/);
+  assert.match(gradle, /com\\.google\\.firebase:firebase-functions/);
+  assert.match(java, /FirebaseFunctions\\.getInstance\\(\\)/);
   assert.match(java, /"createShop".*"updateShop".*"createInvite"/s);
   assert.match(java, /"acceptInvite".*"updateMemberAccess".*"saveFinancialRecord"/s);
+  assert.match(java, /"loadShopAudit"/);
   assert.match(java, /loadShopRecords/);
-  assert.match(java, /loadShopAudit/);
-  assert.match(java, /query\.limit\(200\)\.get\(\)/);
-  assert.match(java, /query\.startAfter\(/);
-  assert.match(java, /orderBy\("createdAt", Query\.Direction\.DESCENDING\)[\s\S]*limit\(100\)/);
-  assert.match(java, /FirebaseFirestore\.getInstance\(\)/);
-  assert.match(java, /firebaseAuth\.getCurrentUser\(\) == null/);
+  assert.match(java, /device_slot_/);
+  assert.match(java, /"saveFinancialRecord".equals\\(name\\) \\|\\| "loadShopRecords".equals\\(name\\) \\|\\| "loadShopAudit".equals\\(name\\)/);
+  assert.match(java, /firebaseAuth\\.getCurrentUser\\(\\) == null/);
+  const backend = read('functions/index.js');
+  assert.match(backend, /exports\\.loadShopAudit = onCall/);
+  assert.match(backend, /deviceSnap\\.data\\(\\)\\.deviceKey !== deviceKey/);
 });
-
 test('WebView has an explicit shop onboarding, invitation and cloud sync path', () => {
   const html = read('app/src/main/assets/index.html');
   assert.match(html, /function createCloudShop\(\)/);
