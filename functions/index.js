@@ -398,7 +398,18 @@ exports.listShopMembers = onCall(async (request) => {
       updatedAt: data.updatedAt instanceof Timestamp ? data.updatedAt.toMillis() : 0
     };
   });
-  return { members, hasMore: snapshot.size === 100, nextAfter: snapshot.size === 100 ? snapshot.docs[snapshot.docs.length - 1].id : null };
+  const actorPermissions = actorSnap.data().permissions || {};
+  return {
+    members,
+    capabilities: {
+      canUpdatePermissions: actorPermissions['members.update_permissions'] === true,
+      grantablePermissions: Object.keys(OWNER_PERMISSIONS).filter(key => actorPermissions[key] === true),
+      canUpdateRole: actorPermissions['members.update_role'] === true,
+      canSuspend: actorPermissions['members.suspend'] === true
+    },
+    hasMore: snapshot.size === 100,
+    nextAfter: snapshot.size === 100 ? snapshot.docs[snapshot.docs.length - 1].id : null
+  };
 });
 
 exports.updateMemberAccess = onCall(async (request) => {
@@ -424,10 +435,18 @@ exports.updateMemberAccess = onCall(async (request) => {
     let changed = false;
     if (change.permissions !== undefined) {
       if (actorPerms['members.update_permissions'] !== true) fail('permission-denied', 'اجازه تغییر مجوزها را ندارید.');
-      after.permissions = validatePermissions(change.permissions);
-      if (!canGrantPermissions(actorPerms, after.permissions)) {
-        fail('permission-denied', 'نمی‌توانید مجوزی بالاتر از دسترسی خودتان اعطا کنید.');
+      const requestedPermissions = validatePermissions(change.permissions);
+      const mergedPermissions = { ...(before.permissions || {}) };
+      for (const [permission, enabled] of Object.entries(requestedPermissions)) {
+        if (actorPerms[permission] !== true) {
+          fail('permission-denied', 'فقط می‌توانید مجوزهایی را تغییر دهید که خودتان اختیار اعطای آن را دارید.');
+        }
+        if (enabled === true && actorPerms[permission] !== true) {
+          fail('permission-denied', 'نمی‌توانید مجوزی بالاتر از دسترسی خودتان اعطا کنید.');
+        }
+        mergedPermissions[permission] = enabled;
       }
+      after.permissions = mergedPermissions;
       changed = JSON.stringify(after.permissions) !== JSON.stringify(before.permissions || {});
     }
     if (change.role !== undefined) {
