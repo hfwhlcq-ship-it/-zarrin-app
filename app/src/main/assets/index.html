@@ -161,7 +161,7 @@ hr{border:0;border-top:1px solid #3c434b}
 <button class="primary" onclick="syncCloudRecords()">همگام‌سازی اطلاعات مالی با فروشگاه</button>
 <hr><div class="notice-card" id="shopDevicesCard"><b>📱 مدیریت دستگاه‌های فروشگاه</b>
 <p class="small">فهرست دستگاه‌های ثبت‌شده، نسخه برنامه و آخرین فعالیت را ببینید. علامت‌گذاری لغوشده، رکورد ثبت دستگاه را غیرفعال می‌کند؛ قطع قطعی همگام‌سازی دستگاه‌های قبلاً واردشده هنوز به اتصال شناسه دستگاه به همه درخواست‌های مالی نیاز دارد.</p>
-<button class="light" onclick="loadShopDevices()">به‌روزرسانی فهرست دستگاه‌ها</button>
+<div class="actions"><button class="primary" onclick="registerThisDevice()">ثبت همین دستگاه</button><button class="light" onclick="loadShopDevices()">به‌روزرسانی فهرست دستگاه‌ها</button></div>
 <div id="shopDevicesResult" class="result">برای مشاهده دستگاه‌ها، وارد حساب فروشگاه شوید.</div>
 </div>
 <div class="notice-card" id="marketInsightsCard"><b>📊 تحلیل بازار زرین</b>
@@ -434,6 +434,25 @@ async function loadMarketInsights(){
    item.appendChild(label);item.appendChild(details);root.appendChild(item);
   });
  }catch(error){root.textContent='دریافت آمار ناموفق بود: '+error.message}
+}
+function callRegisterCurrentDevice(shopId){
+ return new Promise((resolve,reject)=>{
+  if(!window.ZarrinNative||!ZarrinNative.registerCurrentDevice){reject(new Error('ثبت دستگاه در این نسخه اندروید در دسترس نیست.'));return}
+  const id='zarrin-'+Date.now()+'-'+(++nativeCallSequence);nativeCalls[id]={resolve,reject};
+  try{ZarrinNative.registerCurrentDevice(shopId,'',id)}
+  catch(error){delete nativeCalls[id];reject(error)}
+ })
+}
+async function registerThisDevice(){
+ const root=$('shopDevicesResult');
+ if(zarrinAuthState.status!=='signed_in'){root.textContent='ابتدا با Gmail وارد شوید.';return}
+ if(!cloudShopId){root.textContent='ابتدا شناسه فروشگاه ابری را ثبت کنید.';return}
+ root.textContent='در حال ثبت این دستگاه...';
+ try{
+  const result=await callRegisterCurrentDevice(cloudShopId);
+  root.textContent=result.alreadyRegistered?'این دستگاه قبلاً ثبت شده است.':'این دستگاه با موفقیت ثبت شد.';
+  await loadShopDevices();
+ }catch(error){root.textContent='ثبت دستگاه انجام نشد: '+error.message}
 }
 async function loadShopDevices(){
  const root=$('shopDevicesResult');
