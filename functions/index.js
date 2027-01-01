@@ -558,6 +558,52 @@ exports.revokeDevice = onCall(async (request) => {
 });
 
 
+exports.restoreDevice = onCall(async (request) => {
+  const actor = requireAuth(request);
+  const shopId = cleanText(request.data?.shopId, 128);
+  const slotId = cleanText(request.data?.slotId, 32);
+  if (!shopId || !DEVICE_SLOTS.includes(slotId)) fail('invalid-argument', 'شناسه فروشگاه یا دستگاه معتبر نیست.');
+  const shopRef = db.doc(`shops/${shopId}`);
+  const memberRef = db.doc(`shops/${shopId}/members/${actor.uid}`);
+  const slotRefs = DEVICE_SLOTS.map(id => db.doc(`shops/${shopId}/deviceSlots/${id}`));
+  await db.runTransaction(async tx => {
+    const [shopSnap, memberSnap, ...slotSnaps] = await Promise.all([
+      tx.get(shopRef), tx.get(memberRef), ...slotRefs.map(ref => tx.get(ref))
+    ]);
+    if (!shopSnap.exists || shopSnap.data().status !== 'active') fail('not-found', 'فروشگاه فعال پیدا نشد.');
+    const entitlement = assertShopEntitlement(shopSnap.data());
+    if (shopSnap.data().ownerUid !== actor.uid || !memberSnap.exists ||
+        memberSnap.data().status !== 'active' || memberSnap.data().permissions?.['devices.revoke'] !== true) {
+      fail('permission-denied', 'فعال‌سازی مجدد دستگاه فقط با دسترسی مالک فروشگاه امکان‌پذیر است.');
+    }
+    const index = DEVICE_SLOTS.indexOf(slotId);
+    const target = slotSnaps[index];
+    if (!target.exists || target.data().status !== 'revoked') {
+      fail('failed-precondition', 'این دستگاه در وضعیت لغوشده نیست.');
+    }
+    const activeCount = slotSnaps.filter((snap, i) => i !== index && snap.exists && snap.data().status === 'active').length;
+    if (activeCount >= entitlement.deviceLimit) fail('resource-exhausted', 'ظرفیت دستگاه‌های اشتراک تکمیل است.');
+    const before = target.data();
+    const audit = auditRef(shopId);
+    const operationId = crypto.randomUUID();
+    const after = {
+      ...before, status: 'active', reactivatedAt: FieldValue.serverTimestamp(),
+      reactivatedBy: actor.uid, revision: Number(before.revision || 1) + 1,
+      operationId, lastAuditId: audit.id
+    };
+    tx.update(slotRefs[index], {
+      status: 'active', reactivatedAt: after.reactivatedAt, reactivatedBy: actor.uid,
+      revokedAt: FieldValue.delete(), revokedBy: FieldValue.delete(),
+      revision: after.revision, operationId, lastAuditId: audit.id
+    });
+    tx.create(audit, auditData({
+      shopId, actorUid: actor.uid, actorEmail: actor.email, entityId: slotId,
+      operation: 'device_reactivated', before, after, operationId
+    }));
+  });
+  return { restored: true };
+});
+
 const FINANCIAL_RECORD_TYPES = new Set(['transaction', 'expense', 'cash_entry', 'tombstone', 'journal', 'stock_movement', 'settlement', 'account']);
 
 function validateFinancialPayload(type, payload) {
