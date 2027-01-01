@@ -51,18 +51,17 @@ test('trusted backend accepts validated shared financial record types', () => {
 
 test('Firestore keeps shared financial record access behind active membership permissions', () => {
   const rules = read('firestore.rules');
-  assert.match(rules, /function canReadRecord\(shopId\)/);
-  assert.match(rules, /permissionEnabledByDefault\(shopId, 'records\.read_all'\)/);
-  assert.match(rules, /hasPermission\(shopId, 'accounting\.post'\)/);
-  assert.match(rules, /'tombstone'/);
-  assert.match(rules, /request\.resource\.data\.actorEmail == request\.auth\.token\.email/);
-  assert.match(rules, /allow delete: if false/);
+  assert.match(rules, /match \/records\/\{recordId\} \{\s*allow read, create, update, delete: if false;/);
+  assert.match(rules, /match \/operationReceipts\/\{operationId\} \{\s*allow read, create, update, delete: if false;/);
+  assert.match(rules, /match \/auditLogs\/\{auditId\} \{\s*allow read, create, update, delete: if false;/);
+  assert.match(rules, /match \/deviceSlots\/\{slotId\} \{\s*\/\/ Device credentials are never readable by clients/);
+  assert.match(rules, /match \/marketInsightBuckets\/\{bucketId\} \{\s*allow read, write: if false;/);
 });
 
 test('financial payload validator accepts the shared record contracts and rejects malformed values', () => {
   const backend = read('functions/index.js');
   const start = backend.indexOf('const FINANCIAL_RECORD_TYPES');
-  const end = backend.indexOf('exports.saveFinancialRecord', start);
+  const end = backend.indexOf('\n\nfunction marketBucketId', start);
   assert.ok(start >= 0 && end > start, 'financial validator must be present');
   const context = {
     exports: {},
