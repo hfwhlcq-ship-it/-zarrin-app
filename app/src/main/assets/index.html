@@ -160,7 +160,7 @@ hr{border:0;border-top:1px solid #3c434b}
 <hr><div class="small" id="cloudStatus">برای همگام‌سازی، ابتدا وارد حساب Google شوید و فروشگاه را انتخاب کنید.</div>
 <button class="primary" onclick="syncCloudRecords()">همگام‌سازی اطلاعات مالی با فروشگاه</button>
 <hr><div class="notice-card" id="shopDevicesCard"><b>📱 مدیریت دستگاه‌های فروشگاه</b>
-<p class="small">دستگاه‌های متصل به فروشگاه و ظرفیت اشتراک را ببینید. لغو دسترسی، اتصال همان دستگاه را غیرفعال می‌کند؛ برای اتصال دوباره باید مجدداً ثبت شود.</p>
+<p class="small">فهرست دستگاه‌های ثبت‌شده، نسخه برنامه و آخرین فعالیت را ببینید. علامت‌گذاری لغوشده، رکورد ثبت دستگاه را غیرفعال می‌کند؛ قطع قطعی همگام‌سازی دستگاه‌های قبلاً واردشده هنوز به اتصال شناسه دستگاه به همه درخواست‌های مالی نیاز دارد.</p>
 <button class="light" onclick="loadShopDevices()">به‌روزرسانی فهرست دستگاه‌ها</button>
 <div id="shopDevicesResult" class="result">برای مشاهده دستگاه‌ها، وارد حساب فروشگاه شوید.</div>
 </div>
@@ -457,7 +457,7 @@ async function loadShopDevices(){
    details.textContent=device.slotId+' | '+status+' | نسخه برنامه: '+(device.appVersion||'نامشخص')+' | آخرین فعالیت: '+lastSeen;
    row.appendChild(details);
    if(device.status==='active'){
-    const revoke=document.createElement('button');revoke.className='danger';revoke.textContent='لغو دسترسی این دستگاه';
+    const revoke=document.createElement('button');revoke.className='danger';revoke.textContent='علامت‌گذاری دستگاه به‌عنوان لغوشده';
     revoke.addEventListener('click',()=>revokeShopDevice(device.slotId));
     row.appendChild(revoke);
    }
@@ -466,7 +466,7 @@ async function loadShopDevices(){
  }catch(error){root.textContent='دریافت دستگاه‌ها ناموفق بود: '+error.message}
 }
 async function revokeShopDevice(slotId){
- if(!confirm('دسترسی این دستگاه لغو شود؟ این کار از اتصال بعدی آن به فروشگاه جلوگیری می‌کند.'))return;
+ if(!confirm('رکورد این دستگاه به وضعیت لغوشده تغییر کند؟ توجه: این اقدام به‌تنهایی نشست فعال یا همگام‌سازی قبلی را قطع نمی‌کند.'))return;
  const root=$('shopDevicesResult');
  try{
   await callNativeFunction('revokeDevice',{shopId:cloudShopId,slotId});
