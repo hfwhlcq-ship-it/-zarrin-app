@@ -149,6 +149,21 @@ test('trusted callable lifecycle: shop, invitation, membership audit and five-de
   const memberDirectory = await call('listShopMembers', owner.idToken, { shopId });
   assert.equal(memberDirectory.status, 200, JSON.stringify(memberDirectory.body));
   assert.equal(memberDirectory.body.result.members.length, 2);
+  assert.equal(memberDirectory.body.result.capabilities.canUpdatePermissions, true);
+  assert.ok(memberDirectory.body.result.capabilities.grantablePermissions.includes('records.update'));
+  const permissionPatch = await call('updateMemberAccess', owner.idToken, {
+    shopId, targetUid: invited.uid, change: { permissions: { 'records.update': false } }
+  });
+  assert.equal(permissionPatch.status, 200, JSON.stringify(permissionPatch.body));
+  const updatedDirectory = await call('listShopMembers', owner.idToken, { shopId });
+  assert.equal(updatedDirectory.status, 200, JSON.stringify(updatedDirectory.body));
+  const updatedInvitedMember = updatedDirectory.body.result.members.find(member => member.uid === invited.uid);
+  assert.equal(updatedInvitedMember.permissions['records.update'], false,
+    'permission editor must persist a targeted permission patch without dropping unrelated grants');
+  const deniedEscalation = await call('updateMemberAccess', invited.idToken, {
+    shopId, targetUid: owner.uid, change: { permissions: { 'records.update': true } }
+  });
+  assert.notEqual(deniedEscalation.status, 200, 'a member cannot change the owner permissions or escalate access');
   const invalidMemberCursor = await call('listShopMembers', owner.idToken, { shopId, afterId: 'missing-member-cursor' });
   assert.notEqual(invalidMemberCursor.status, 200, 'unknown member cursors must be rejected');
   assert.ok(memberDirectory.body.result.members.some(member => member.uid === invited.uid && member.email === invited.email));
