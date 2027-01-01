@@ -626,13 +626,17 @@ function addMarketMetrics(target, contribution, sign) {
   for (const [key, value] of Object.entries(marketMetrics(contribution, sign))) target[key] = (target[key] || 0) + value;
 }
 
+
 async function applyMarketRecordChange(tx, shopId, recordId, before, after, enabled) {
-  let previous = marketInsights.deriveMarketContribution({ recordId, record: before, enabled: enabled && before?.type === 'transaction' });
+  const contributionKey = crypto.createHash('sha256').update(String(recordId)).digest('hex');
+  const ledgerRef = db.doc(`shops/${shopId}/marketInsightsContributions/${contributionKey}`);
+  const ledgerSnap = await tx.get(ledgerRef);
+  const previous = ledgerSnap.exists ? ledgerSnap.data() : null;
   const next = marketInsights.deriveMarketContribution({ recordId, record: after, enabled: enabled && after?.type === 'transaction' });
-  let previousId = previous ? marketBucketId(previous) : null;
+  const previousId = previous ? marketBucketId(previous) : null;
   const nextId = next ? marketBucketId(next) : null;
-  const initialIds = [...new Set([previousId, nextId].filter(Boolean))];
-  const refs = new Map(initialIds.map(id => [id, {
+  const ids = [...new Set([previousId, nextId].filter(Boolean))];
+  const refs = new Map(ids.map(id => [id, {
     shop: db.doc(`shops/${shopId}/marketInsightsBuckets/${id}`),
     global: db.doc(`marketInsightBuckets/${id}`)
   }]));
@@ -641,14 +645,6 @@ async function applyMarketRecordChange(tx, shopId, recordId, before, after, enab
     const [shopSnap, globalSnap] = await Promise.all([tx.get(pair.shop), tx.get(pair.global)]);
     snapshots.set(id, { shop: shopSnap, global: globalSnap });
   }
-  // Existing transactions predate participation. Only subtract a previous
-  // contribution if this shop's private bucket proves it was already counted.
-  if (previous && !snapshots.get(previousId)?.shop.exists) {
-    previous = null;
-    previousId = null;
-  }
-  const ids = [...new Set([previousId, nextId].filter(Boolean))];
-  if (!ids.length) return;
   const deltas = new Map(ids.map(id => [id, { count: 0, amountToman: 0, saleCount: 0, saleAmountToman: 0, buyCount: 0, buyAmountToman: 0 }]));
   if (previous) addMarketMetrics(deltas.get(previousId), previous, -1);
   if (next) addMarketMetrics(deltas.get(nextId), next, 1);
@@ -686,6 +682,8 @@ async function applyMarketRecordChange(tx, shopId, recordId, before, after, enab
     if (globalPatch.count < 0 || globalPatch.distinctShopCount < 0) fail('internal', 'تجمیع آمار بازار ناسازگار است.');
     tx.set(pair.global, globalPatch);
   }
+  if (next) tx.set(ledgerRef, next);
+  else if (ledgerSnap.exists) tx.delete(ledgerRef);
 }
 
 exports.saveFinancialRecord = onCall(async (request) => {
@@ -742,6 +740,9 @@ exports.saveFinancialRecord = onCall(async (request) => {
       revision, operationId, lastAuditId: audit.id
     };
     await applyMarketRecordChange(tx, shopId, recordId, before, after, shopSnap.data().marketInsights?.enabled === true);
+    if (recordType === 'tombstone' && data.targetType === 'transaction') {
+      await applyMarketRecordChange(tx, shopId, data.targetRecordId, null, null, false);
+    }
     if (before) tx.update(recordRef, after);
     else tx.create(recordRef, after);
 
