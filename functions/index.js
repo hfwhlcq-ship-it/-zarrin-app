@@ -907,6 +907,9 @@ exports.setMarketInsightsParticipation = onCall(async (request) => {
       fail('not-found', 'فروشگاه فعال پیدا نشد.');
     }
     assertShopEntitlement(shopSnap.data());
+    if (consent.enabled && shopSnap.data().marketInsights?.cleanupPending === true) {
+      fail('failed-precondition', 'پاک‌سازی مشارکت قبلی هنوز کامل نشده است.');
+    }
     if (!memberSnap.exists || memberSnap.data().status !== 'active' ||
         memberSnap.data().role !== 'owner' || shopSnap.data().ownerUid !== actor.uid) {
       fail('permission-denied', 'فقط مالک اصلی فروشگاه می‌تواند مشارکت در تحلیل بازار را تغییر دهد.');
@@ -916,6 +919,7 @@ exports.setMarketInsightsParticipation = onCall(async (request) => {
     };
     const after = {
       enabled: consent.enabled,
+      cleanupPending: consent.enabled === false,
       consentVersion: consent.consentVersion,
       updatedAt: FieldValue.serverTimestamp(),
       updatedBy: actor.uid
@@ -935,5 +939,31 @@ exports.setMarketInsightsParticipation = onCall(async (request) => {
       before, after, operationId
     }));
   });
-  return { enabled: consent.enabled, consentVersion: consent.consentVersion };
+  if (consent.enabled === false) {
+    const localBuckets = await db.collection(`shops/${shopId}/marketInsightsBuckets`).get();
+    for (const localDoc of localBuckets.docs) {
+      const globalRef = db.doc(`marketInsightBuckets/${localDoc.id}`);
+      await db.runTransaction(async tx => {
+        const [localSnap, globalSnap] = await Promise.all([tx.get(localDoc.ref), tx.get(globalRef)]);
+        if (!localSnap.exists) return;
+        const local = localSnap.data();
+        if (globalSnap.exists) {
+          const global = globalSnap.data();
+          tx.set(globalRef, {
+            count: Math.max(0, Number(global.count || 0) - Number(local.count || 0)),
+            amountToman: Math.max(0, Number(global.amountToman || 0) - Number(local.amountToman || 0)),
+            saleCount: Math.max(0, Number(global.saleCount || 0) - Number(local.saleCount || 0)),
+            saleAmountToman: Math.max(0, Number(global.saleAmountToman || 0) - Number(local.saleAmountToman || 0)),
+            buyCount: Math.max(0, Number(global.buyCount || 0) - Number(local.buyCount || 0)),
+            buyAmountToman: Math.max(0, Number(global.buyAmountToman || 0) - Number(local.buyAmountToman || 0)),
+            distinctShopCount: Math.max(0, Number(global.distinctShopCount || 0) - 1),
+            updatedAt: FieldValue.serverTimestamp()
+          });
+        }
+        tx.delete(localDoc.ref);
+      });
+    }
+    await shopRef.update({ 'marketInsights.cleanupPending': false, 'marketInsights.cleanedAt': FieldValue.serverTimestamp() });
+  }
+  return { enabled: consent.enabled, consentVersion: consent.consentVersion, cleanupComplete: consent.enabled === false };
 });
