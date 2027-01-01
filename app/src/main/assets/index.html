@@ -577,16 +577,18 @@ async function createCloudInvite(){
  try{setCloudStatus('در حال ساخت دعوت‌نامه...');const result=await callNativeFunction('createInvite',{shopId:cloudShopId,email,permissions});$('inviteResult').textContent='شناسه دعوت‌نامه: '+result.inviteId+' | شناسه فروشگاه: '+cloudShopId;setCloudStatus('دعوت‌نامه ساخته شد؛ شناسه‌ها را فقط برای عضو موردنظر ارسال کنید.')}
  catch(error){setCloudStatus('خطا: '+error.message);alert(error.message)}
 }
-async function loadCloudMembers(){
+async function loadCloudMembers(afterId=''){
  const root=$('cloudMembersResult');
  if(zarrinAuthState.status!=='signed_in'){root.textContent='ابتدا با Gmail وارد شوید.';return}
- if(!cloudShopId){root.textContent='ابتدا شناسه فروشگاه را ثبت کنید.';return}
- root.textContent='در حال دریافت فهرست اعضا...';
+ if(!cloudShopId){root.textContent='ابتدا شناسه فروشگاه را ثبت کنید';return}
+ if(!afterId)root.textContent='در حال دریافت فهرست اعضا...';
  try{
-  const result=await callNativeFunction('listShopMembers',{shopId:cloudShopId});
-  root.textContent='';
+  const result=await callNativeFunction('listShopMembers',{shopId:cloudShopId,afterId});
+  if(!afterId)root.textContent='';
+  const oldNext=root.querySelector('[data-members-next]');
+  if(oldNext)oldNext.remove();
   const members=Array.isArray(result.members)?result.members:[];
-  if(!members.length){root.textContent='عضوی ثبت نشده است.';return}
+  if(!members.length&&!afterId){root.textContent='عضوی ثبت نشده است.';return}
   members.forEach(member=>{
    const row=document.createElement('div');row.className='item';
    const details=document.createElement('div');details.className='small';
@@ -603,7 +605,10 @@ async function loadCloudMembers(){
    }
    root.appendChild(row);
   });
-  if(result.hasMore){const more=document.createElement('p');more.className='small';more.textContent='نمایش به ۱۰۰ عضو نخست محدود شده است؛ صفحه‌بندی اعضای بیشتر در مرحله بعد اضافه می‌شود.';root.appendChild(more)}
+  if(result.hasMore&&result.nextAfter){
+   const more=document.createElement('button');more.className='light';more.textContent='نمایش اعضای بعدی';more.dataset.membersNext='true';
+   more.addEventListener('click',()=>loadCloudMembers(result.nextAfter));root.appendChild(more);
+  }
  }catch(error){root.textContent='دریافت اعضا ناموفق بود: '+error.message}
 }
 async function changeCloudMemberStatus(targetUid,status){
