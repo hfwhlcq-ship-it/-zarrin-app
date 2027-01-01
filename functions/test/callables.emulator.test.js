@@ -166,6 +166,51 @@ test('trusted callable lifecycle: shop, invitation, membership audit and five-de
   assert.notEqual(deniedEscalation.status, 200, 'a member cannot change the owner permissions or escalate access');
   const invalidMemberCursor = await call('listShopMembers', owner.idToken, { shopId, afterId: 'missing-member-cursor' });
   assert.notEqual(invalidMemberCursor.status, 200, 'unknown member cursors must be rejected');
+
+  // Exact page-size and page-size-plus-one cases must not produce an empty phantom page.
+  async function seedMemberPaginationShop(extraMembers, label) {
+    const createdShop = await call('createShop', owner.idToken, { name: label });
+    assert.equal(createdShop.status, 200, JSON.stringify(createdShop.body));
+    const paginationShopId = createdShop.body.result.shopId;
+    const batch = adminDb.batch();
+    const createdAt = Timestamp.fromMillis(1700000000000);
+    for (let index = 0; index < extraMembers; index++) {
+      const uid = `pagination-${extraMembers}-${String(index).padStart(3, '0')}`;
+      const memberRef = adminDb.doc(`shops/${paginationShopId}/members/${uid}`);
+      batch.create(memberRef, {
+        uid, email: `${uid}@example.test`, role: 'member', status: 'active',
+        permissions: { 'records.read_all': true }, createdAt, updatedAt: createdAt
+      });
+    }
+    await batch.commit();
+    return paginationShopId;
+  }
+  const exactlyFullShopId = await seedMemberPaginationShop(99, 'Exactly One Hundred Members');
+  const exactlyFullPage = await call('listShopMembers', owner.idToken, { shopId: exactlyFullShopId });
+  assert.equal(exactlyFullPage.status, 200, JSON.stringify(exactlyFullPage.body));
+  assert.equal(exactlyFullPage.body.result.members.length, 100);
+  assert.equal(exactlyFullPage.body.result.hasMore, false,
+    'exactly 100 members must not advertise an empty next page');
+  assert.equal(exactlyFullPage.body.result.nextAfter, null);
+
+  const overflowShopId = await seedMemberPaginationShop(100, 'One Hundred And One Members');
+  const overflowFirstPage = await call('listShopMembers', owner.idToken, { shopId: overflowShopId });
+  assert.equal(overflowFirstPage.status, 200, JSON.stringify(overflowFirstPage.body));
+  assert.equal(overflowFirstPage.body.result.members.length, 100);
+  assert.equal(overflowFirstPage.body.result.hasMore, true);
+  assert.ok(overflowFirstPage.body.result.nextAfter);
+  const overflowSecondPage = await call('listShopMembers', owner.idToken, {
+    shopId: overflowShopId, afterId: overflowFirstPage.body.result.nextAfter
+  });
+  assert.equal(overflowSecondPage.status, 200, JSON.stringify(overflowSecondPage.body));
+  assert.equal(overflowSecondPage.body.result.members.length, 1);
+  assert.equal(overflowSecondPage.body.result.hasMore, false);
+  assert.equal(overflowSecondPage.body.result.nextAfter, null);
+  const paginatedIds = [
+    ...overflowFirstPage.body.result.members.map(member => member.uid),
+    ...overflowSecondPage.body.result.members.map(member => member.uid)
+  ];
+  assert.equal(new Set(paginatedIds).size, 101, 'cursor pagination must not duplicate or skip members');
   assert.ok(memberDirectory.body.result.members.some(member => member.uid === invited.uid && member.email === invited.email));
   assert.equal(Object.hasOwn(memberDirectory.body.result.members[0], 'deviceKey'), false);
   const memberDirectoryDenied = await call('listShopMembers', invited.idToken, { shopId });
