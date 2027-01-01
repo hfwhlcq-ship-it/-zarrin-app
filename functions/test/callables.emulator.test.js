@@ -44,7 +44,7 @@ const testDeviceCredentials = new Map();
 
 async function call(name, idToken, data) {
   let payload = { ...data };
-  if (name === 'saveFinancialRecord' && payload.shopId) {
+  if (['saveFinancialRecord', 'loadShopRecords'].includes(name) && payload.shopId) {
     const cacheKey = `${payload.shopId}:${idToken}`;
     let credentials = testDeviceCredentials.get(cacheKey);
     if (!credentials) {
