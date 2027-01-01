@@ -35,8 +35,8 @@ Zarrin is intended to be a multi-tenant, multi-user gold-shop management product
 - [x] Provide a permission-checked device list, friendly manufacturer/model label, app version, last-seen status, revoke action and owner-approved reactivation in the Android WebView UI.
 - [x] Bind a stable native device identity and slot to financial sync; trusted server callables now reject reads and writes from unregistered, mismatched or revoked devices.
 - [x] Record activation, revocation and owner-approved reactivation in the shop audit trail.
-- [ ] Complete automatic first-run device registration from the first authorized sync, with clear consent/error handling; current registration is still manually initiated from device management.
-- [ ] Implement owner-approved replacement for lost/damaged devices and safe reinstall/device-identity rotation with audit and capacity checks.
+- [x] Complete automatic first-run device registration from the first authorized sync; manual registration remains available as a recovery path. Registration failures stop the sync and are surfaced to the user.
+- [x] Implement owner-approved lost/damaged device replacement by revoking and explicitly releasing the old slot with a required reason and immutable audit event; replacement registration only uses a genuinely free slot. Safe reinstall/device-identity rotation beyond this explicit replacement flow remains future work.
 - [ ] Verify device-gated sync on physical Android devices and test interrupted/paginated sync under real shop data volume.
 
 **Acceptance:** the configured limit is enforced server-side, concurrent activation cannot exceed it, and server-side financial read/write sync rejects revoked or unregistered device identities. Existing offline data must not be silently erased.
@@ -56,12 +56,12 @@ Zarrin is intended to be a multi-tenant, multi-user gold-shop management product
 **Acceptance:** platform admin can manage subscriptions and devices but cannot read customer transactions, balances, contacts or audit payloads by default.
 
 ### C5 — Shop users, roles and audit
-- [ ] Complete shop invitation, acceptance and member lifecycle.
-- [ ] Provide role templates plus per-user permission overrides.
-- [ ] Cover read, create, update, void/delete, restore, export, accounting post, audit read, member management and device management.
-- [ ] Enforce permissions in backend and UI; hiding a button is not authorization.
-- [ ] Audit sign-in, member/role changes, financial edits, reversals, exports and device actions.
-- [ ] Provide audit filters by actor, operation, record, date and revision.
+- [x] Implement authenticated shop invitations, expiry, revoke, acceptance, duplicate-member protection and audited member access changes in trusted callables.
+- [ ] Add a complete member-management UI, named role templates and convenient per-user permission overrides; backend role and permission enforcement exists, but the management UI is incomplete.
+- [x] Define and enforce backend permission keys for shared read, create, update, void/delete, restore, export, accounting post, audit read, member invitation/access, and device actions; confirm each financial callable checks the appropriate permission.
+- [ ] Complete UI-level affordances and denial states for every permission; UI visibility is not the security boundary.
+- [x] Audit shop creation, invitations, membership/access changes, financial record writes/revisions/deletions and device actions. Sign-in and export audit coverage remains to be added.
+- [ ] Add server-paginated audit filters by actor, operation, record, date and revision; current UI displays the latest 100 events without filter controls.
 
 **Acceptance:** each user can perform only explicitly granted operations; audit entries identify authenticated actor, action, target, time and revision and cannot be edited by ordinary shop members.
 
@@ -72,7 +72,7 @@ Zarrin is intended to be a multi-tenant, multi-user gold-shop management product
 - [x] Add subscription/member-gated, rate-limited aggregate query with minimum-five-shop suppression and rounded/banded output.
 - [x] Add owner-controlled opt-in/opt-out and monthly market insights dashboard to Android WebView settings.
 - [x] Add paginated, idempotent historical transaction backfill on owner opt-in, including historical tombstone reconciliation; emulator coverage passed in GitHub Actions run #39.
-- [ ] Complete broader emulator/security verification and Android build/device testing; the focused Firebase callable, native source-contract and Firestore-rules workflow passed in run #40.
+- [x] Focused Firebase callable/emulator, native source-contract and Firestore security-rules workflow passed on current branch head in run #112 (no APK build). Android build/device testing remains pending.
 - [ ] Verify existing gold, currency, cash, expense, journal, stock and settlement calculations against shop scenarios (not yet completed).
 - [ ] Complete customer/supplier balances and aging reports.
 - [ ] Add sales, purchases, gross/net profit and period comparison reports.
@@ -127,4 +127,4 @@ Zarrin is intended to be a multi-tenant, multi-user gold-shop management product
 
 ## Current implementation boundary
 
-The repository already contains foundations for Google identity, shop invitations, member permissions, shared financial records, revision-aware sync, audit history, ledgers and versioned backups. These foundations still require end-to-end verification. The server-authoritative subscription enforcement foundation and platform-admin subscription callable are implemented. Trusted backend operations and Firestore rules check subscription status/expiry. The market-insights branch's run #39 passed callable/emulator, native source-contract and Firestore-rules steps; this does not establish full product readiness or Android device compatibility. The initial platform admin console, shop overview, subscription actions and out-of-band claim tool are implemented on the current feature branch; role separation, overview pagination, production operator procedures, signed offline entitlement snapshots, grace-period policy, payment reconciliation, complete reporting suite and specialist modules remain outstanding.
+The repository already contains foundations for Google identity, shop invitations, member permissions, shared financial records, revision-aware sync, audit history, ledgers and versioned backups. These foundations still require end-to-end verification. The server-authoritative subscription enforcement foundation and platform-admin subscription callable are implemented. Trusted backend operations and Firestore rules check subscription status/expiry. The market-insights branch's run #112 passed callable/emulator, native source-contract and Firestore-rules steps on the current head; this does not establish full product readiness or Android device compatibility. The initial platform admin console, shop overview, subscription actions and out-of-band claim tool are implemented on the current feature branch; role separation, overview pagination, production operator procedures, signed offline entitlement snapshots, grace-period policy, payment reconciliation, complete reporting suite and specialist modules remain outstanding.
