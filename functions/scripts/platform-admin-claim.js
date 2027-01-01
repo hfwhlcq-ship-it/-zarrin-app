@@ -17,7 +17,7 @@ async function main() {
   const reason = option('reason');
   const role = option('role') || 'platform_owner';
   const revoke = process.argv.includes('--revoke');
-  if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || reason.length < 8 ||
+  if (!/^[^\s@]+@[^\s@]+\\.[^\s@]+$/.test(email) || reason.length < 8 ||
       (!revoke && !['platform_owner', 'billing_admin', 'support_agent'].includes(role))) {
     throw new Error('Usage: node scripts/platform-admin-claim.js --email=user@example.com --role=platform_owner|billing_admin|support_agent --reason="approved ticket" [--revoke]');
   }
