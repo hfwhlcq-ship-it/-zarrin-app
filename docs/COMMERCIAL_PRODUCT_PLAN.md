@@ -57,9 +57,9 @@ Zarrin is intended to be a multi-tenant, multi-user gold-shop management product
 
 ### C5 — Shop users, roles and audit
 - [x] Implement authenticated shop invitations, expiry, revoke, acceptance, duplicate-member protection and audited member access changes in trusted callables.
-- [ ] Add a complete member-management UI, named role templates and convenient per-user permission overrides; backend role and permission enforcement exists, but the management UI is incomplete.
+- [ ] Add named role templates and convenient per-user permission overrides; backend role and permission enforcement exists, and the UI now lists members and supports suspend/reactivate, but full permission editing and role-template selection remain.
 - [x] Define and enforce backend permission keys for shared read, create, update, void/delete, restore, export, accounting post, audit read, member invitation/access, and device actions; confirm each financial callable checks the appropriate permission.
-- [ ] Complete UI-level affordances and denial states for every permission; UI visibility is not the security boundary.
+- [ ] Complete UI-level affordances and denial states for every permission; UI visibility is not the security boundary. The first member list and suspend/reactivate controls are implemented.
 - [x] Audit shop creation, invitations, membership/access changes, financial record writes/revisions/deletions and device actions. Sign-in and export audit coverage remains to be added.
 - [ ] Add server-paginated audit filters by actor, operation, record, date and revision; current UI displays the latest 100 events without filter controls.
 
