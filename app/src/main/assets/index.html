@@ -159,7 +159,12 @@ hr{border:0;border-top:1px solid #3c434b}
 <button class="light" onclick="acceptCloudInvite()">پذیرش دعوت‌نامه</button>
 <hr><div class="small" id="cloudStatus">برای همگام‌سازی، ابتدا وارد حساب Google شوید و فروشگاه را انتخاب کنید.</div>
 <button class="primary" onclick="syncCloudRecords()">همگام‌سازی اطلاعات مالی با فروشگاه</button>
-<hr><div class="notice-card" id="marketInsightsCard"><b>📊 تحلیل بازار زرین</b>
+<hr><div class="notice-card" id="shopDevicesCard"><b>📱 مدیریت دستگاه‌های فروشگاه</b>
+<p class="small">دستگاه‌های متصل به فروشگاه و ظرفیت اشتراک را ببینید. لغو دسترسی، اتصال همان دستگاه را غیرفعال می‌کند؛ برای اتصال دوباره باید مجدداً ثبت شود.</p>
+<button class="light" onclick="loadShopDevices()">به‌روزرسانی فهرست دستگاه‌ها</button>
+<div id="shopDevicesResult" class="result">برای مشاهده دستگاه‌ها، وارد حساب فروشگاه شوید.</div>
+</div>
+<div class="notice-card" id="marketInsightsCard"><b>📊 تحلیل بازار زرین</b>
 <p class="small">با رضایت مالک، آمار کلی خریدوفروش فروشگاه شما به‌صورت ناشناس در تحلیل بازار مشارکت می‌کند. نام فروشگاه و اطلاعات مشتریان نمایش داده نمی‌شود. آمار فقط وقتی نمایش داده می‌شود که حداقل پنج فروشگاه مستقل در آن دسته مشارکت داشته باشند.</p>
 <div class="grid2"><div><label>ماه گزارش</label><input id="marketInsightsPeriod" type="month"></div></div>
 <div class="actions"><button class="primary" onclick="enableMarketInsights()">موافقت و مشارکت فروشگاه</button><button class="light" onclick="disableMarketInsights()">لغو مشارکت و حذف سهم قبلی</button></div>
@@ -429,6 +434,44 @@ async function loadMarketInsights(){
    item.appendChild(label);item.appendChild(details);root.appendChild(item);
   });
  }catch(error){root.textContent='دریافت آمار ناموفق بود: '+error.message}
+}
+async function loadShopDevices(){
+ const root=$('shopDevicesResult');
+ if(zarrinAuthState.status!=='signed_in'){root.textContent='ابتدا با Gmail وارد شوید.';return}
+ if(!cloudShopId){root.textContent='ابتدا شناسه فروشگاه ابری را ثبت کنید.';return}
+ root.textContent='در حال دریافت فهرست دستگاه‌ها...';
+ try{
+  const result=await callNativeFunction('listShopDevices',{shopId:cloudShopId});
+  root.textContent='';
+  const summary=document.createElement('p');
+  summary.textContent='دستگاه‌های فعال: '+result.activeCount+' از '+result.deviceLimit;
+  root.appendChild(summary);
+  if(!Array.isArray(result.devices)||!result.devices.length){
+   const empty=document.createElement('div');empty.className='small';empty.textContent='هنوز دستگاهی در این فروشگاه ثبت نشده است.';root.appendChild(empty);return;
+  }
+  result.devices.forEach(device=>{
+   const row=document.createElement('div');row.className='item';
+   const details=document.createElement('div');details.className='small';
+   const status=device.status==='active'?'فعال':'لغوشده';
+   const lastSeen=device.lastSeenAt?new Date(device.lastSeenAt).toLocaleString('fa-IR'):'نامشخص';
+   details.textContent=device.slotId+' | '+status+' | نسخه برنامه: '+(device.appVersion||'نامشخص')+' | آخرین فعالیت: '+lastSeen;
+   row.appendChild(details);
+   if(device.status==='active'){
+    const revoke=document.createElement('button');revoke.className='danger';revoke.textContent='لغو دسترسی این دستگاه';
+    revoke.addEventListener('click',()=>revokeShopDevice(device.slotId));
+    row.appendChild(revoke);
+   }
+   root.appendChild(row);
+  });
+ }catch(error){root.textContent='دریافت دستگاه‌ها ناموفق بود: '+error.message}
+}
+async function revokeShopDevice(slotId){
+ if(!confirm('دسترسی این دستگاه لغو شود؟ این کار از اتصال بعدی آن به فروشگاه جلوگیری می‌کند.'))return;
+ const root=$('shopDevicesResult');
+ try{
+  await callNativeFunction('revokeDevice',{shopId:cloudShopId,slotId});
+  await loadShopDevices();
+ }catch(error){root.textContent='لغو دستگاه انجام نشد: '+error.message}
 }
 async function showCloudAudit(){
  if(zarrinAuthState.status!=='signed_in'){alert('ابتدا با Gmail وارد شوید');return}
