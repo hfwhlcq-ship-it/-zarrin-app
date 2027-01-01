@@ -214,16 +214,18 @@ test('trusted callable lifecycle: shop, invitation, membership audit and five-de
   });
   assert.notEqual(suspendedRegistration.status, 200);
 
-  // Earlier financial writes auto-register the owner's first test device.
-  // Count that existing slot toward the five-device subscription limit.
-  const ownerDevice = testDeviceCredentials.get(`${shopId}:${owner.idToken}`);
-  assert.ok(ownerDevice, 'financial write should have registered the owner test device');
-  const slots = [ownerDevice.deviceSlotId];
-  const deviceKeys = [ownerDevice.deviceKey];
-  for (let i = slots.length; i < 5; i++) {
-    const deviceKey = crypto.randomUUID();
+  // Use a dedicated empty shop so earlier financial calls cannot consume device slots.
+  const deviceLimitShop = await call('createShop', owner.idToken, {
+    name: 'Isolated Five Device Limit Shop'
+  });
+  assert.equal(deviceLimitShop.status, 200, JSON.stringify(deviceLimitShop.body));
+  const deviceLimitShopId = deviceLimitShop.body.result.shopId;
+  const slots = [];
+  const deviceKeys = [];
+  for (let i = 0; i < 5; i++) {
+    const deviceKey = crypto.randomUUID() + crypto.randomUUID();
     const result = await call('registerDevice', owner.idToken, {
-      shopId, deviceKey, appVersion: 'test'
+      shopId: deviceLimitShopId, deviceKey, appVersion: 'test'
     });
     assert.equal(result.status, 200, JSON.stringify(result.body));
     slots.push(result.body.result.slotId);
@@ -232,19 +234,21 @@ test('trusted callable lifecycle: shop, invitation, membership audit and five-de
   assert.equal(new Set(slots).size, 5);
 
   const heartbeat = await call('heartbeatDevice', owner.idToken, {
-    shopId, slotId: slots[0], deviceKey: deviceKeys[0], appVersion: 'test-2'
+    shopId: deviceLimitShopId, slotId: slots[0], deviceKey: deviceKeys[0], appVersion: 'test-2'
   });
   assert.equal(heartbeat.status, 200, JSON.stringify(heartbeat.body));
   const sixth = await call('registerDevice', owner.idToken, {
-    shopId, deviceKey: crypto.randomUUID(), appVersion: 'test'
+    shopId: deviceLimitShopId, deviceKey: crypto.randomUUID() + crypto.randomUUID(), appVersion: 'test'
   });
   assert.notEqual(sixth.status, 200);
   assert.match(JSON.stringify(sixth.body), /RESOURCE_EXHAUSTED|ظرفیت (?:پنج|5) دستگاه/i);
 
-  const revoke = await call('revokeDevice', owner.idToken, { shopId, slotId: slots[0] });
+  const revoke = await call('revokeDevice', owner.idToken, {
+    shopId: deviceLimitShopId, slotId: slots[0]
+  });
   assert.equal(revoke.status, 200, JSON.stringify(revoke.body));
   const replacement = await call('registerDevice', owner.idToken, {
-    shopId, deviceKey: crypto.randomUUID(), appVersion: 'test'
+    shopId: deviceLimitShopId, deviceKey: crypto.randomUUID() + crypto.randomUUID(), appVersion: 'test'
   });
   assert.equal(replacement.status, 200, JSON.stringify(replacement.body));
 });
