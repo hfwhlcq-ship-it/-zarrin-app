@@ -155,6 +155,7 @@ hr{border:0;border-top:1px solid #3c434b}
 <div class="actions"><button class="primary" onclick="createCloudShop()">ساخت فروشگاه ابری</button><button class="light" onclick="saveCloudShopId()">ثبت شناسه فروشگاه</button></div>
 <hr><label>ایمیل عضو جدید</label><input id="inviteEmail" type="email" placeholder="name@example.com">
 <button class="light" onclick="createCloudInvite()">ساخت دعوت‌نامه با دسترسی ثبت و ویرایش</button><div class="small" id="inviteResult"></div>
+<button class="light" onclick="loadCloudMembers()">مدیریت اعضای فروشگاه</button><div id="cloudMembersResult" class="result">برای مشاهده اعضا، مجوز اعضای فروشگاه لازم است.</div>
 <label>شناسه دعوت‌نامه برای پذیرش</label><input id="inviteIdInput" placeholder="شناسه دریافتی از مدیر فروشگاه">
 <button class="light" onclick="acceptCloudInvite()">پذیرش دعوت‌نامه</button>
 <hr><div class="small" id="cloudStatus">برای همگام‌سازی، ابتدا وارد حساب Google شوید و فروشگاه را انتخاب کنید.</div>
@@ -575,6 +576,44 @@ async function createCloudInvite(){
  const permissions={'records.read_all':true,'records.create':true,'records.update':true,'accounting.post':true,'audit.read':true,'cash.create':true,'cash.update':true,'expenses.create':true,'expenses.update':true};
  try{setCloudStatus('در حال ساخت دعوت‌نامه...');const result=await callNativeFunction('createInvite',{shopId:cloudShopId,email,permissions});$('inviteResult').textContent='شناسه دعوت‌نامه: '+result.inviteId+' | شناسه فروشگاه: '+cloudShopId;setCloudStatus('دعوت‌نامه ساخته شد؛ شناسه‌ها را فقط برای عضو موردنظر ارسال کنید.')}
  catch(error){setCloudStatus('خطا: '+error.message);alert(error.message)}
+}
+async function loadCloudMembers(){
+ const root=$('cloudMembersResult');
+ if(zarrinAuthState.status!=='signed_in'){root.textContent='ابتدا با Gmail وارد شوید.';return}
+ if(!cloudShopId){root.textContent='ابتدا شناسه فروشگاه را ثبت کنید.';return}
+ root.textContent='در حال دریافت فهرست اعضا...';
+ try{
+  const result=await callNativeFunction('listShopMembers',{shopId:cloudShopId});
+  root.textContent='';
+  const members=Array.isArray(result.members)?result.members:[];
+  if(!members.length){root.textContent='عضوی ثبت نشده است.';return}
+  members.forEach(member=>{
+   const row=document.createElement('div');row.className='item';
+   const details=document.createElement('div');details.className='small';
+   const role=member.role==='owner'?'مالک':member.role==='admin'?'مدیر':'عضو';
+   const status=member.status==='active'?'فعال':'تعلیق‌شده';
+   details.textContent=(member.email||'ایمیل نامشخص')+' | '+role+' | '+status;
+   row.appendChild(details);
+   if(member.role!=='owner'){
+    const action=document.createElement('button');
+    action.className=member.status==='active'?'danger':'light';
+    action.textContent=member.status==='active'?'تعلیق عضو':'فعال‌سازی عضو';
+    action.addEventListener('click',()=>changeCloudMemberStatus(member.uid,member.status==='active'?'suspended':'active'));
+    row.appendChild(action);
+   }
+   root.appendChild(row);
+  });
+  if(result.hasMore){const more=document.createElement('p');more.className='small';more.textContent='نمایش به ۱۰۰ عضو نخست محدود شده است؛ صفحه‌بندی اعضای بیشتر در مرحله بعد اضافه می‌شود.';root.appendChild(more)}
+ }catch(error){root.textContent='دریافت اعضا ناموفق بود: '+error.message}
+}
+async function changeCloudMemberStatus(targetUid,status){
+ const label=status==='suspended'?'تعلیق':'فعال‌سازی مجدد';
+ if(!confirm(label+' این عضو انجام شود؟ دسترسی ابری او بلافاصله تغییر می‌کند.'))return;
+ const root=$('cloudMembersResult');
+ try{
+  await callNativeFunction('updateMemberAccess',{shopId:cloudShopId,targetUid,change:{status}});
+  await loadCloudMembers();
+ }catch(error){root.textContent=label+' عضو ناموفق بود: '+error.message}
 }
 async function acceptCloudInvite(){
  if(!cloudShopId){alert('شناسه فروشگاه را ثبت کنید');return}
