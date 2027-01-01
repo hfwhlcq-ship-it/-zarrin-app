@@ -26,7 +26,7 @@ test('financial transaction and expense edits preserve a validated editedAt time
 test('editedAt is behaviorally validated for transactions and expenses', () => {
   const backend = fs.readFileSync(path.resolve(__dirname, '../index.js'), 'utf8');
   const start = backend.indexOf('const FINANCIAL_RECORD_TYPES');
-  const end = backend.indexOf('exports.saveFinancialRecord', start);
+  const end = backend.indexOf('\n\nfunction marketBucketId', start);
   assert.ok(start >= 0 && end > start);
   const context = {
     exports: {},
