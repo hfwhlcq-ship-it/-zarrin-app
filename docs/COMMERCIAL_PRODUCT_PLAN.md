@@ -42,14 +42,15 @@ Zarrin is intended to be a multi-tenant, multi-user gold-shop management product
 **Acceptance:** the configured limit is enforced server-side, concurrent activation cannot exceed it, and server-side financial read/write sync rejects revoked or unregistered device identities. Existing offline data must not be silently erased.
 
 ### C4 — Central platform administration
-- [ ] Build a separate, authenticated admin surface for shop onboarding and customer support.
-- [ ] List shops by status, plan, expiry and device usage without exposing financial records.
-- [x] Add a trusted `setShopSubscription` callable for trial/paid plan activation, renewal, suspension and revocation. It requires the Firebase Auth custom claim `platformAdmin: true`.
-- [ ] Build the admin console and a controlled, audited process to assign/remove the platform-admin claim; do not grant it from the client.
-- [ ] View customer account and device metadata with least-privilege access.
-- [ ] Record immutable admin actions and reason codes.
-- [ ] Add role separation for support, billing and platform owner.
-- [ ] Add safeguards and confirmation for destructive or account-blocking operations.
+- [x] Add an authenticated platform-admin overview callable that lists shop name/status, plan/expiry and active-device usage only; it does not return financial records, customer data or shop audit payloads.
+- [x] Add a restricted Android admin console for loading the shop overview and activating, renewing, suspending or revoking a subscription with a required reason and confirmation for blocking actions.
+- [x] Add an out-of-band Firebase Admin claim-management script. It preserves unrelated custom claims, requires an operator identity and reason, supports grant/revoke, and writes a platform-admin audit record. It must run from a trusted operator workstation with Application Default Credentials; no client-side claim assignment exists.
+- [x] Keep `setShopSubscription` callable restricted to `platformAdmin: true`; subscription changes write immutable shop audit events with actor and reason.
+- [ ] Add cursor pagination and search/filtering to the platform shop overview (current first release returns at most 50 shops).
+- [ ] Add least-privilege role separation for support, billing and platform owner; the current platformAdmin claim is a single privileged role.
+- [ ] Add controlled admin device actions and a customer-account metadata view beyond device counts.
+- [ ] Add production operator runbook, credential rotation and recovery procedures.
+- [x] Add emulator coverage for admin-only listing and verify that financial/customer fields are not returned.
 
 **Acceptance:** platform admin can manage subscriptions and devices but cannot read customer transactions, balances, contacts or audit payloads by default.
 
@@ -125,4 +126,4 @@ Zarrin is intended to be a multi-tenant, multi-user gold-shop management product
 
 ## Current implementation boundary
 
-The repository already contains foundations for Google identity, shop invitations, member permissions, shared financial records, revision-aware sync, audit history, ledgers and versioned backups. These foundations still require end-to-end verification. The server-authoritative subscription enforcement foundation and platform-admin subscription callable are implemented. Trusted backend operations and Firestore rules check subscription status/expiry. The market-insights branch's run #39 passed callable/emulator, native source-contract and Firestore-rules steps; this does not establish full product readiness or Android device compatibility. The full admin console, signed offline entitlement snapshots, grace-period policy, payment reconciliation, complete reporting suite, specialist modules and production operations remain outstanding.
+The repository already contains foundations for Google identity, shop invitations, member permissions, shared financial records, revision-aware sync, audit history, ledgers and versioned backups. These foundations still require end-to-end verification. The server-authoritative subscription enforcement foundation and platform-admin subscription callable are implemented. Trusted backend operations and Firestore rules check subscription status/expiry. The market-insights branch's run #39 passed callable/emulator, native source-contract and Firestore-rules steps; this does not establish full product readiness or Android device compatibility. The initial platform admin console, shop overview, subscription actions and out-of-band claim tool are implemented on the current feature branch; role separation, overview pagination, production operator procedures, signed offline entitlement snapshots, grace-period policy, payment reconciliation, complete reporting suite and specialist modules remain outstanding.
