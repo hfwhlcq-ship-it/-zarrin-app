@@ -394,3 +394,41 @@ test('market aggregates require five opted-in shops and are removed after opt-ou
   assert.equal(suppressed.status, 200, JSON.stringify(suppressed.body));
   assert.equal(suppressed.body.result.results.length, 0, 'four remaining shops must not meet the privacy threshold');
 });
+
+
+test('shop device listing is permission-checked and reflects revocation', async () => {
+  const owner = await createVerifiedUser('device-list-owner');
+  const outsider = await createVerifiedUser('device-list-outsider');
+  const created = await call('createShop', owner.idToken, { name: 'Device Management Test Shop' });
+  assert.equal(created.status, 200, JSON.stringify(created.body));
+  const shopId = created.body.result.shopId;
+
+  const registered = await call('registerDevice', owner.idToken, {
+    shopId, deviceKey: 'device-key-test-1234567890', appVersion: 'test-1.0'
+  });
+  assert.equal(registered.status, 200, JSON.stringify(registered.body));
+  assert.equal(registered.body.result.alreadyRegistered, false);
+
+  const listed = await call('listShopDevices', owner.idToken, { shopId });
+  assert.equal(listed.status, 200, JSON.stringify(listed.body));
+  assert.equal(listed.body.result.activeCount, 1);
+  assert.equal(listed.body.result.deviceLimit, 5);
+  assert.equal(listed.body.result.devices.length, 1);
+  assert.equal(listed.body.result.devices[0].slotId, registered.body.result.slotId);
+  assert.equal(listed.body.result.devices[0].status, 'active');
+  assert.equal(Object.hasOwn(listed.body.result.devices[0], 'deviceKey'), false);
+  assert.equal(Object.hasOwn(listed.body.result.devices[0], 'uid'), false);
+
+  const outsiderDenied = await call('listShopDevices', outsider.idToken, { shopId });
+  assert.notEqual(outsiderDenied.status, 200, 'non-members must not list shop devices');
+
+  const revoked = await call('revokeDevice', owner.idToken, {
+    shopId, slotId: registered.body.result.slotId
+  });
+  assert.equal(revoked.status, 200, JSON.stringify(revoked.body));
+
+  const afterRevoke = await call('listShopDevices', owner.idToken, { shopId });
+  assert.equal(afterRevoke.status, 200, JSON.stringify(afterRevoke.body));
+  assert.equal(afterRevoke.body.result.activeCount, 0);
+  assert.equal(afterRevoke.body.result.devices[0].status, 'revoked');
+});
