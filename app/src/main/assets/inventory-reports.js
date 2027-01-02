@@ -12,17 +12,17 @@
   const reversed=new Set(rows.filter(m=>m&&m.reversalOf!=null).map(m=>String(m.reversalOf)));
   const active=rows.filter(m=>m&&m.kind==='gold'&&m.unit==='mg_18k_equivalent'&&m.operation!=='reverse'&&!reversed.has(String(m.id))&&safeInt(m.quantityMilli)&&m.quantityMilli!==0);
   active.sort((a,b)=>String(a.createdAt||'').localeCompare(String(b.createdAt||''))||String(a.id).localeCompare(String(b.id)));
-  const lots=[];let onHand=0,invalid=0,unmatched=0,costOfGoodsSold=0n,valuedSales=0n,unknownSaleRevenue=0,overflow=false;
+  const lots=[];let onHand=0n,invalid=0,unmatched=0n,costOfGoodsSold=0n,valuedSales=0n,unknownSaleRevenue=0,overflow=false;
   for(const m of active){
    const qty=m.quantityMilli,tx=txById.get(String(m.sourceId));
    if(qty>0){
     const cost=tx&&safeInt(Math.round(Number(tx.total)))&&Number(tx.total)>0?Math.round(Number(tx.total)):null;
     lots.push({remaining:qty,costRemaining:cost});
-    onHand+=qty;
+    onHand+=BigInt(qty);
     if(cost===null)invalid++;
     continue;
    }
-   let need=-qty,matched=0,matchedCost=0;
+   let need=-qty,matched=0,matchedCost=0n;
    while(need>0&&lots.length){
     const lot=lots[0],take=Math.min(need,lot.remaining);
     let allocated=0;
@@ -31,13 +31,13 @@
      lot.costRemaining-=allocated;
     }
     lot.remaining-=take;need-=take;matched+=take;
-    if(lot.costRemaining!==null)matchedCost+=allocated;
+    if(lot.costRemaining!==null)matchedCost+=BigInt(allocated);
     if(lot.remaining===0)lots.shift();
    }
    onHand+=qty;
-   if(need>0)unmatched+=need;
-   if(matched>0&&matchedCost>0){
-    costOfGoodsSold+=BigInt(matchedCost);
+   if(need>0)unmatched+=BigInt(need);
+   if(matched>0&&matchedCost>0n){
+    costOfGoodsSold+=matchedCost;
     if(tx&&safeInt(Math.round(Number(tx.total)))&&Number(tx.total)>0&&need===0){
      valuedSales+=BigInt(Math.round(Number(tx.total)));
     }else if(tx&&safeInt(Math.round(Number(tx.total)))&&Number(tx.total)>0){
@@ -45,21 +45,22 @@
     }else unknownSaleRevenue++;
    }else if(matched>0)invalid++;
   }
-  let remainingCost=0n,unvaluedQuantity=0;
-  for(const lot of lots){if(lot.costRemaining===null)unvaluedQuantity+=lot.remaining;else remainingCost+=BigInt(lot.costRemaining)}
+  let remainingCost=0n,unvaluedQuantity=0n;
+  for(const lot of lots){if(lot.costRemaining===null)unvaluedQuantity+=BigInt(lot.remaining);else remainingCost+=BigInt(lot.costRemaining)}
   const knownProfit=valuedSales-costOfGoodsSold;
   const safeNumber=value=>value<=BigInt(Number.MAX_SAFE_INTEGER)&&value>=BigInt(Number.MIN_SAFE_INTEGER)?Number(value):null;
+  const quantity=safeNumber(onHand),unmatchedQuantity=safeNumber(unmatched),unvalued=safeNumber(unvaluedQuantity);
   const inventoryCost=safeNumber(remainingCost),cogs=safeNumber(costOfGoodsSold),sales=safeNumber(valuedSales),profit=safeNumber(knownProfit);
-  overflow=inventoryCost===null||cogs===null||sales===null||profit===null;
+  overflow=quantity===null||unmatchedQuantity===null||unvalued===null||inventoryCost===null||cogs===null||sales===null||profit===null;
   return Object.freeze({
-   quantityMilli:onHand,
-   quantityGrams:onHand/1000,
+   quantityMilli:quantity,
+   quantityGrams:quantity===null?null:quantity/1000,
    inventoryCostToman:inventoryCost,
    unvaluedQuantityMilli:unvaluedQuantity,
    costOfGoodsSoldToman:cogs,
    valuedSalesToman:sales,
    knownGrossProfitToman:profit,
-   unmatchedOutflowMilli:unmatched,
+   unmatchedOutflowMilli:unmatchedQuantity,
    invalidCostLots:invalid,
    unknownSaleRevenueCount:unknownSaleRevenue,
    valuationComplete:unmatched===0&&unvaluedQuantity===0&&invalid===0&&unknownSaleRevenue===0&&onHand>=0&&!overflow,
