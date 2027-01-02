@@ -8,7 +8,7 @@
   "main": "index.js",
   "scripts": {
     "test": "cd .. && firebase emulators:exec --config firebase.json --only auth,firestore,functions --project demo-zarrin-local \"cd functions && node --test test/*.test.js\"",
-    "test:source": "node --test test/webview-*.test.js test/market-insights.test.js",
+    "test:source": "node --test test/webview-*.test.js test/market-insights.test.js test/financial-reports.test.js",
     "emulate": "firebase emulators:start --only auth,firestore,functions --project demo-zarrin-local"
   },
   "dependencies": {
