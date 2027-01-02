@@ -84,7 +84,8 @@ Zarrin is intended to be a multi-tenant, multi-user gold-shop management product
 - [ ] Move report aggregation to a trusted server-side paginated report for very large shops and verify multi-device completeness before treating this as a consolidated cloud report.
 - The first UI aging report is a local-device report using the app's stored ISO `YYYY-MM-DD` dates. Non-ISO/invalid transaction dates are included in the outstanding total but isolated from age bands; users must sync all devices before relying on a cross-device total. Persian-calendar conversion and server-side consolidated pagination remain future work.
 - [ ] Add sales, purchases, gross/net profit and period comparison reports.
-- [ ] Add inventory valuation, stock movement, count and discrepancy reports.
+- [x] Add initial local FIFO gold inventory valuation from recorded gold stock movements and purchase invoice totals; expose book inventory cost, matched cost of goods sold, known gross profit, missing-cost quantities and negative-stock outflows in the inventory screen. Regression tests cover FIFO, reversals, missing costs, negative stock and integer rounding.
+- [ ] Add physical stock counts, discrepancy adjustments, itemized jewelry inventory and complete currency/coin valuation; verify FIFO cost policy with real shop scenarios before relying on profit figures.
 - [ ] Add cash, bank and daily closing reports.
 - [ ] Add configurable tax and invoice calculations with jurisdiction-specific rules reviewed before release.
 - [ ] Add PDF/Excel export and print layouts with RTL and Persian calendar support.
