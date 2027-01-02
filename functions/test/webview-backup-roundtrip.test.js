@@ -31,7 +31,7 @@ function restore(payload) {
   const context = {
     transactions: [{ id: 'existing' }], cashEntries: [], expenses: [],
     financeJournals: [], stockMovements: [], financeAudit: [],
-    cloudRevisions: {}, cloudSnapshots: {}, cloudTombstones: {}, cloudShopId: '',
+    cloudRevisions: {}, cloudSnapshots: {}, cloudTombstones: {}, cloudShopId: '', cloudDataShopId: '',
     settings: {}, invoiceCounter: 0,
     $: id => elements[id], FileReader: Reader, confirm: () => true,
     alert: message => alerts.push(message),
@@ -55,7 +55,7 @@ test('backup v4 export includes every financial ledger and cloud sync metadata',
     stockMovements: [{ id: 'stock' }], financeAudit: [{ id: 'audit' }],
     cloudRevisions: { 'tx-1': 2 }, cloudSnapshots: { 'tx-1': '{"total":1}' },
     cloudTombstones: { 'tx-2': { targetRecordId: 'tx-2', targetType: 'transaction', deletedAt: '2026-12-30T00:00:00Z', before: { id: 2 } } },
-    cloudShopId: 'shop-1', settings: {}, invoiceCounter: 4, today: () => '1405-10-09',
+    cloudShopId: 'shop-1', cloudDataShopId: 'shop-1', settings: {}, invoiceCounter: 4, today: () => '1405-10-09',
     $: () => ({ value: '' }), Blob: FakeBlob,
     URL: { createObjectURL: blob => { context.backup = JSON.parse(blob.text); return 'blob:test'; }, revokeObjectURL() {} },
     document: { createElement: () => anchor }, setTimeout() {}
@@ -71,6 +71,7 @@ test('backup v4 export includes every financial ledger and cloud sync metadata',
   assert.ok(context.backup.cloudSnapshots['tx-1']);
   assert.ok(context.backup.cloudTombstones['tx-2']);
   assert.equal(context.backup.cloudShopId, 'shop-1');
+  assert.equal(context.backup.boundShopId, 'shop-1');
 });
 
 test('backup v4 restore preserves journals, stock, audit, cloud sync metadata and shop settings', () => {
@@ -82,7 +83,7 @@ test('backup v4 restore preserves journals, stock, audit, cloud sync metadata an
     financeAudit: [{ id: 'audit-1' }],
     cloudRevisions: { 'tx-sale-1': 3 }, cloudSnapshots: { 'tx-sale-1': '{"total":9}' },
     cloudTombstones: { 'tx-old': { targetRecordId: 'tx-old', targetType: 'transaction', deletedAt: '2026-12-30T00:00:00Z', before: { id: 'old' } } },
-    cloudShopId: 'shop-1', settings: { shopName: 'زرین' },
+    cloudShopId: 'shop-1', boundShopId: 'shop-1', settings: { shopName: 'زرین' },
     invoiceCounter: 8, market: { gold: '9000000', dollar: '80000', coin: '70000000', molten: '8800000' }
   });
   assert.equal(result.context.financeJournals[0].id, 'journal-1');
@@ -92,6 +93,7 @@ test('backup v4 restore preserves journals, stock, audit, cloud sync metadata an
   assert.ok(result.context.cloudSnapshots['tx-sale-1']);
   assert.ok(result.context.cloudTombstones['tx-old']);
   assert.equal(result.context.cloudShopId, 'shop-1');
+  assert.equal(result.context.cloudDataShopId, 'shop-1');
   assert.equal(result.context.settings.shopName, 'زرین');
   assert.equal(result.context.invoiceCounter, 9);
   assert.equal(result.elements.marketGold.value, '9000000');
@@ -115,4 +117,14 @@ test('older backup is accepted and invalid backup leaves current data untouched'
   assert.equal(invalid.writes.length, 0);
   assert.equal(invalid.migrated, 0);
   assert.ok(invalid.alerts.some(message => message.includes('معتبر نیست')));
+
+  const mismatchedTenant = restore({
+    backupVersion: 4, transactions: [{ id: 'foreign-shop-record', kind: 'sale' }],
+    cashEntries: [], expenses: [], cloudShopId: 'shop-a', boundShopId: 'shop-b'
+  });
+  assert.equal(mismatchedTenant.context.transactions[0].id, 'existing',
+    'a backup with conflicting tenant IDs must not partially replace current records');
+  assert.equal(mismatchedTenant.context.cloudShopId, '');
+  assert.equal(mismatchedTenant.context.cloudDataShopId, '');
+  assert.equal(mismatchedTenant.writes.length, 0);
 });

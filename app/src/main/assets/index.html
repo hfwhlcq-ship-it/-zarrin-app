@@ -143,11 +143,11 @@ hr{border:0;border-top:1px solid #3c434b}
 <div class="result" id="calcResult">مبلغ پایه: ۰ تومان<br>اجرت: ۰ تومان<br>سود: ۰ تومان<br>مالیات: ۰ تومان<br>مبلغ نهایی: <strong>۰ تومان</strong></div></section>
 
 <section id="customers" class="panel"><h2>پرونده مشتریان</h2><input id="customerSearch" placeholder="جست‌وجوی نام یا موبایل" oninput="showCustomers()"><div id="customerList"></div></section>
-<section id="inventory" class="panel"><h2>موجودی ثبت‌شده</h2><div id="inventoryList"></div><p class="small">موجودی بر اساس معاملات ثبت‌شده محاسبه می‌شود و هنوز جایگزین انبارداری کامل نیست.</p></section>
+<section id="inventory" class="panel"><h2>انبار و ارزش موجودی</h2><div id="inventoryList"></div><div class="result" id="inventoryValuation">برای محاسبه ارزش موجودی، گردش خرید و فروش طلا باید کامل و دارای بهای خرید معتبر باشد.</div><p class="small">ارزش‌گذاری طلا با روش FIFO و بر اساس مبلغ کل فاکتورهای خرید ثبت‌شده انجام می‌شود. این عدد ارزش بازار روز نیست. گردش‌های ناقص، موجودی منفی یا خریدهای بدون بهای معتبر با هشدار مشخص می‌شوند. موجودی فیزیکی باید با شمارش واقعی تطبیق داده شود.</p></section>
 <section id="cashbox" class="panel"><h2>صندوق و گردش پول</h2><p class="small">توجه: تا وقتی پرداخت‌ها و دریافت‌های هر فاکتور جداگانه تسویه و ثبت نشوند، مانده این بخش موجودی واقعی صندوق نیست. هزینه ثبت‌شده را دوباره به‌عنوان پرداخت دستی ثبت نکنید؛ چون دوبار از جمع کم می‌شود.</p><div id="cashSummary" class="result"></div><h3>ثبت دریافت یا پرداخت دستی</h3><div class="grid2"><div><label>نوع عملیات</label><select id="cashDirection"><option value="in">دریافت</option><option value="out">پرداخت</option></select></div><div><label>مبلغ (تومان)</label><input id="cashAmount" type="number"></div></div><label>شرح</label><input id="cashNote"><button class="primary" onclick="saveCash()">ثبت عملیات صندوق</button><div id="cashList"></div></section>
 <section id="expenses" class="panel"><h2>ثبت و مدیریت هزینه‌ها</h2><div id="expenseSummary" class="result"></div><h3>ثبت هزینه جدید</h3><div class="grid2"><div><label>دسته‌بندی هزینه</label><select id="eCategory"><option>اجاره مغازه</option><option>حقوق و دستمزد</option><option>آب، برق، گاز و تلفن</option><option>مالیات و عوارض</option><option>تعمیرات و تجهیزات</option><option>ملزومات و پذیرایی</option><option>حمل‌ونقل</option><option>تبلیغات</option><option>کارمزد بانکی</option><option>سایر</option></select></div><div><label>دسته‌بندی دلخواه (اختیاری)</label><input id="eCustomCategory" placeholder="نام دسته‌بندی دلخواه"></div><div><label>مبلغ هزینه (تومان)</label><input id="eAmount" type="number" min="1"></div><div><label>تاریخ</label><input id="eDate" type="date"></div><div><label>پرداخت‌کننده</label><input id="ePayer" placeholder="نام پرداخت‌کننده"></div><div><label>روش پرداخت</label><select id="eMethod"><option>نقدی</option><option>کارت بانکی</option><option>انتقال بانکی</option><option>سایر</option></select></div></div><label>توضیحات</label><textarea id="eNote" placeholder="شرح هزینه و جزئیات"></textarea><label>تصویر رسید (اختیاری)</label><input id="eReceipt" type="file" accept="image/*"><button class="primary" onclick="saveExpense()">ثبت هزینه</button><div id="expenseList"></div></section>
 <section id="invoices" class="panel"><h2>فاکتورها و سوابق معاملات</h2><div id="invoiceList"></div></section>
-<section id="reports" class="panel"><h2>گزارش معاملات</h2><div class="grid2"><div><label>از تاریخ</label><input id="reportFrom" type="date"></div><div><label>تا تاریخ</label><input id="reportTo" type="date"></div></div><button class="primary" onclick="showReports()">نمایش گزارش این بازه</button><div id="reportContent" class="result"></div></section>
+<section id="reports" class="panel"><h2>گزارش معاملات</h2><div class="grid2"><div><label>از تاریخ</label><input id="reportFrom" type="date"></div><div><label>تا تاریخ</label><input id="reportTo" type="date"></div></div><button class="primary" onclick="showReports()">نمایش گزارش این بازه</button><div id="reportContent" class="result"></div><div class="notice-card"><h3>گزارش بدهکاران و بستانکاران</h3><p class="small">مانده فاکتورهای تسویه‌نشده بر اساس تاریخ فاکتور و پرداخت‌های ثبت‌شده؛ فروش‌های نسیه در بدهکاران و خریدهای نسیه در بستانکاران نمایش داده می‌شوند.</p><label>محاسبه مانده تا تاریخ</label><input id="reportAgingAsOf" type="date"><button class="primary" onclick="showAgingReports()">محاسبه بدهکاران و بستانکاران</button><div id="reportAgingContent" class="result">برای مشاهده گزارش، تاریخ را انتخاب کنید.</div><p class="small">این گزارش از معاملات محلی بارگذاری‌شده استفاده می‌کند. پیش از گزارش‌گیری از چند دستگاه، همگام‌سازی ابری را انجام دهید. فاکتورهای قدیمی فاقد فیلد پرداخت، طبق رفتار نسخه قبلی تسویه‌شده فرض می‌شوند؛ تاریخ نامعتبر جداگانه نشان داده می‌شود.</p></div></section>
 <section id="ledger" class="panel"><h2>دفتر روزانه</h2><div id="ledgerContent"></div></section>
 <section id="settings" class="panel"><h2>تنظیمات برنامه</h2><div class="notice-card" id="googleAuthCard"><b>حساب کاربری زرین</b><div id="googleAuthStatus" class="small">در حال بررسی وضعیت ورود...</div><div class="actions"><button class="primary" id="googleSignInButton" onclick="signInGoogle()">ورود با Gmail</button><button class="light" id="googleSignOutButton" onclick="signOutGoogle()">خروج از حساب</button></div><p class="small">ورود Google به‌تنهایی دسترسی به اطلاعات فروشگاه ایجاد نمی‌کند؛ عضویت فروشگاه باید جداگانه تأیید شود.</p></div>
 <div class="notice-card" id="cloudShopCard"><b>فروشگاه و اطلاعات مشترک</b>
@@ -155,16 +155,59 @@ hr{border:0;border-top:1px solid #3c434b}
 <div class="actions"><button class="primary" onclick="createCloudShop()">ساخت فروشگاه ابری</button><button class="light" onclick="saveCloudShopId()">ثبت شناسه فروشگاه</button></div>
 <hr><label>ایمیل عضو جدید</label><input id="inviteEmail" type="email" placeholder="name@example.com">
 <button class="light" onclick="createCloudInvite()">ساخت دعوت‌نامه با دسترسی ثبت و ویرایش</button><div class="small" id="inviteResult"></div>
+<button class="light" onclick="loadCloudMembers()">مدیریت اعضای فروشگاه</button><div id="cloudMembersResult" class="result">برای مشاهده اعضا، مجوز اعضای فروشگاه لازم است.</div>
 <label>شناسه دعوت‌نامه برای پذیرش</label><input id="inviteIdInput" placeholder="شناسه دریافتی از مدیر فروشگاه">
 <button class="light" onclick="acceptCloudInvite()">پذیرش دعوت‌نامه</button>
 <hr><div class="small" id="cloudStatus">برای همگام‌سازی، ابتدا وارد حساب Google شوید و فروشگاه را انتخاب کنید.</div>
 <button class="primary" onclick="syncCloudRecords()">همگام‌سازی اطلاعات مالی با فروشگاه</button>
-<button class="light" onclick="showCloudAudit()">نمایش تاریخچه تغییرات کاربران</button><div id="cloudAuditHistory"></div>
-<p class="small">همگام‌سازی فقط با فشردن این دکمه انجام می‌شود تا مصرف شبکه و فضای ابری ناخواسته نباشد. فایل‌های پیوست فعلاً روی همین دستگاه می‌مانند.</p>
+<hr><div class="notice-card" id="shopDevicesCard"><b>📱 مدیریت دستگاه‌های فروشگاه</b>
+<p class="small">فهرست دستگاه‌های ثبت‌شده، نام گوشی، نسخه برنامه و آخرین فعالیت را ببینید. هنگام اولین همگام‌سازی مجاز، دستگاه به‌صورت خودکار ثبت می‌شود؛ برای نصب مجدد یا گوشی جایگزین، ابتدا دستگاه قبلی را با تأیید مالک لغو کنید.</p>
+<div class="actions"><button class="primary" onclick="registerThisDevice()">ثبت همین دستگاه</button><button class="light" onclick="loadShopDevices()">به‌روزرسانی فهرست دستگاه‌ها</button></div>
+<div id="shopDevicesResult" class="result">برای مشاهده دستگاه‌ها، وارد حساب فروشگاه شوید.</div>
+</div>
+<div class="notice-card" id="marketInsightsCard"><b>📊 تحلیل بازار زرین</b>
+<p class="small">با رضایت مالک، آمار کلی خریدوفروش فروشگاه شما به‌صورت ناشناس در تحلیل بازار مشارکت می‌کند. نام فروشگاه و اطلاعات مشتریان نمایش داده نمی‌شود. آمار فقط وقتی نمایش داده می‌شود که حداقل پنج فروشگاه مستقل در آن دسته مشارکت داشته باشند.</p>
+<div class="grid2"><div><label>ماه گزارش</label><input id="marketInsightsPeriod" type="month"></div></div>
+<div class="actions"><button class="primary" onclick="enableMarketInsights()">موافقت و مشارکت فروشگاه</button><button class="light" onclick="disableMarketInsights()">لغو مشارکت و حذف سهم قبلی</button></div>
+<button class="light" onclick="loadMarketInsights()">مشاهده روند بازار</button>
+<div id="marketInsightsResult" class="result">برای مشاهده آمار، فروشگاه باید به فضای ابری متصل باشد.</div>
+</div>
+<div class="notice-card">
+<b>تاریخچه و گزارش تغییرات کاربران</b>
+<div class="grid2">
+<div><label>ایمیل کاربر</label><input id="auditActorEmail" type="email" maxlength="254" placeholder="user@example.com"></div>
+<div><label>نوع عملیات</label><select id="auditOperation"><option value="">همه عملیات</option><option value="create">ثبت سند</option><option value="update">ویرایش سند</option><option value="shop_created">ساخت فروشگاه</option><option value="shop_updated">ویرایش فروشگاه</option><option value="invite_created">دعوت عضو</option><option value="invite_revoked">لغو دعوت</option><option value="invite_accepted">پذیرش دعوت</option><option value="member_access_changed">تغییر دسترسی</option><option value="device_registered">ثبت دستگاه</option><option value="device_revoked">لغو دستگاه</option><option value="device_reactivated">فعال‌سازی دستگاه</option></select></div>
+<div><label>شناسه سند یا دستگاه</label><input id="auditEntityId" maxlength="128" placeholder="شناسه رکورد"></div>
+<div><label>شماره نسخه</label><input id="auditRevision" type="number" min="1" step="1" placeholder="مثلاً 2"></div>
+<div><label>از تاریخ</label><input id="auditFromDate" type="date"></div>
+<div><label>تا تاریخ</label><input id="auditToDate" type="date"></div>
+</div>
+<button class="primary" onclick="showCloudAudit(true)">جست‌وجو در تاریخچه</button>
+<div id="cloudAuditHistory" class="result"></div>
+<button id="cloudAuditNext" class="light hidden" onclick="showCloudAudit(false)">نمایش رویدادهای بعدی</button>
+</div><div class="notice-card" id="platformAdminCard"><b>🛡️ پنل مدیریت مرکزی زرین</b>
+<p class="small">فقط حساب دارای مجوز مدیر پلتفرم می‌تواند این بخش را مشاهده و استفاده کند. این پنل فقط اطلاعات مدیریتی فروشگاه و دستگاه‌ها را می‌خواند و به دفاتر مالی دسترسی ندارد.</p>
+<button class="primary" onclick="loadPlatformShops(true)">بارگذاری فهرست فروشگاه‌ها</button>
+<div class="grid2"><div><label>جست‌وجو در نام یا شناسه</label><input id="platformSearch" maxlength="80" placeholder="نام یا شناسه فروشگاه"></div><div><label>وضعیت فروشگاه</label><select id="platformShopStatusFilter"><option value="">همه وضعیت‌ها</option><option value="active">فعال</option><option value="suspended">تعلیق</option><option value="revoked">لغو</option></select></div><div><label>طرح اشتراک</label><select id="platformPlanFilter"><option value="">همه طرح‌ها</option><option value="trial">آزمایشی</option><option value="monthly">ماهانه</option><option value="quarterly">سه‌ماهه</option><option value="semiannual">شش‌ماهه</option><option value="annual">سالانه</option><option value="lifetime">دائمی</option></select></div></div>
+<div id="platformAdminRole" class="small"></div>
+<div id="platformShopsResult" class="result">برای بررسی مجوز و بارگذاری فهرست، دکمه را بزنید.</div>
+<button id="platformNextPage" class="light hidden" onclick="loadPlatformShops(false)">صفحه بعد</button>
+<div id="platformAccountSummary" class="hidden notice-card"></div><div id="platformDevicePanel" class="hidden notice-card"><b>مدیریت دستگاه‌های فروشگاه</b><div id="platformDeviceList"></div></div>
+<div id="platformSubscriptionEditor" class="hidden">
+<hr><b>مدیریت اشتراک فروشگاه</b>
+<label>شناسه فروشگاه</label><input id="platformShopId" readonly>
+<label>طرح اشتراک</label><select id="platformPlan"><option value="trial">آزمایشی</option><option value="monthly">ماهانه</option><option value="quarterly">سه‌ماهه</option><option value="semiannual">شش‌ماهه</option><option value="annual">سالانه</option><option value="lifetime">دائمی</option></select>
+<label>وضعیت</label><select id="platformStatus"><option value="active">فعال / تمدید</option><option value="suspended">تعلیق</option><option value="revoked">لغو</option></select>
+<label>مدت سفارشی (روز، اختیاری)</label><input id="platformDurationDays" type="number" min="1" max="3650" placeholder="مدت پیش‌فرض طرح">
+<label>دلیل تغییر (الزامی)</label><input id="platformReason" maxlength="300" placeholder="شماره درخواست یا توضیح حداقل ۵ حرف">
+<button class="primary" onclick="savePlatformSubscription()">ثبت تغییر اشتراک</button>
+</div></div>
+<p class="small">همگام‌سازی فقط با فشردن این دکمه انجام می‌شود تا مصرف شبکه و فضای ابری ناخواسته نباشد. ارسال و دریافت اسناد مالی فقط از دستگاه ثبت‌شده و فعال مجاز است؛ لغو دستگاه، دسترسی خواندن و نوشتن آن را در سرور رد می‌کند. فایل‌های پیوست فعلاً روی همین دستگاه می‌مانند.</p>
 </div><label>نام فروشگاه</label><input id="shopName" placeholder="نام طلافروشی"><label>شماره تماس فروشگاه</label><input id="shopPhone"><label>درصد مالیات پیش‌فرض</label><input id="defaultTax" type="number" value="0"><button class="primary" onclick="saveSettings()">ذخیره تنظیمات</button><hr><h3>پشتیبان اطلاعات</h3><button class="light" onclick="exportData()">دریافت فایل پشتیبان</button><label>بازیابی فایل پشتیبان</label><input type="file" id="backupFile" accept=".json"><button class="light" onclick="importData()">بازیابی اطلاعات</button><p class="small">اطلاعات در حافظه همین مرورگر ذخیره می‌شود. مرتب پشتیبان بگیرید.</p></section>
 </div>
 <footer>زرین - نسخه آزمایشی اصلاح‌شده</footer>
 
+<script src="inventory-reports.js"></script>
 <script>
 const $=id=>document.getElementById(id);
 const read=(key,def=[])=>{try{return JSON.parse(localStorage.getItem(key))||def}catch(e){return def}};
@@ -175,6 +218,8 @@ let cashEntries=read('zarrinCash');
 let expenses=read('zarrinExpenses');
 let settings=read('zarrinSettings',{});
 let cloudShopId=localStorage.getItem('zarrinShopId')||'';
+let cloudDataShopId=localStorage.getItem('zarrinBoundShopId')||cloudShopId||'';
+if(cloudDataShopId)localStorage.setItem('zarrinBoundShopId',cloudDataShopId);
 let cloudRevisions=read('zarrinCloudRevisions',{});
 let cloudSnapshots=read('zarrinCloudSnapshots',{});
 let cloudTombstones=read('zarrinCloudTombstones',{});
@@ -197,10 +242,10 @@ function updateClock(){const d=new Date();$('zarrinClock').textContent='تاری
 updateClock();setInterval(updateClock,1000);
 
 function show(id,btn){document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));$(id).classList.add('active');document.querySelectorAll('#menu button').forEach(b=>b.classList.remove('active'));if(btn)btn.classList.add('active');refresh()}
-function saveAll(){localStorage.setItem('zarrinTransactions',JSON.stringify(transactions));localStorage.setItem('zarrinCash',JSON.stringify(cashEntries));localStorage.setItem('zarrinExpenses',JSON.stringify(expenses));localStorage.setItem('zarrinFinanceJournals',JSON.stringify(financeJournals));localStorage.setItem('zarrinStockMovements',JSON.stringify(stockMovements));localStorage.setItem('zarrinFinanceAudit',JSON.stringify(financeAudit));localStorage.setItem('zarrinCloudRevisions',JSON.stringify(cloudRevisions));localStorage.setItem('zarrinCloudSnapshots',JSON.stringify(cloudSnapshots));localStorage.setItem('zarrinCloudTombstones',JSON.stringify(cloudTombstones));localStorage.setItem('zarrinInvoiceCounter',invoiceCounter)}
+function saveAll(){localStorage.setItem('zarrinTransactions',JSON.stringify(transactions));localStorage.setItem('zarrinCash',JSON.stringify(cashEntries));localStorage.setItem('zarrinExpenses',JSON.stringify(expenses));localStorage.setItem('zarrinFinanceJournals',JSON.stringify(financeJournals));localStorage.setItem('zarrinStockMovements',JSON.stringify(stockMovements));localStorage.setItem('zarrinFinanceAudit',JSON.stringify(financeAudit));localStorage.setItem('zarrinCloudRevisions',JSON.stringify(cloudRevisions));localStorage.setItem('zarrinCloudSnapshots',JSON.stringify(cloudSnapshots));localStorage.setItem('zarrinCloudTombstones',JSON.stringify(cloudTombstones));localStorage.setItem('zarrinBoundShopId',cloudDataShopId||'');localStorage.setItem('zarrinInvoiceCounter',invoiceCounter)}
 function paymentPreview(inputId,total){const raw=$(inputId).value.trim(),paid=raw===''?total:Number(raw);if(!Number.isFinite(paid)||paid<0||paid>total)return '<br><span style="color:#ff8585">مبلغ پرداخت‌شده باید بین صفر و مبلغ کل باشد.</span>';return '<br>پرداخت فعلی: '+money(paid)+' تومان<br>مانده: <strong>'+money(total-paid)+' تومان</strong>'}
 function applyTransactionPayment(t,inputId){const raw=$(inputId).value.trim(),paid=raw===''?Number(t.total):Number(raw);if(!Number.isSafeInteger(paid)||paid<0||paid>Number(t.total)){alert('مبلغ پرداخت‌شده باید عدد صحیح تومان و بین صفر تا مبلغ کل معامله باشد');return false}t.paidAmount=paid;t.remainingAmount=Math.max(0,Number(t.total)-paid);t.paymentStatus=t.remainingAmount===0?'paid':paid===0?'unpaid':'partial';t.paymentHistory=paid>0?[{id:Date.now(),amount:paid,direction:isTransactionReceipt(t)?'in':'out',date:t.date||today(),time:t.time||new Date().toLocaleTimeString('fa-IR'),note:'پرداخت هنگام ثبت فاکتور'}]:[];return true}
-function paidAmountOf(t){return t.paidAmount==null?(Number(t.total)||0):Math.max(0,Number(t.paidAmount)||0)}
+function paidAmountOf(t){const total=Number(t.total);if(!Number.isSafeInteger(total)||total<0)return 0;if(t.paidAmount==null)return total;const paid=Number(t.paidAmount);return Number.isSafeInteger(paid)&&paid>=0&&paid<=total?paid:0}
 function isTransactionReceipt(t){return t.kind==='sale'||((t.kind==='molten'||t.kind==='currency')&&t.direction==='sale')}
 function calcSale(){try{const p=Number($('sPrice').value)||Number($('marketGold').value)||0,wp=Number($('sWage').value)||0,pp=Number($('sProfit').value)||0,tp=Number($('sTax').value)||0,a=goldAmounts($('sWeight').value,p,$('sCarat').value||18,wp,pp,tp);$('saleResult').innerHTML='مبلغ پایه: '+money(a.base)+' تومان<br>اجرت ('+wp+'%): '+money(a.wage)+' تومان<br>سود ('+pp+'%): '+money(a.profit)+' تومان<br>مالیات ('+tp+'%): '+money(a.tax)+' تومان<br>نرخ شماره: '+money($('sNumberRate').value)+'<br><strong>مبلغ نهایی: '+money(a.total)+' تومان</strong>'+paymentPreview('sPaidAmount',a.total)}catch(e){$('saleResult').textContent=e.message}}
 function calculateBuy(){try{const p=Number($('bPrice').value)||Number($('marketGold').value)||0,a=goldAmounts($('bWeight').value,p,$('bCarat').value||18);$('buyResult').innerHTML=money(a.total)+' تومان'+paymentPreview('bPaidAmount',a.total)}catch(e){$('buyResult').textContent=e.message}}
@@ -227,9 +272,22 @@ async function saveTransaction(kind){
 }
 function saveCash(){const amount=Number($('cashAmount').value)||0;if(!Number.isSafeInteger(amount)||!(amount>0)){alert('مبلغ باید عدد صحیح تومان و بیشتر از صفر باشد');return}const entry={id:Date.now(),direction:$('cashDirection').value,amount,note:$('cashNote').value,date:today(),time:new Date().toLocaleTimeString('fa-IR')};cashEntries.unshift(entry);financeJournals.unshift(makeJournal(entry.id,'cash_adjustment',amount,amount,entry.direction));appendAudit('cash',entry.id,'create',null,entry);saveAll();$('cashAmount').value='';$('cashNote').value='';refresh();alert('عملیات صندوق ثبت شد')}
 async function saveExpense(){const amount=Number($('eAmount').value)||0;if(!Number.isSafeInteger(amount)||amount<=0){alert('مبلغ هزینه باید عدد صحیح تومان و بیشتر از صفر باشد');return}const receipt=await readAttachments('eReceipt');const expense={id:Date.now(),category:$('eCustomCategory').value.trim()||$('eCategory').value,amount:Math.round(amount),date:$('eDate').value||today(),time:new Date().toLocaleTimeString('fa-IR'),payer:$('ePayer').value.trim(),method:$('eMethod').value,note:$('eNote').value.trim(),receipt};expenses.unshift(expense);financeJournals.unshift(makeJournal(expense.id,'expense',expense.amount,expense.amount,'out'));appendAudit('expense',expense.id,'create',null,expense);saveAll();$('eAmount').value='';$('eCustomCategory').value='';$('ePayer').value='';$('eNote').value='';$('eReceipt').value='';refresh();alert('هزینه ثبت شد')}
-function showExpenses(){const now=today(),month=now.slice(0,7),sum=list=>list.reduce((a,e)=>a+(Number(e.amount)||0),0);$('expenseSummary').innerHTML='جمع هزینه امروز: <b>'+money(sum(expenses.filter(e=>e.date===now)))+' تومان</b><br>جمع هزینه این ماه: <b>'+money(sum(expenses.filter(e=>(e.date||'').slice(0,7)===month)))+' تومان</b><br>جمع کل هزینه‌ها: <b>'+money(sum(expenses))+' تومان</b>'; $('expenseList').innerHTML=expenses.length?expenses.map(e=>'<div class="item"><b>'+e.category+'</b><br>مبلغ: '+money(e.amount)+' تومان | تاریخ: '+(e.date||'')+' | ساعت: '+(e.time||'—')+'<br>پرداخت‌کننده: '+(e.payer||'—')+' | روش پرداخت: '+(e.method||'—')+'<br>توضیحات: '+(e.note||'—')+(e.receipt&&e.receipt[0]&&e.receipt[0].data?'<br><a href="'+e.receipt[0].data+'" target="_blank">مشاهده رسید</a>':'')+'<div class="actions"><button class="light" onclick="editExpense('+e.id+')">ویرایش هزینه</button><button class="light" onclick="deleteExpense('+e.id+')">حذف هزینه</button></div></div>').join(''):'هنوز هزینه‌ای ثبت نشده است'}
+function showExpenses(){
+ const now=today(),month=now.slice(0,7),sum=list=>list.reduce((a,e)=>a+(Number(e.amount)||0),0);
+ $('expenseSummary').innerHTML='جمع هزینه امروز: <b>'+money(sum(expenses.filter(e=>e.date===now)))+' تومان</b><br>جمع هزینه این ماه: <b>'+money(sum(expenses.filter(e=>(e.date||'').slice(0,7)===month)))+' تومان</b><br>جمع کل هزینه‌ها: <b>'+money(sum(expenses))+' تومان</b>';
+ $('expenseList').innerHTML=expenses.length?expenses.map(e=>{
+  const rawId=Number(e.id),id=Number.isSafeInteger(rawId)&&rawId>=0?rawId:0,receipt=safeReceiptData(e.receipt&&e.receipt[0]&&e.receipt[0].data);
+  return '<div class="item"><b>'+htmlEscape(e.category||'سایر')+'</b><br>مبلغ: '+money(e.amount)+' تومان | تاریخ: '+htmlEscape(e.date||'')+' | ساعت: '+htmlEscape(e.time||'—')+'<br>پرداخت‌کننده: '+htmlEscape(e.payer||'—')+' | روش پرداخت: '+htmlEscape(e.method||'—')+'<br>توضیحات: '+htmlEscape(e.note||'—')+(receipt?'<br><a href="'+htmlEscape(receipt)+'" target="_blank" rel="noopener noreferrer">مشاهده رسید</a>':'')+'<div class="actions"><button class="light" onclick="editExpense('+id+')">ویرایش هزینه</button><button class="light" onclick="deleteExpense('+id+')">حذف هزینه</button></div></div>';
+ }).join(''):'هنوز هزینه‌ای ثبت نشده است';
+}
 function globalSearch(){const q=$('globalSearch').value.trim().toLowerCase();if(!q){$('invoiceList').innerHTML=transactions.map(transactionHTML).join('')||'هنوز فاکتوری ثبت نشده است';return}const found=transactions.filter(t=>[t.name,t.phone,t.invoice,t.type,t.note].join(' ').toLowerCase().includes(q));$('invoiceList').innerHTML=found.length?found.map(transactionHTML).join(''):'موردی پیدا نشد';$('invoices').classList.add('active');document.querySelectorAll('.panel').forEach(p=>{if(p.id!=='invoices')p.classList.remove('active')});document.querySelectorAll('#menu button').forEach(b=>b.classList.remove('active'))}
-function transactionHTML(t){const kindName=t.kind==='sale'?'فروش طلا':t.kind==='buy'?'خرید طلا':t.kind==='molten'?'آب‌شده':'ارز',paid=paidAmountOf(t),remaining=Math.max(0,(Number(t.total)||0)-paid);return `<div class="item"><b>${kindName} | ${t.invoice||''}</b><br>نام: ${t.name||'ثبت نشده'} | موبایل: ${t.phone||'ثبت نشده'}${t.kind==='buy'?'<br>کد ملی: '+(t.nationalId||'—')+' | شماره کارت: '+(t.cardNumber||'—')+' | شبا: '+(t.sheba||'—'):''}<br>نوع: ${t.type||''} | تاریخ: ${t.date||''}${t.kind==='buy'&&t.buyExtra?'<br>توضیحات تکمیلی خرید: '+t.buyExtra:''} ${t.time?'| ساعت: '+t.time:''}<br>${t.weight?'وزن: '+t.weight+' گرم | ':''}${t.count?'تعداد: '+t.count+' | ':''}مبلغ کل: <b>${money(t.total)} تومان</b><br>پرداخت‌شده: <b>${money(paid)} تومان</b> | مانده: <b>${money(remaining)} تومان</b> | وضعیت: ${remaining===0?'تسویه کامل':paid===0?'پرداخت نشده':'تسویه ناقص'}<br>نرخ شماره: ${t.numberRate?money(t.numberRate):'—'} | شماره انگ: ${t.assayNo||'—'} | آزمایشگاه: ${t.lab||'—'}<br>عیار اعلامی: ${t.assayCarat||'—'} | وزن قبل/بعد ری‌گیری: ${t.beforeWeight||'—'} / ${t.afterWeight||'—'} گرم<br>پیوست‌ها: ${(t.attachments||[]).map(a=>a.name).join('، ')||'—'}<br>یادداشت: ${t.note||'—'}<div class="actions"><button class="light" onclick="editTransaction(${t.id})">ویرایش معامله</button><button class="light" onclick="registerSettlement(${t.id})">ثبت تسویه بعدی</button><button class="light" onclick="printInvoice(${t.id})">چاپ فاکتور</button><button class="light" onclick="deleteTransaction(${t.id})">حذف معامله</button></div></div>`}
+function transactionHTML(t){
+ const e=htmlEscape,rawId=Number(t.id),id=Number.isSafeInteger(rawId)&&rawId>=0?rawId:0;
+ const kindName=t.kind==='sale'?'فروش طلا':t.kind==='buy'?'خرید طلا':t.kind==='molten'?'آب‌شده':'ارز';
+ const paid=paidAmountOf(t),remaining=Math.max(0,(Number(t.total)||0)-paid);
+ const attachments=Array.isArray(t.attachments)?t.attachments.map(a=>e(a&&a.name||'')).join('، '):'';
+ return `<div class="item"><b>${kindName} | ${e(t.invoice||'')}</b><br>نام: ${e(t.name||'ثبت نشده')} | موبایل: ${e(t.phone||'ثبت نشده')}${t.kind==='buy'?'<br>کد ملی: '+e(t.nationalId||'—')+' | شماره کارت: '+e(t.cardNumber||'—')+' | شبا: '+e(t.sheba||'—'):''}<br>نوع: ${e(t.type||'')} | تاریخ: ${e(t.date||'')}${t.kind==='buy'&&t.buyExtra?'<br>توضیحات تکمیلی خرید: '+e(t.buyExtra):''} ${t.time?'| ساعت: '+e(t.time):''}<br>${t.weight?'وزن: '+e(t.weight)+' گرم | ':''}${t.count?'تعداد: '+e(t.count)+' | ':''}مبلغ کل: <b>${money(t.total)} تومان</b><br>پرداخت‌شده: <b>${money(paid)} تومان</b> | مانده: <b>${money(remaining)} تومان</b> | وضعیت: ${remaining===0?'تسویه کامل':paid===0?'پرداخت نشده':'تسویه ناقص'}<br>نرخ شماره: ${t.numberRate?money(t.numberRate):'—'} | شماره انگ: ${e(t.assayNo||'—')} | آزمایشگاه: ${e(t.lab||'—')}<br>عیار اعلامی: ${e(t.assayCarat||'—')} | وزن قبل/بعد ری‌گیری: ${e(t.beforeWeight||'—')} / ${e(t.afterWeight||'—')} گرم<br>پیوست‌ها: ${attachments||'—'}<br>یادداشت: ${e(t.note||'—')}<div class="actions"><button class="light" onclick="editTransaction(${id})">ویرایش معامله</button><button class="light" onclick="registerSettlement(${id})">ثبت تسویه بعدی</button><button class="light" onclick="printInvoice(${id})">چاپ فاکتور</button><button class="light" onclick="deleteTransaction(${id})">حذف معامله</button></div></div>`
+}
 function editTransaction(id){
  const t=transactions.find(x=>x.id===id);if(!t)return;
  const ask=(label,value)=>prompt(label,value==null?'':String(value));
@@ -256,7 +314,20 @@ function editTransaction(id){
  if(!confirm('اطلاعات و مبلغ این معامله با مقادیر جدید جایگزین شود؟'))return;
  const before=JSON.parse(JSON.stringify(t));reverseFinanceSource(t.id,'edit');Object.assign(t,next,{editedAt:new Date().toISOString()});postTransactionFinance(t,'edit_repost');appendAudit('transaction',t.id,'update',before,t);saveAll();refresh();alert('معامله ویرایش شد');
 }
-function registerSettlement(id){const t=transactions.find(x=>x.id===id);if(!t)return;const remaining=Math.max(0,(Number(t.total)||0)-paidAmountOf(t));if(remaining<=0){alert('این فاکتور قبلاً تسویه کامل شده است');return}const amountText=prompt('مانده فاکتور: '+money(remaining)+' تومان\nمبلغ پرداخت جدید به تومان:',String(remaining));if(amountText===null)return;const amount=Number(amountText);if(!Number.isSafeInteger(amount)||amount<=0||amount>remaining){alert('مبلغ پرداخت باید عدد صحیح تومان، بیشتر از صفر و حداکثر برابر مانده فاکتور باشد');return}const now=new Date();const before=JSON.parse(JSON.stringify(t));t.paidAmount=paidAmountOf(t)+amount;t.remainingAmount=Math.max(0,Number(t.total)-t.paidAmount);t.paymentStatus=t.remainingAmount===0?'paid':'partial';if(!Array.isArray(t.paymentHistory))t.paymentHistory=[];t.paymentHistory.push({id:Date.now(),amount,direction:isTransactionReceipt(t)?'in':'out',date:today(),time:now.toLocaleTimeString('fa-IR'),note:'تسویه بعدی فاکتور'});const lines=isTransactionReceipt(t)?[{accountCode:'CASH',debit:amount,credit:0},{accountCode:'ACCOUNTS_RECEIVABLE',debit:0,credit:amount}]:[{accountCode:'ACCOUNTS_PAYABLE',debit:amount,credit:0},{accountCode:'CASH',debit:0,credit:amount}];financeJournals.unshift({id:financeId(),sourceId:String(t.id),kind:'settlement',operation:'payment',createdAt:new Date().toISOString(),currency:'IRR_TOMAN',debit:amount,credit:amount,lines});appendAudit('transaction',t.id,'settlement',before,t);saveAll();refresh();alert('تسویه جدید ثبت شد')}
+function registerSettlement(id){
+ const t=transactions.find(x=>x.id===id);if(!t)return;
+ const total=Number(t.total);if(!Number.isSafeInteger(total)||total<=0){alert('مبلغ فاکتور معتبر نیست');return}
+ const previousPaid=paidAmountOf(t),previousHistory=paymentHistoryForReport(t),remaining=Math.max(0,total-previousPaid);
+ if(remaining<=0){alert('این فاکتور قبلاً تسویه کامل شده است');return}
+ const amountText=prompt('مانده فاکتور: '+money(remaining)+' تومان\nمبلغ پرداخت جدید به تومان:',String(remaining));if(amountText===null)return;
+ const amount=Number(amountText);if(!Number.isSafeInteger(amount)||amount<=0||amount>remaining){alert('مبلغ پرداخت باید عدد صحیح تومان، بیشتر از صفر و حداکثر برابر مانده فاکتور باشد');return}
+ const now=new Date(),before=JSON.parse(JSON.stringify(t));
+ t.paidAmount=previousPaid+amount;t.remainingAmount=Math.max(0,total-t.paidAmount);t.paymentStatus=t.remainingAmount===0?'paid':'partial';
+ t.paymentHistory=previousHistory.slice();t.paymentHistory.push({id:Date.now(),amount,direction:isTransactionReceipt(t)?'in':'out',date:today(),time:now.toLocaleTimeString('fa-IR'),note:'تسویه بعدی فاکتور'});
+ const lines=isTransactionReceipt(t)?[{accountCode:'CASH',debit:amount,credit:0},{accountCode:'ACCOUNTS_RECEIVABLE',debit:0,credit:amount}]:[{accountCode:'ACCOUNTS_PAYABLE',debit:amount,credit:0},{accountCode:'CASH',debit:0,credit:amount}];
+ financeJournals.unshift({id:financeId(),sourceId:String(t.id),kind:'settlement',operation:'payment',createdAt:new Date().toISOString(),currency:'IRR_TOMAN',debit:amount,credit:amount,lines});
+ appendAudit('transaction',t.id,'settlement',before,t);saveAll();refresh();alert('تسویه جدید ثبت شد');
+}
 function deleteTransaction(id){const t=transactions.find(x=>x.id===id);if(!t)return;if(!confirm('معامله '+(t.invoice||'')+' از فهرست فعال خارج و سند اصلاحی آن ثبت شود؟ سابقه حسابداری حفظ می‌شود.'))return;const before=JSON.parse(JSON.stringify(t));reverseFinanceSource(t.id,'soft_delete');transactions=transactions.filter(x=>x.id!==id);appendAudit('transaction',id,'soft_delete',before,{id,invoice:t.invoice,deletedAt:new Date().toISOString()});const recordId=cloudRecordId('transaction',before);cloudTombstones[recordId]={targetRecordId:recordId,targetType:'transaction',deletedAt:new Date().toISOString(),before:cloudPayload('transaction',before)};localStorage.setItem('zarrinCloudTombstones',JSON.stringify(cloudTombstones));saveAll();refresh();alert('معامله از فهرست فعال خارج شد و سابقه اصلاح مالی حفظ شد')}
 function deleteExpense(id){const e=expenses.find(x=>x.id===id);if(!e)return;if(!confirm('هزینه از فهرست فعال خارج و سند اصلاحی آن ثبت شود؟'))return;const before=JSON.parse(JSON.stringify(e));reverseFinanceSource(e.id,'expense_soft_delete');expenses=expenses.filter(x=>x.id!==id);appendAudit('expense',id,'soft_delete',before,{id,deletedAt:new Date().toISOString()});const recordId=cloudRecordId('expense',before);cloudTombstones[recordId]={targetRecordId:recordId,targetType:'expense',deletedAt:new Date().toISOString(),before:cloudPayload('expense',before)};localStorage.setItem('zarrinCloudTombstones',JSON.stringify(cloudTombstones));saveAll();refresh();alert('هزینه از فهرست فعال خارج شد و سابقه مالی حفظ شد')}
 function editExpense(id){
@@ -273,7 +344,13 @@ function editExpense(id){
  const before=JSON.parse(JSON.stringify(e));reverseFinanceSource(e.id,'expense_edit');Object.assign(e,{category:category.trim()||'سایر',amount,date,payer:payer.trim(),method:method.trim()||'سایر',note:note.trim(),editedAt:new Date().toISOString()});financeJournals.unshift(makeJournal(e.id,'expense',amount,amount,'out'));appendAudit('expense',e.id,'update',before,e);
  saveAll();refresh();alert('هزینه ویرایش شد');
 }
-function printInvoice(id){const t=transactions.find(x=>x.id===id);if(!t)return;const w=window.open('','_blank');if(!w){alert('اجازه بازشدن پنجره چاپ را بدهید');return}w.document.write(`<html dir="rtl"><meta charset="utf-8"><title>فاکتور ${t.invoice}</title><body style="font-family:Tahoma;padding:25px"><h2>${settings.shopName||'زرین'}</h2><h3>فاکتور ${t.invoice}</h3><p>تاریخ: ${t.date} | ساعت: ${t.time||'—'}</p><p>نام: ${t.name||''}</p><p>موبایل: ${t.phone||''}</p>${t.kind==='buy'?'<p>کد ملی فروشنده: '+(t.nationalId||'—')+'</p><p>شماره کارت: '+(t.cardNumber||'—')+'</p><p>شماره شبا: '+(t.sheba||'—')+'</p>':''}<p>نوع معامله: ${t.type||''}</p>${t.kind==='buy'&&t.buyExtra?'<p>توضیحات تکمیلی خرید: '+t.buyExtra+'</p>':''}<p>وزن: ${t.weight||''}</p><p>عیار: ${t.carat||''}</p><p>مبلغ کل: ${money(t.total)} تومان</p><p>پرداخت‌شده: ${money(paidAmountOf(t))} تومان | مانده: ${money(Math.max(0,(Number(t.total)||0)-paidAmountOf(t)))} تومان</p><p>نرخ شماره: ${t.numberRate||'—'}</p><p>شماره انگ: ${t.assayNo||'—'} | آزمایشگاه: ${t.lab||'—'}</p><p>عیار اعلامی: ${t.assayCarat||'—'} | وزن قبل/بعد: ${t.beforeWeight||'—'} / ${t.afterWeight||'—'}</p><p>توضیحات: ${t.note||''}</p><hr><p>امضا و مهر فروشگاه</p><script>window.print()<\/script></body></html>`);w.document.close()}
+function printInvoice(id){
+ const t=transactions.find(x=>Number(x.id)===Number(id));if(!t)return;
+ const e=htmlEscape,w=window.open('','_blank');if(!w){alert('اجازه بازشدن پنجره چاپ را بدهید');return}
+ const buyDetails=t.kind==='buy'?'<p>کد ملی فروشنده: '+e(t.nationalId||'—')+'</p><p>شماره کارت: '+e(t.cardNumber||'—')+'</p><p>شماره شبا: '+e(t.sheba||'—')+'</p>':'';
+ const html=`<html dir="rtl"><meta charset="utf-8"><title>فاکتور ${e(t.invoice||'')}</title><body style="font-family:Tahoma;padding:25px"><h2>${e(settings.shopName||'زرین')}</h2><h3>فاکتور ${e(t.invoice||'')}</h3><p>تاریخ: ${e(t.date||'')} | ساعت: ${e(t.time||'—')}</p><p>نام: ${e(t.name||'')}</p><p>موبایل: ${e(t.phone||'')}</p>${buyDetails}<p>نوع معامله: ${e(t.type||'')}</p>${t.kind==='buy'&&t.buyExtra?'<p>توضیحات تکمیلی خرید: '+e(t.buyExtra)+'</p>':''}<p>وزن: ${e(t.weight||'')}</p><p>عیار: ${e(t.carat||'')}</p><p>مبلغ کل: ${money(t.total)} تومان</p><p>پرداخت‌شده: ${money(paidAmountOf(t))} تومان | مانده: ${money(Math.max(0,(Number(t.total)||0)-paidAmountOf(t)))} تومان</p><p>نرخ شماره: ${e(t.numberRate||'—')}</p><p>شماره انگ: ${e(t.assayNo||'—')} | آزمایشگاه: ${e(t.lab||'—')}</p><p>عیار اعلامی: ${e(t.assayCarat||'—')} | وزن قبل/بعد: ${e(t.beforeWeight||'—')} / ${e(t.afterWeight||'—')}</p><p>توضیحات: ${e(t.note||'')}</p><hr><p>امضا و مهر فروشگاه</p></body></html>`;
+ w.document.write(html);w.document.close();if(w.focus)w.focus();if(w.print)w.print();
+}
 function showCustomers(){
  const q=($('customerSearch').value||'').trim().toLowerCase(),map={};
  transactions.forEach(t=>{
@@ -288,14 +365,54 @@ function showCustomers(){
   else if(t.kind==='currency'&&t.direction==='buy'){c.currencyBuys+=total;c.currencyBuysPaid+=paid;c.currencyPayable+=remaining}
  });
  const list=Object.values(map).filter(c=>(c.name+' '+c.phone).toLowerCase().includes(q));
- $('customerList').innerHTML=list.length?list.map(c=>'<div class="item"><b>'+c.name+'</b><br>موبایل: '+(c.phone||'ثبت نشده')+' | تعداد معاملات: '+c.count+'<hr><b>طلا و آب‌شده</b><br>فروش به مشتری: '+money(c.goldSales)+' تومان | دریافت‌شده: '+money(c.goldSalesPaid)+' تومان | طلب باقی‌مانده: <b>'+money(c.goldReceivable)+' تومان</b><br>خرید از مشتری: '+money(c.goldBuys)+' تومان | پرداخت‌شده: '+money(c.goldBuysPaid)+' تومان | بدهی باقی‌مانده: <b>'+money(c.goldPayable)+' تومان</b><hr><b>ارز</b><br>فروش ارز به مشتری: '+money(c.currencySales)+' تومان | دریافت‌شده: '+money(c.currencySalesPaid)+' تومان | طلب باقی‌مانده: <b>'+money(c.currencyReceivable)+' تومان</b><br>خرید ارز از مشتری: '+money(c.currencyBuys)+' تومان | پرداخت‌شده: '+money(c.currencyBuysPaid)+' تومان | بدهی باقی‌مانده: <b>'+money(c.currencyPayable)+' تومان</b><hr><b>جمع مانده‌ها</b><br>کل طلب از مشتری: <b>'+money(c.goldReceivable+c.currencyReceivable)+' تومان</b><br>کل بدهی به مشتری: <b>'+money(c.goldPayable+c.currencyPayable)+' تومان</b></div>').join(''):'مشتری‌ای با این مشخصات ثبت نشده است';
+ $('customerList').innerHTML=list.length?list.map(c=>'<div class="item"><b>'+htmlEscape(c.name)+'</b><br>موبایل: '+htmlEscape(c.phone||'ثبت نشده')+' | تعداد معاملات: '+c.count+'<hr><b>طلا و آب‌شده</b><br>فروش به مشتری: '+money(c.goldSales)+' تومان | دریافت‌شده: '+money(c.goldSalesPaid)+' تومان | طلب باقی‌مانده: <b>'+money(c.goldReceivable)+' تومان</b><br>خرید از مشتری: '+money(c.goldBuys)+' تومان | پرداخت‌شده: '+money(c.goldBuysPaid)+' تومان | بدهی باقی‌مانده: <b>'+money(c.goldPayable)+' تومان</b><hr><b>ارز</b><br>فروش ارز به مشتری: '+money(c.currencySales)+' تومان | دریافت‌شده: '+money(c.currencySalesPaid)+' تومان | طلب باقی‌مانده: <b>'+money(c.currencyReceivable)+' تومان</b><br>خرید ارز از مشتری: '+money(c.currencyBuys)+' تومان | پرداخت‌شده: '+money(c.currencyBuysPaid)+' تومان | بدهی باقی‌مانده: <b>'+money(c.currencyPayable)+' تومان</b><hr><b>جمع مانده‌ها</b><br>کل طلب از مشتری: <b>'+money(c.goldReceivable+c.currencyReceivable)+' تومان</b><br>کل بدهی به مشتری: <b>'+money(c.goldPayable+c.currencyPayable)+' تومان</b></div>').join(''):'مشتری‌ای با این مشخصات ثبت نشده است';
 }
-function showInventory(){let goldIn=0,goldOut=0;transactions.forEach(t=>{if(t.kind==='buy'||(t.kind==='molten'&&t.direction==='buy'))goldIn+=(t.weight||0)*(t.carat||18)/18;if(t.kind==='sale'||(t.kind==='molten'&&t.direction==='sale'))goldOut+=(t.weight||0)*(t.carat||18)/18});const currencies={};stockMovements.filter(m=>m.kind==='currency').forEach(m=>{currencies[m.currencyType]=(currencies[m.currencyType]||0)+m.quantityMilli/1000});const goldNet=stockMovements.filter(m=>m.kind==='gold').reduce((a,m)=>a+m.quantityMilli,0)/1000;$('inventoryList').innerHTML=`<div class="item">وزن خرید ثبت‌شده: <b>${goldIn.toFixed(3)} گرم</b></div><div class="item">وزن فروش ثبت‌شده: <b>${goldOut.toFixed(3)} گرم</b></div><div class="item">مانده دفتر گردش طلای ۱۸ عیار: <b>${goldNet.toFixed(3)} گرم</b></div>`+Object.entries(currencies).map(([k,v])=>`<div class="item">موجودی دفتری ${k}: <b>${v}</b></div>`).join('')}
-function showCash(){let incoming=0,outgoing=0,receivable=0,payable=0;transactions.forEach(t=>{const amount=Number(t.total)||0,paid=paidAmountOf(t),remaining=Math.max(0,amount-paid);if(isTransactionReceipt(t)){incoming+=paid;receivable+=remaining}else{outgoing+=paid;payable+=remaining}});cashEntries.forEach(c=>{const amount=Number(c.amount)||0;if(c.direction==='in')incoming+=amount;else outgoing+=amount});const expenseTotal=expenses.reduce((a,e)=>a+(Number(e.amount)||0),0);outgoing+=expenseTotal;$('cashSummary').innerHTML=`دریافت ثبت‌شده از معاملات و اسناد دستی: ${money(incoming)} تومان<br>پرداخت ثبت‌شده معاملات، هزینه‌ها و اسناد دستی: ${money(outgoing)} تومان<br>مانده محاسباتی صندوق: <strong>${money(incoming-outgoing)} تومان</strong><br>مطالبات از مشتریان بابت فاکتورهای ناقص: <b>${money(receivable)} تومان</b><br>بدهی به فروشندگان بابت خریدهای ناقص: <b>${money(payable)} تومان</b><br><span class="small">معاملات قدیمی که مبلغ پرداخت‌شده ندارند، برای حفظ سابقه تسویه‌شده فرض می‌شوند. هزینه‌های ثبت‌شده پرداخت‌شده فرض می‌شوند و فقط یک‌بار در جمع منظور می‌شوند. هزینه را دوباره به‌عنوان پرداخت دستی ثبت نکنید. این مانده جایگزین شمارش واقعی نقد و بانک نیست.</span>`;const paymentRows=transactions.flatMap(t=>{const rows=Array.isArray(t.paymentHistory)&&t.paymentHistory.length?t.paymentHistory:[{amount:paidAmountOf(t),date:t.date,time:t.time,note:'پرداخت ثبت‌شده'}];return rows.filter(p=>(Number(p.amount)||0)>0).map(p=>`<div class="item">${isTransactionReceipt(t)?'دریافت':'پرداخت'} بابت ${t.invoice||'معامله'}: ${money(p.amount)} تومان | ${p.date||t.date||''} ${p.time||''}<br>${t.name||t.type||''} | ${p.note||''}</div>`)});const expenseRows=expenses.map(e=>`<div class="item">هزینه: ${e.category||'سایر'} | ${money(e.amount)} تومان | ${e.date||''} ${e.time||''}<br>روش پرداخت: ${e.method||'—'} | ${e.payer||'—'}<br>${e.note||''}</div>`);$('cashList').innerHTML='<h3>ریز دریافت‌ها و پرداخت‌های فاکتورها</h3>'+(paymentRows.join('')||'<p class="small">تراکنشی ثبت نشده است</p>')+'<h3>هزینه‌های منظورشده در صندوق (فقط یک‌بار)</h3>'+(expenseRows.join('')||'<p class="small">هزینه‌ای ثبت نشده است</p>')+'<h3>اسناد دستی صندوق</h3>'+cashEntries.map(c=>`<div class="item">${c.direction==='in'?'دریافت':'پرداخت'}: ${money(Number(c.amount)||0)} تومان | ${c.date} ${c.time||''}<br>${c.note||''}</div>`).join('')}
-function transactionPaymentsInRange(t,inRange){
+function showInventory(){const currencies={};stockMovements.filter(m=>m.kind==='currency').forEach(m=>{currencies[m.currencyType]=(currencies[m.currencyType]||0)+m.quantityMilli/1000});let valuation=null;try{valuation=window.ZarrinInventoryReports.calculateGoldInventory(transactions,stockMovements)}catch(error){$('inventoryValuation').textContent='محاسبه ارزش موجودی با خطا روبه‌رو شد: '+error.message;return}$('inventoryList').innerHTML=`<div class="item">موجودی خالص دفتر طلای ۱۸ عیار: <b>${valuation.quantityGrams===null?'نامشخص':valuation.quantityGrams.toFixed(3)} گرم</b></div>`+Object.entries(currencies).map(([k,v])=>`<div class="item">موجودی دفتری ${htmlEscape(k)}: <b>${v.toFixed(3)}</b></div>`).join('');$('inventoryValuation').innerHTML=`ارزش دفتری موجودی با روش FIFO: <strong>${valuation.overflow?'نامشخص (خارج از محدوده امن)':money(valuation.inventoryCostToman)+' تومان'}</strong><br>بهای تمام‌شده فروش‌های قابل‌محاسبه: <b>${valuation.overflow?'نامشخص':money(valuation.costOfGoodsSoldToman)+' تومان'}</b><br>فروش مرتبط با بهای قابل‌محاسبه: <b>${valuation.overflow?'نامشخص':money(valuation.valuedSalesToman)+' تومان'}</b><br>سود ناخالصِ بخش قابل‌محاسبه: <b>${valuation.overflow?'نامشخص':money(valuation.knownGrossProfitToman)+' تومان'}</b><br>مقدار موجودی بدون بهای خرید: <b>${valuation.unvaluedQuantityMilli===null?'نامشخص':(valuation.unvaluedQuantityMilli/1000).toFixed(3)+' گرم'}</b><br>کسری ناشی از خروج بیش از موجودی: <b>${valuation.unmatchedOutflowMilli===null?'نامشخص':(valuation.unmatchedOutflowMilli/1000).toFixed(3)+' گرم'}</b><br><span class="small">${valuation.valuationComplete?'پوشش بهای خرید برای گردش‌های ثبت‌شده کامل است؛ این گزارش همچنان جای شمارش فیزیکی را نمی‌گیرد.':'هشدار: ارزش‌گذاری کامل نیست. سود و ارزش موجودی را قطعی تلقی نکنید.'}</span>`}
+function showCash(){
+ let incoming=0,outgoing=0,receivable=0,payable=0;
+ transactions.forEach(t=>{const amount=Number(t.total)||0,paid=paidAmountOf(t),remaining=Math.max(0,amount-paid);if(isTransactionReceipt(t)){incoming+=paid;receivable+=remaining}else{outgoing+=paid;payable+=remaining}});
+ cashEntries.forEach(c=>{const amount=Number(c.amount)||0;if(c.direction==='in')incoming+=amount;else outgoing+=amount});
+ const expenseTotal=expenses.reduce((a,e)=>a+(Number(e.amount)||0),0);outgoing+=expenseTotal;
+ $('cashSummary').innerHTML=`دریافت ثبت‌شده از معاملات و اسناد دستی: ${money(incoming)} تومان<br>پرداخت ثبت‌شده معاملات، هزینه‌ها و اسناد دستی: ${money(outgoing)} تومان<br>مانده محاسباتی صندوق: <strong>${money(incoming-outgoing)} تومان</strong><br>مطالبات از مشتریان بابت فاکتورهای ناقص: <b>${money(receivable)} تومان</b><br>بدهی به فروشندگان بابت خریدهای ناقص: <b>${money(payable)} تومان</b><br><span class="small">معاملات قدیمی که مبلغ پرداخت‌شده ندارند، برای حفظ سابقه تسویه‌شده فرض می‌شوند. هزینه‌های ثبت‌شده پرداخت‌شده فرض می‌شوند و فقط یک‌بار در جمع منظور می‌شوند. هزینه را دوباره به‌عنوان پرداخت دستی ثبت نکنید. این مانده جایگزین شمارش واقعی نقد و بانک نیست.</span>`;
+ const paymentRows=transactions.flatMap(t=>{
+  const rows=paymentHistoryForReport(t);
+  return rows.filter(p=>(Number(p.amount)||0)>0).map(p=>`<div class="item">${isTransactionReceipt(t)?'دریافت':'پرداخت'} بابت ${htmlEscape(t.invoice||'معامله')}: ${money(p.amount)} تومان | ${htmlEscape(p.date||t.date||'')} ${htmlEscape(p.time||'')}<br>${htmlEscape(t.name||t.type||'')} | ${htmlEscape(p.note||'')}</div>`);
+ });
+ const expenseRows=expenses.map(e=>`<div class="item">هزینه: ${htmlEscape(e.category||'سایر')} | ${money(e.amount)} تومان | ${htmlEscape(e.date||'')} ${htmlEscape(e.time||'')}<br>روش پرداخت: ${htmlEscape(e.method||'—')} | ${htmlEscape(e.payer||'—')}<br>${htmlEscape(e.note||'')}</div>`);
+ $('cashList').innerHTML='<h3>ریز دریافت‌ها و پرداخت‌های فاکتورها</h3>'+(paymentRows.join('')||'<p class="small">تراکنشی ثبت نشده است</p>')+'<h3>هزینه‌های منظورشده در صندوق (فقط یک‌بار)</h3>'+(expenseRows.join('')||'<p class="small">هزینه‌ای ثبت نشده است</p>')+'<h3>اسناد دستی صندوق</h3>'+cashEntries.map(c=>`<div class="item">${c.direction==='in'?'دریافت':'پرداخت'}: ${money(Number(c.amount)||0)} تومان | ${htmlEscape(c.date||'')} ${htmlEscape(c.time||'')}<br>${htmlEscape(c.note||'')}</div>`).join('');
+}
+function validFinanceDate(value){
+ if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(value))return false;
+ const parsed=new Date(value+'T00:00:00Z');
+ return Number.isFinite(parsed.getTime())&&parsed.toISOString().slice(0,10)===value;
+}
+function paymentHistoryForReport(t){
+ const paid=paidAmountOf(t);if(paid<=0)return [];
+ const fallback=()=>[{amount:paid,date:t.date||'',time:t.time||'',note:'پرداخت ثبت‌شده'}];
  const history=Array.isArray(t.paymentHistory)?t.paymentHistory:[];
- if(history.length)return history.filter(p=>inRange(p.date||t.date||'')).reduce((a,p)=>a+(Number(p.amount)||0),0);
- return inRange(t.date||'')?paidAmountOf(t):0;
+ if(!history.length)return fallback();
+ let sum=0;
+ for(const payment of history){
+  const amount=Number(payment&&payment.amount),date=payment&&payment.date?String(payment.date):String(t.date||'');
+  if(!Number.isSafeInteger(amount)||amount<=0||!validFinanceDate(date)||!Number.isSafeInteger(sum+amount)||sum+amount>paid)return fallback();
+  sum+=amount;
+ }
+ return sum===paid?history:fallback();
+}
+function transactionPaymentsInRange(t,inRange){
+ return paymentHistoryForReport(t).filter(p=>inRange(p.date||t.date||'')).reduce((a,p)=>a+Number(p.amount),0);
+}
+
+function htmlEscape(value){return String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))}
+function safeReceiptData(value){const data=String(value??'');return /^data:(?:image\/(?:png|jpeg|gif|webp)|application\/pdf);base64,[A-Za-z0-9+/]+={0,2}$/i.test(data)?data:''}
+function reportHtmlEscape(value){return htmlEscape(value)}
+function showAgingReports(){
+ const asOf=$('reportAgingAsOf').value||today();
+ try{
+  const report=ZarrinFinancialReports.calculateAging(transactions,asOf);
+  const renderSide=(title,side,color)=>'<h4>'+title+'</h4><div class="grid2"><div>جمع مانده: <b>'+money(side.total)+' تومان</b></div><div>تعداد فاکتور باز: <b>'+money(side.invoiceCount)+'</b></div></div><div class="small">۰ تا ۳۰ روز: '+money(side.buckets['0-30'])+' | ۳۱ تا ۶۰: '+money(side.buckets['31-60'])+' | ۶۱ تا ۹۰: '+money(side.buckets['61-90'])+' | بیش از ۹۰: '+money(side.buckets['90+'])+' | تاریخ آینده: '+money(side.buckets.future)+' | تاریخ نامعتبر: '+money(side.buckets.undated)+' تومان</div><div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;min-width:680px"><thead><tr><th>طرف حساب</th><th>فاکتور</th><th>۰–۳۰</th><th>۳۱–۶۰</th><th>۶۱–۹۰</th><th>۹۰+</th><th>نامشخص</th><th>مانده</th></tr></thead><tbody>'+side.parties.slice(0,100).map(p=>'<tr><td>'+reportHtmlEscape(p.name)+(p.phone?'<div class="small">'+reportHtmlEscape(p.phone)+'</div>':'')+'</td><td>'+money(p.invoiceCount)+'</td><td>'+money(p.buckets['0-30'])+'</td><td>'+money(p.buckets['31-60'])+'</td><td>'+money(p.buckets['61-90'])+'</td><td>'+money(p.buckets['90+'])+'</td><td>'+money(p.buckets.undated+p.buckets.future)+'</td><td><b>'+money(p.total)+'</b></td></tr>').join('')+'</tbody></table></div>'+(side.parties.length>100?'<p class="small">۱۰۰ طرف حساب اول بر اساس بیشترین مانده نمایش داده شده‌اند.</p>':'')+(side.parties.length?'':'<p class="small">مانده تسویه‌نشده‌ای ثبت نشده است.</p>');
+  $('reportAgingContent').innerHTML='<p>مانده‌ها تا تاریخ <b>'+reportHtmlEscape(asOf)+'</b></p>'+renderSide('بدهکاران فروشگاه (مطالبات فروش)',report.receivables,'gold')+'<hr>'+renderSide('بستانکاران فروشگاه (بدهی خرید)',report.payables,'red')+'<hr><p class="small">فاکتورهای دارای تاریخ نامعتبر: '+money(report.invalidDateCount)+' | فاکتورهای دارای اطلاعات پرداخت نامعتبر: '+money(report.invalidPaymentCount)+' | فاکتورهای کنارگذاشته‌شده به‌علت خطر سرریز مبلغ: '+money(report.invalidAmountCount)+'. مانده‌های تاریخ نامعتبر در جمع کل هستند، اما در بازه‌های سنی تاریخ‌دار محاسبه نشده‌اند. این گزارش سود یا ارزش موجودی را محاسبه نمی‌کند.</p>';
+ }catch(error){$('reportAgingContent').textContent=error.message||'محاسبه گزارش انجام نشد.'}
 }
 function showReports(){
  const from=$('reportFrom').value,to=$('reportTo').value;
@@ -318,14 +435,16 @@ function showReports(){
 }
 function refresh(){
  const todays=transactions.filter(t=>t.date===today());
- $('dashSales').textContent=money(todays.filter(t=>t.kind==='sale'||(t.kind==='molten'&&t.direction==='sale')).reduce((a,t)=>a+t.total,0))+' تومان';
- $('dashBuys').textContent=money(todays.filter(t=>t.kind==='buy'||(t.kind==='molten'&&t.direction==='buy')).reduce((a,t)=>a+t.total,0))+' تومان';
+ const isSale=t=>isTransactionReceipt(t);
+ const isBuy=t=>t.kind==='buy'||((t.kind==='molten'||t.kind==='currency')&&t.direction==='buy');
+ $('dashSales').textContent=money(todays.filter(isSale).reduce((a,t)=>a+(Number(t.total)||0),0))+' تومان';
+ $('dashBuys').textContent=money(todays.filter(isBuy).reduce((a,t)=>a+(Number(t.total)||0),0))+' تومان';
  $('dashProfit').textContent='نیازمند محاسبه دقیق';$('dashStock').textContent=transactions.reduce((a,t)=>a+((t.kind==='buy'||(t.kind==='molten'&&t.direction==='buy'))?(t.weight||0)*(t.carat||18)/18:((t.kind==='sale'||(t.kind==='molten'&&t.direction==='sale'))?-(t.weight||0)*(t.carat||18)/18:0)),0).toFixed(3)+' گرم';
- $('homeCount').textContent=money(transactions.length);$('homeSales').textContent=money(transactions.filter(t=>t.kind==='sale').reduce((a,t)=>a+t.total,0));$('homeBuys').textContent=money(transactions.filter(t=>t.kind==='buy').reduce((a,t)=>a+t.total,0));$('homeCustomers').textContent=money(new Set(transactions.filter(t=>t.name).map(t=>t.phone||t.name)).size);$('invoiceList').innerHTML=transactions.map(transactionHTML).join('')||'هنوز فاکتوری ثبت نشده است';$('ledgerContent').innerHTML=(transactions.filter(t=>t.date===today()).map(transactionHTML).join('')||'امروز معامله‌ای ثبت نشده است')+'<hr><b>دفتر حسابداری محلی</b><br>تعداد اسناد: '+money(financeJournals.length)+' | جمع بدهکار: '+money(financeJournals.reduce((a,j)=>a+(Number(j.debit)||0),0))+' تومان | جمع بستانکار: '+money(financeJournals.reduce((a,j)=>a+(Number(j.credit)||0),0))+' تومان<br>تعداد گردش‌های موجودی: '+money(stockMovements.length)+' | رویدادهای حسابرسی محلی: '+money(financeAudit.length);showCustomers();showInventory();showCash();showExpenses();showReports()}
+ $('homeCount').textContent=money(transactions.length);$('homeSales').textContent=money(transactions.filter(isSale).reduce((a,t)=>a+(Number(t.total)||0),0));$('homeBuys').textContent=money(transactions.filter(isBuy).reduce((a,t)=>a+(Number(t.total)||0),0));$('homeCustomers').textContent=money(new Set(transactions.filter(t=>t.name).map(t=>t.phone||t.name)).size);$('invoiceList').innerHTML=transactions.map(transactionHTML).join('')||'هنوز فاکتوری ثبت نشده است';$('ledgerContent').innerHTML=(transactions.filter(t=>t.date===today()).map(transactionHTML).join('')||'امروز معامله‌ای ثبت نشده است')+'<hr><b>دفتر حسابداری محلی</b><br>تعداد اسناد: '+money(financeJournals.length)+' | جمع بدهکار: '+money(financeJournals.reduce((a,j)=>a+(Number(j.debit)||0),0))+' تومان | جمع بستانکار: '+money(financeJournals.reduce((a,j)=>a+(Number(j.credit)||0),0))+' تومان<br>تعداد گردش‌های موجودی: '+money(stockMovements.length)+' | رویدادهای حسابرسی محلی: '+money(financeAudit.length);showCustomers();showInventory();showCash();showExpenses();showReports()}
 function saveSettings(){settings={shopName:$('shopName').value,shopPhone:$('shopPhone').value,defaultTax:$('defaultTax').value};localStorage.setItem('zarrinSettings',JSON.stringify(settings));localStorage.setItem('zarrinMarketGold',$('marketGold').value);localStorage.setItem('zarrinMarketDollar',$('marketDollar').value);localStorage.setItem('zarrinMarketCoin',$('marketCoin').value);localStorage.setItem('zarrinMarketMolten',$('marketMolten').value);alert('تنظیمات ذخیره شد')}
-function loadSettings(){$('shopName').value=settings.shopName||'';$('shopPhone').value=settings.shopPhone||'';$('defaultTax').value=settings.defaultTax||0;$('marketGold').value=localStorage.getItem('zarrinMarketGold')||'';$('marketDollar').value=localStorage.getItem('zarrinMarketDollar')||'';$('marketCoin').value=localStorage.getItem('zarrinMarketCoin')||'';$('marketMolten').value=localStorage.getItem('zarrinMarketMolten')||''}
-function exportData(){const data={backupVersion:4,createdAt:new Date().toISOString(),transactions,cashEntries,expenses,financeJournals,stockMovements,financeAudit,cloudRevisions,cloudSnapshots,cloudTombstones,cloudShopId,settings,invoiceCounter,market:{gold:$('marketGold').value||'',dollar:$('marketDollar').value||'',coin:$('marketCoin').value||'',molten:$('marketMolten').value||''}};const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='zarrin-backup-'+today()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
-function importData(){const file=$('backupFile').files[0];if(!file){alert('ابتدا فایل پشتیبان را انتخاب کنید');return}const reader=new FileReader();reader.onload=()=>{try{const d=JSON.parse(reader.result);if(!d||!Array.isArray(d.transactions)||!Array.isArray(d.cashEntries)||!Array.isArray(d.expenses||[]))throw Error('invalid arrays');if(!d.transactions.every(t=>t&&typeof t==='object'&&typeof t.kind==='string')||!d.cashEntries.every(c=>c&&typeof c==='object')||!(d.expenses||[]).every(e=>e&&typeof e==='object'))throw Error('invalid records');if(!confirm('اطلاعات فعلی با اطلاعات فایل جایگزین شود؟ قبل از ادامه از اطلاعات فعلی نسخه پشتیبان بگیرید.'))return;transactions=d.transactions;cashEntries=d.cashEntries;expenses=d.expenses||[];financeJournals=Array.isArray(d.financeJournals)?d.financeJournals:[];stockMovements=Array.isArray(d.stockMovements)?d.stockMovements:[];financeAudit=Array.isArray(d.financeAudit)?d.financeAudit:[];cloudRevisions=d.cloudRevisions&&typeof d.cloudRevisions==='object'&&!Array.isArray(d.cloudRevisions)?d.cloudRevisions:{};cloudSnapshots=d.cloudSnapshots&&typeof d.cloudSnapshots==='object'&&!Array.isArray(d.cloudSnapshots)?d.cloudSnapshots:{};cloudTombstones=d.cloudTombstones&&typeof d.cloudTombstones==='object'&&!Array.isArray(d.cloudTombstones)?d.cloudTombstones:{};cloudShopId=typeof d.cloudShopId==='string'&&/^[A-Za-z0-9_-]{1,128}$/.test(d.cloudShopId)?d.cloudShopId:'';localStorage.setItem('zarrinShopId',cloudShopId);migrateLegacyFinance();settings=d.settings&&typeof d.settings==='object'?d.settings:{};invoiceCounter=Math.max(Number(d.invoiceCounter)||0,...transactions.map(t=>Number((String(t.invoice||'').match(/(\d+)$/)||[])[1])||0));saveAll();localStorage.setItem('zarrinSettings',JSON.stringify(settings));if(d.market){$('marketGold').value=d.market.gold||'';$('marketDollar').value=d.market.dollar||'';$('marketCoin').value=d.market.coin||'';$('marketMolten').value=d.market.molten||'';localStorage.setItem('zarrinMarketGold',$('marketGold').value);localStorage.setItem('zarrinMarketDollar',$('marketDollar').value);localStorage.setItem('zarrinMarketCoin',$('marketCoin').value);localStorage.setItem('zarrinMarketMolten',$('marketMolten').value)}loadSettings();refresh();alert('بازیابی انجام شد')}catch(e){alert('فایل پشتیبان معتبر نیست یا ساختار آن ناقص است؛ اطلاعات فعلی تغییر نکرد')}};reader.readAsText(file)}
+function loadSettings(){if(!$('reportAgingAsOf').value)$('reportAgingAsOf').value=today();$('shopName').value=settings.shopName||'';$('shopPhone').value=settings.shopPhone||'';$('defaultTax').value=settings.defaultTax||0;$('marketGold').value=localStorage.getItem('zarrinMarketGold')||'';$('marketDollar').value=localStorage.getItem('zarrinMarketDollar')||'';$('marketCoin').value=localStorage.getItem('zarrinMarketCoin')||'';$('marketMolten').value=localStorage.getItem('zarrinMarketMolten')||'';if(!$('marketInsightsPeriod').value){const now=new Date();$('marketInsightsPeriod').value=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')}}
+function exportData(){const data={backupVersion:4,createdAt:new Date().toISOString(),transactions,cashEntries,expenses,financeJournals,stockMovements,financeAudit,cloudRevisions,cloudSnapshots,cloudTombstones,cloudShopId,boundShopId:cloudDataShopId,settings,invoiceCounter,market:{gold:$('marketGold').value||'',dollar:$('marketDollar').value||'',coin:$('marketCoin').value||'',molten:$('marketMolten').value||''}};const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='zarrin-backup-'+today()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+function importData(){const file=$('backupFile').files[0];if(!file){alert('ابتدا فایل پشتیبان را انتخاب کنید');return}const reader=new FileReader();reader.onload=()=>{try{const d=JSON.parse(reader.result);if(!d||!Array.isArray(d.transactions)||!Array.isArray(d.cashEntries)||!Array.isArray(d.expenses||[]))throw Error('invalid arrays');if(!d.transactions.every(t=>t&&typeof t==='object'&&typeof t.kind==='string')||!d.cashEntries.every(c=>c&&typeof c==='object')||!(d.expenses||[]).every(e=>e&&typeof e==='object'))throw Error('invalid records');if(!confirm('اطلاعات فعلی با اطلاعات فایل جایگزین شود؟ قبل از ادامه از اطلاعات فعلی نسخه پشتیبان بگیرید.'))return;const importedCloudShopId=typeof d.cloudShopId==='string'&&/^[A-Za-z0-9_-]{1,128}$/.test(d.cloudShopId)?d.cloudShopId:'';const importedBoundShopId=d.boundShopId===undefined?importedCloudShopId:(typeof d.boundShopId==='string'&&(!d.boundShopId||/^[A-Za-z0-9_-]{1,128}$/.test(d.boundShopId))?d.boundShopId:null);if(importedBoundShopId===null||(importedCloudShopId&&importedBoundShopId&&importedCloudShopId!==importedBoundShopId))throw Error('shop binding mismatch');transactions=d.transactions;cashEntries=d.cashEntries;expenses=d.expenses||[];financeJournals=Array.isArray(d.financeJournals)?d.financeJournals:[];stockMovements=Array.isArray(d.stockMovements)?d.stockMovements:[];financeAudit=Array.isArray(d.financeAudit)?d.financeAudit:[];cloudRevisions=d.cloudRevisions&&typeof d.cloudRevisions==='object'&&!Array.isArray(d.cloudRevisions)?d.cloudRevisions:{};cloudSnapshots=d.cloudSnapshots&&typeof d.cloudSnapshots==='object'&&!Array.isArray(d.cloudSnapshots)?d.cloudSnapshots:{};cloudTombstones=d.cloudTombstones&&typeof d.cloudTombstones==='object'&&!Array.isArray(d.cloudTombstones)?d.cloudTombstones:{};cloudDataShopId=importedBoundShopId||importedCloudShopId;cloudShopId=importedCloudShopId||cloudDataShopId||'';localStorage.setItem('zarrinShopId',cloudShopId);localStorage.setItem('zarrinBoundShopId',cloudDataShopId);migrateLegacyFinance();settings=d.settings&&typeof d.settings==='object'?d.settings:{};invoiceCounter=Math.max(Number(d.invoiceCounter)||0,...transactions.map(t=>Number((String(t.invoice||'').match(/(\d+)$/)||[])[1])||0));saveAll();localStorage.setItem('zarrinSettings',JSON.stringify(settings));if(d.market){$('marketGold').value=d.market.gold||'';$('marketDollar').value=d.market.dollar||'';$('marketCoin').value=d.market.coin||'';$('marketMolten').value=d.market.molten||'';localStorage.setItem('zarrinMarketGold',$('marketGold').value);localStorage.setItem('zarrinMarketDollar',$('marketDollar').value);localStorage.setItem('zarrinMarketCoin',$('marketCoin').value);localStorage.setItem('zarrinMarketMolten',$('marketMolten').value)}loadSettings();refresh();alert('بازیابی انجام شد')}catch(e){alert('فایل پشتیبان معتبر نیست یا ساختار آن ناقص است؛ اطلاعات فعلی تغییر نکرد')}};reader.readAsText(file)}
 let zarrinAuthState={status:'checking',configured:false,email:null,displayName:null,message:''};
 function renderGoogleAuth(){
  const status=$('googleAuthStatus'),login=$('googleSignInButton'),logout=$('googleSignOutButton');
@@ -368,20 +487,211 @@ function callNativeFunction(name,payload){
   catch(error){delete nativeCalls[id];reject(error)}
  })
 }
-function loadNativeRecords(shopId){
- return new Promise((resolve,reject)=>{
-  if(!window.ZarrinNative||!ZarrinNative.loadShopRecords){reject(new Error('خواندن اطلاعات ابری در این نسخه در دسترس نیست.'));return}
-  const id='zarrin-'+Date.now()+'-'+(++nativeCallSequence);nativeCalls[id]={resolve,reject};
-  try{ZarrinNative.loadShopRecords(shopId,id)}catch(error){delete nativeCalls[id];reject(error)}
- })
+async function loadNativeRecords(shopId){
+ if(!window.ZarrinNative||!ZarrinNative.loadShopRecords)throw new Error('خواندن اطلاعات ابری در این نسخه در دسترس نیست.');
+ const records=[];let afterId=null;let pages=0;
+ while(true){
+  const page=await new Promise((resolve,reject)=>{
+   const id='zarrin-'+Date.now()+'-'+(++nativeCallSequence);nativeCalls[id]={resolve,reject};
+   try{ZarrinNative.loadShopRecords(shopId,afterId||'',id)}catch(error){delete nativeCalls[id];reject(error)}
+  });
+  if(!page||!Array.isArray(page.records))throw new Error('صفحه اسناد ابری معتبر نیست');
+  records.push(...page.records);pages++;
+  if(!page.hasMore)break;
+  if(!page.nextAfter||page.nextAfter===afterId||pages>1000)throw new Error('ادامه صفحه‌بندی اسناد نامعتبر است');
+  afterId=page.nextAfter;
+ }
+ return records;
 }
 function setCloudStatus(message){const el=$('cloudStatus');if(el)el.textContent=message}
-function loadNativeAudit(shopId){
+function loadNativeAudit(shopId,filters={},afterId=''){
  return new Promise((resolve,reject)=>{
   if(!window.ZarrinNative||!ZarrinNative.loadShopAudit){reject(new Error('خواندن تاریخچه در این نسخه در دسترس نیست.'));return}
   const id='zarrin-'+Date.now()+'-'+(++nativeCallSequence);nativeCalls[id]={resolve,reject};
-  try{ZarrinNative.loadShopAudit(shopId,id)}catch(error){delete nativeCalls[id];reject(error)}
+  try{ZarrinNative.loadShopAudit(shopId,JSON.stringify(filters),afterId,50,id)}
+  catch(error){delete nativeCalls[id];reject(error)}
  })
+}
+let cloudAuditCursor='';
+let cloudAuditActiveFilters={};
+const cloudAuditLabels={create:'ثبت سند',update:'ویرایش سند',shop_created:'ساخت فروشگاه',shop_updated:'ویرایش فروشگاه',member_joined:'عضویت کاربر',invite_created:'دعوت کاربر',invite_revoked:'لغو دعوت',invite_accepted:'پذیرش دعوت',member_access_changed:'تغییر دسترسی',device_registered:'ثبت دستگاه',device_revoked:'لغو دستگاه',device_reactivated:'فعال‌سازی مجدد دستگاه',device_slot_released_for_replacement:'آزادسازی جایگاه دستگاه',platform_device_revoked:'لغو دستگاه توسط پشتیبانی',platform_device_reactivated:'فعال‌سازی دستگاه توسط پشتیبانی'};
+async function showCloudAudit(reset=true){
+ if(zarrinAuthState.status!=='signed_in'){alert('ابتدا با Gmail وارد شوید');return}
+ if(!cloudShopId){alert('شناسه فروشگاه را ثبت کنید');return}
+ const root=$('cloudAuditHistory'),next=$('cloudAuditNext');
+ if(reset){
+  cloudAuditCursor='';cloudAuditActiveFilters={};
+  const email=$('auditActorEmail').value.trim().toLowerCase();
+  const operation=$('auditOperation').value;
+  const entityId=$('auditEntityId').value.trim();
+  const revisionText=$('auditRevision').value.trim();
+  const from=$('auditFromDate').value,to=$('auditToDate').value;
+  if(email)cloudAuditActiveFilters.actorEmail=email;
+  if(operation)cloudAuditActiveFilters.operation=operation;
+  if(entityId)cloudAuditActiveFilters.entityId=entityId;
+  if(revisionText){
+   const revision=Number(revisionText);
+   if(!Number.isSafeInteger(revision)||revision<1){root.textContent='شماره نسخه باید عدد صحیح مثبت باشد.';return}
+   cloudAuditActiveFilters.revision=revision;
+  }
+  if(from){
+   const value=new Date(from+'T00:00:00').getTime();
+   if(!Number.isSafeInteger(value)){root.textContent='تاریخ شروع معتبر نیست.';return}
+   cloudAuditActiveFilters.fromMs=value;
+  }
+  if(to){
+   const value=new Date(to+'T23:59:59.999').getTime();
+   if(!Number.isSafeInteger(value)){root.textContent='تاریخ پایان معتبر نیست.';return}
+   cloudAuditActiveFilters.toMs=value;
+  }
+  const categorical=['actorEmail','operation','entityId','revision'].filter(key=>cloudAuditActiveFilters[key]!==undefined);
+  if(categorical.length>1){root.textContent='برای حفظ سرعت و دقت، هم‌زمان فقط یکی از فیلترهای ایمیل، عملیات، شناسه سند یا نسخه را انتخاب کنید؛ بازه تاریخ قابل ترکیب است.';return}
+  if(cloudAuditActiveFilters.fromMs!==undefined&&cloudAuditActiveFilters.toMs!==undefined&&cloudAuditActiveFilters.fromMs>cloudAuditActiveFilters.toMs){root.textContent='تاریخ شروع نباید بعد از تاریخ پایان باشد.';return}
+  root.textContent='در حال دریافت تاریخچه...';next.classList.add('hidden');
+ }
+ try{
+  const page=await loadNativeAudit(cloudShopId,cloudAuditActiveFilters,cloudAuditCursor);
+  if(!page||!Array.isArray(page.events))throw new Error('پاسخ تاریخچه معتبر نیست.');
+  if(reset)root.textContent='';
+  if(!page.events.length&&reset){root.textContent='برای این فیلتر رویدادی پیدا نشد.'}
+  page.events.forEach(event=>{
+   const row=document.createElement('div');row.className='item';
+   const when=event.createdAt?new Date(Number(event.createdAt)).toLocaleString('fa-IR'):'زمان نامشخص';
+   row.textContent=(event.actorEmail||event.actorUid||'کاربر نامشخص')+' | '+(cloudAuditLabels[event.operation]||event.operation||'تغییر')+' | شناسه: '+(event.entityId||'—')+' | نسخه: '+(event.revision||1)+' | '+when;
+   root.appendChild(row);
+  });
+  cloudAuditCursor=page.nextAfter||'';
+  if(page.hasMore&&cloudAuditCursor)next.classList.remove('hidden');else next.classList.add('hidden');
+ }catch(error){root.textContent='دریافت تاریخچه ناموفق بود: '+error.message;next.classList.add('hidden')}
+}
+
+async function enableMarketInsights(){
+ if(zarrinAuthState.status!=='signed_in'){alert('ابتدا با Gmail وارد شوید');return}
+ if(!cloudShopId){alert('شناسه فروشگاه را ثبت کنید');return}
+ try{
+  const result=await callNativeFunction('setMarketInsightsParticipation',{shopId:cloudShopId,enabled:true,consentVersion:'market-insights-v1'});
+  alert(result.enabled?'مشارکت فروشگاه در تحلیل بازار فعال شد.':'وضعیت مشارکت تغییر نکرد.');
+ }catch(error){alert('فعال‌سازی فقط برای مالک اصلی فروشگاه مجاز است. '+error.message)}
+}
+async function disableMarketInsights(){
+ if(zarrinAuthState.status!=='signed_in'){alert('ابتدا با Gmail وارد شوید');return}
+ if(!cloudShopId){alert('شناسه فروشگاه را ثبت کنید');return}
+ if(!confirm('مشارکت فروشگاه لغو شود و سهم آماری قبلی آن از آمار بازار حذف شود؟'))return;
+ try{
+  const result=await callNativeFunction('setMarketInsightsParticipation',{shopId:cloudShopId,enabled:false});
+  alert(result.cleanupComplete?'مشارکت لغو شد و سهم قبلی فروشگاه حذف شد.':'درخواست لغو ثبت شد.');
+ }catch(error){alert('لغو مشارکت انجام نشد: '+error.message)}
+}
+async function loadMarketInsights(){
+ const root=$('marketInsightsResult');
+ if(zarrinAuthState.status!=='signed_in'){root.textContent='ابتدا با Gmail وارد شوید.';return}
+ if(!cloudShopId){root.textContent='ابتدا شناسه فروشگاه ابری را ثبت کنید.';return}
+ const period=$('marketInsightsPeriod').value;
+ if(!/^\d{4}-\d{2}$/.test(period)){root.textContent='ماه گزارش را انتخاب کنید.';return}
+ root.textContent='در حال دریافت آمار تجمیعی...';
+ try{
+  const result=await callNativeFunction('getMarketInsights',{shopId:cloudShopId,period});
+  root.textContent='';
+  if(!result.results||!result.results.length){root.textContent='برای این ماه هنوز حداقل پنج فروشگاه مستقل در یک دسته مشارکت نکرده‌اند؛ به همین دلیل آماری نمایش داده نمی‌شود.';return}
+  const heading=document.createElement('p');heading.textContent='آمار ناشناس فروشگاه‌های مشارکت‌کننده — '+period;root.appendChild(heading);
+  result.results.forEach(row=>{
+   const item=document.createElement('div');item.className='notice-card';
+   const kindNames={sale:'طلای ساخته‌شده',buy:'خرید طلا',molten:'آب‌شده',currency:'ارز'};
+   const direction=row.direction==='sale'?'فروش':'خرید';
+   const label=document.createElement('b');label.textContent=(kindNames[row.kind]||row.kind)+' — '+direction;
+   const details=document.createElement('div');details.className='small';
+   details.textContent='تعداد معاملات: '+row.transactionCountBand+' | مبلغ کل: '+row.amountBand;
+   item.appendChild(label);item.appendChild(details);root.appendChild(item);
+  });
+ }catch(error){root.textContent='دریافت آمار ناموفق بود: '+error.message}
+}
+function callRegisterCurrentDevice(shopId){
+ return new Promise((resolve,reject)=>{
+  if(!window.ZarrinNative||!ZarrinNative.registerCurrentDevice){reject(new Error('ثبت دستگاه در این نسخه اندروید در دسترس نیست.'));return}
+  const id='zarrin-'+Date.now()+'-'+(++nativeCallSequence);nativeCalls[id]={resolve,reject};
+  try{ZarrinNative.registerCurrentDevice(shopId,'',id)}
+  catch(error){delete nativeCalls[id];reject(error)}
+ })
+}
+async function registerThisDevice(){
+ const root=$('shopDevicesResult');
+ if(zarrinAuthState.status!=='signed_in'){root.textContent='ابتدا با Gmail وارد شوید.';return}
+ if(!cloudShopId){root.textContent='ابتدا شناسه فروشگاه ابری را ثبت کنید.';return}
+ try{if(!ensureCloudShopScope(cloudShopId))return}catch(error){root.textContent=error.message;return}
+ root.textContent='در حال ثبت این دستگاه...';
+ try{
+  const result=await callRegisterCurrentDevice(cloudShopId);
+  root.textContent=result.alreadyRegistered?'این دستگاه قبلاً ثبت شده است.':'این دستگاه با موفقیت ثبت شد. برای مشاهده فهرست، در صورت داشتن مجوز، دکمه به‌روزرسانی فهرست دستگاه‌ها را بزنید.';
+ }catch(error){root.textContent='ثبت دستگاه انجام نشد: '+error.message}
+}
+async function loadShopDevices(){
+ const root=$('shopDevicesResult');
+ if(zarrinAuthState.status!=='signed_in'){root.textContent='ابتدا با Gmail وارد شوید.';return}
+ if(!cloudShopId){root.textContent='ابتدا شناسه فروشگاه ابری را ثبت کنید.';return}
+ root.textContent='در حال دریافت فهرست دستگاه‌ها...';
+ try{
+  const result=await callNativeFunction('listShopDevices',{shopId:cloudShopId});
+  root.textContent='';
+  const summary=document.createElement('p');
+  summary.textContent='دستگاه‌های فعال: '+result.activeCount+' از '+result.deviceLimit;
+  root.appendChild(summary);
+  if(!Array.isArray(result.devices)||!result.devices.length){
+   const empty=document.createElement('div');empty.className='small';empty.textContent='هنوز دستگاهی در این فروشگاه ثبت نشده است.';root.appendChild(empty);return;
+  }
+  result.devices.forEach(device=>{
+   const row=document.createElement('div');row.className='item';
+   const details=document.createElement('div');details.className='small';
+   const status=device.status==='active'?'فعال':'لغوشده';
+   const lastSeen=device.lastSeenAt?new Date(device.lastSeenAt).toLocaleString('fa-IR'):'نامشخص';
+   const overLimit=device.withinPlanLimit===false;
+   details.textContent=(device.deviceName||device.slotId)+' | '+status+(overLimit?' | خارج از سقف اشتراک':'')+' | نسخه برنامه: '+(device.appVersion||'نامشخص')+' | آخرین فعالیت: '+lastSeen;
+   row.appendChild(details);
+   if(device.status==='active'){
+    const revoke=document.createElement('button');revoke.className='danger';revoke.textContent='لغو دسترسی دستگاه';
+    revoke.addEventListener('click',()=>revokeShopDevice(device.slotId));
+    row.appendChild(revoke);
+   }else{
+    if(!overLimit){
+     const restore=document.createElement('button');restore.className='light';restore.textContent='فعال‌سازی مجدد با تأیید مالک';
+     restore.addEventListener('click',()=>restoreShopDevice(device.slotId));
+     row.appendChild(restore);
+    }else{
+     const note=document.createElement('div');note.className='small';note.textContent='این جایگاه پس از کاهش سقف اشتراک قابل فعال‌سازی نیست؛ برای ثبت گوشی جدید آن را آزاد کنید.';row.appendChild(note);
+    }
+    const replace=document.createElement('button');replace.className='danger';replace.textContent='آزادسازی برای گوشی جایگزین';
+    replace.addEventListener('click',()=>releaseShopDeviceSlot(device.slotId));
+    row.appendChild(replace);
+   }
+   root.appendChild(row);
+  });
+ }catch(error){root.textContent='دریافت دستگاه‌ها ناموفق بود: '+error.message}
+}
+async function revokeShopDevice(slotId){
+ if(!confirm('دسترسی این دستگاه به دریافت و ارسال اسناد مالی لغو شود؟ نشست ورود ممکن است باقی بماند، اما درخواست‌های مالی بعدی از سرور رد می‌شوند.'))return;
+ const root=$('shopDevicesResult');
+ try{
+  await callNativeFunction('revokeDevice',{shopId:cloudShopId,slotId});
+  await loadShopDevices();
+ }catch(error){root.textContent='لغو دستگاه انجام نشد: '+error.message}
+}
+async function restoreShopDevice(slotId){
+ if(!confirm('با تأیید مالک، دسترسی این دستگاه دوباره فعال شود؟'))return;
+ const root=$('shopDevicesResult');
+ try{
+  await callNativeFunction('restoreDevice',{shopId:cloudShopId,slotId});
+  await loadShopDevices();
+ }catch(error){root.textContent='فعال‌سازی مجدد انجام نشد: '+error.message}
+}
+async function releaseShopDeviceSlot(slotId){
+ const reason=prompt('دلیل آزادسازی جایگاه برای گوشی جایگزین را وارد کنید:');
+ if(!reason||reason.trim().length<5)return;
+ if(!confirm('جایگاه دستگاه لغوشده آزاد شود؟ پس از آن گوشی قبلی دیگر قابل‌بازگردانی نیست.'))return;
+ const root=$('shopDevicesResult');
+ try{
+  await callNativeFunction('releaseRevokedDeviceSlot',{shopId:cloudShopId,slotId,reason:reason.trim()});
+  await loadShopDevices();
+  root.insertAdjacentText('afterbegin','جایگاه آزاد شد؛ اکنون گوشی جدید می‌تواند ثبت شود. ');
+ }catch(error){root.textContent='آزادسازی انجام نشد: '+error.message}
 }
 async function showCloudAudit(){
  if(zarrinAuthState.status!=='signed_in'){alert('ابتدا با Gmail وارد شوید');return}
@@ -390,7 +700,7 @@ async function showCloudAudit(){
  try{
   const events=await loadNativeAudit(cloudShopId);
   if(!Array.isArray(events)||!events.length){root.textContent='هنوز رویدادی در تاریخچه فروشگاه ثبت نشده است.';return}
-  const labels={create:'ثبت سند',update:'ویرایش سند',shop_created:'ساخت فروشگاه',shop_updated:'ویرایش فروشگاه',member_joined:'عضویت کاربر',invite_created:'دعوت کاربر',invite_revoked:'لغو دعوت',invite_accepted:'پذیرش دعوت',member_access_changed:'تغییر دسترسی',device_registered:'ثبت دستگاه',device_revoked:'لغو دستگاه'};
+  const labels={create:'ثبت سند',update:'ویرایش سند',shop_created:'ساخت فروشگاه',shop_updated:'ویرایش فروشگاه',member_joined:'عضویت کاربر',invite_created:'دعوت کاربر',invite_revoked:'لغو دعوت',invite_accepted:'پذیرش دعوت',member_access_changed:'تغییر دسترسی',device_registered:'ثبت دستگاه',device_revoked:'لغو دستگاه',device_reactivated:'فعال‌سازی مجدد دستگاه'};
   root.textContent='';
   events.sort((a,b)=>(Number(b.createdAt)||0)-(Number(a.createdAt)||0)).slice(0,100).forEach(event=>{
    const row=document.createElement('div');row.className='item';
@@ -399,15 +709,32 @@ async function showCloudAudit(){
   });
  }catch(error){root.textContent='دریافت تاریخچه ناموفق بود: '+error.message}
 }
+function hasLocalFinancialData(){return transactions.length>0||cashEntries.length>0||expenses.length>0||financeJournals.length>0||stockMovements.length>0||financeAudit.length>0||invoiceCounter>0}
+function resetShopSpecificLocalMetadata(){cloudRevisions={};cloudSnapshots={};cloudTombstones={};invoiceCounter=0;settings={};localStorage.setItem('zarrinSettings','{}');['zarrinMarketGold','zarrinMarketDollar','zarrinMarketCoin','zarrinMarketMolten'].forEach(key=>localStorage.removeItem(key));loadSettings()}
+function ensureCloudShopScope(shopId,confirmBinding=true){
+ if(!/^[A-Za-z0-9_-]{1,128}$/.test(shopId))throw new Error('شناسه فروشگاه معتبر نیست.');
+ const hasData=hasLocalFinancialData();
+ if(cloudDataShopId&&cloudDataShopId!==shopId&&hasData)throw new Error('اطلاعات محلی این دستگاه به فروشگاه دیگری متصل است. برای جلوگیری از انتقال اطلاعات بین فروشگاه‌ها، ابتدا از اطلاعات نسخه پشتیبان بگیرید و فروشگاه دیگر را روی دستگاه یا پروفایل جداگانه راه‌اندازی کنید.');
+ if(!cloudDataShopId&&hasData&&confirmBinding&&!confirm('اطلاعات محلی فعلی به این فروشگاه متصل شود؟ پس از اتصال، همگام‌سازی آن با فروشگاه‌های دیگر از همین نصب برنامه مسدود می‌شود.'))return false;
+ if(cloudDataShopId!==shopId){
+  if(!hasData)resetShopSpecificLocalMetadata();
+  cloudDataShopId=shopId;localStorage.setItem('zarrinBoundShopId',shopId);saveAll();
+ }
+ return true;
+}
 function saveCloudShopId(){
  const value=$('cloudShopId').value.trim();
  if(!/^[A-Za-z0-9_-]{1,128}$/.test(value)){alert('شناسه فروشگاه معتبر نیست');return}
- cloudShopId=value;localStorage.setItem('zarrinShopId',cloudShopId);setCloudStatus('شناسه فروشگاه ذخیره شد. برای ادامه وارد حساب عضو فروشگاه شوید.');alert('شناسه فروشگاه ذخیره شد')
+ try{if(!ensureCloudShopScope(value))return;cloudShopId=value;localStorage.setItem('zarrinShopId',cloudShopId);setCloudStatus('شناسه فروشگاه ذخیره شد. اطلاعات محلی این نصب فقط با همین فروشگاه همگام می‌شود.');alert('شناسه فروشگاه ذخیره شد')}
+ catch(error){alert(error.message)}
 }
 async function createCloudShop(){
  if(zarrinAuthState.status!=='signed_in'){alert('ابتدا با Gmail وارد شوید');return}
  const name=$('shopName').value.trim();if(name.length<2){alert('ابتدا نام فروشگاه را وارد کنید');return}
- try{setCloudStatus('در حال ساخت فروشگاه...');const result=await callNativeFunction('createShop',{name});cloudShopId=result.shopId;$('cloudShopId').value=cloudShopId;localStorage.setItem('zarrinShopId',cloudShopId);setCloudStatus('فروشگاه ساخته شد. شناسه را برای اعضای مجاز ارسال کنید.');alert('فروشگاه ابری ساخته شد. شناسه فروشگاه را نگه دارید.')}
+ const hasData=hasLocalFinancialData();
+ if(hasData&&cloudDataShopId){alert('این نصب برنامه قبلاً به فروشگاه دیگری متصل شده و اطلاعات محلی دارد. برای جلوگیری از مخلوط‌شدن داده‌ها، فروشگاه دوم را روی دستگاه یا پروفایل جداگانه راه‌اندازی کنید.');return}
+ if(hasData&&!confirm('اطلاعات محلی فعلی به فروشگاه جدید متصل شود؟'))return;
+ try{setCloudStatus('در حال ساخت فروشگاه...');const result=await callNativeFunction('createShop',{name});if(!ensureCloudShopScope(result.shopId,false))throw new Error('اتصال اطلاعات محلی به فروشگاه جدید لغو شد.');cloudShopId=result.shopId;$('cloudShopId').value=cloudShopId;localStorage.setItem('zarrinShopId',cloudShopId);setCloudStatus('فروشگاه ساخته شد. اطلاعات این نصب به همین فروشگاه متصل است. شناسه را برای اعضای مجاز ارسال کنید.');alert('فروشگاه ابری ساخته شد. شناسه فروشگاه را نگه دارید.')}
  catch(error){setCloudStatus('خطا: '+error.message);alert(error.message)}
 }
 async function createCloudInvite(){
@@ -416,6 +743,88 @@ async function createCloudInvite(){
  const permissions={'records.read_all':true,'records.create':true,'records.update':true,'accounting.post':true,'audit.read':true,'cash.create':true,'cash.update':true,'expenses.create':true,'expenses.update':true};
  try{setCloudStatus('در حال ساخت دعوت‌نامه...');const result=await callNativeFunction('createInvite',{shopId:cloudShopId,email,permissions});$('inviteResult').textContent='شناسه دعوت‌نامه: '+result.inviteId+' | شناسه فروشگاه: '+cloudShopId;setCloudStatus('دعوت‌نامه ساخته شد؛ شناسه‌ها را فقط برای عضو موردنظر ارسال کنید.')}
  catch(error){setCloudStatus('خطا: '+error.message);alert(error.message)}
+}
+const cloudPermissionLabels={
+ 'records.read_all':'مشاهده همه اسناد','records.create':'ثبت سند','records.update':'ویرایش سند',
+ 'records.soft_delete':'حذف نرم','records.restore':'بازیابی سند','records.void':'ابطال سند',
+ 'members.read':'مشاهده اعضا','members.invite':'دعوت عضو','members.update_permissions':'تغییر مجوزها',
+ 'members.update_role':'تغییر نقش','members.suspend':'تعلیق عضو',
+ 'devices.read':'مشاهده دستگاه‌ها','devices.register':'ثبت دستگاه','devices.heartbeat':'فعال‌سازی دستگاه',
+ 'devices.revoke':'لغو دستگاه','audit.read':'مشاهده تاریخچه','subscription.read':'مشاهده اشتراک',
+ 'shop.update':'ویرایش فروشگاه','cash.create':'ثبت صندوق','cash.update':'ویرایش صندوق',
+ 'expenses.create':'ثبت هزینه','expenses.update':'ویرایش هزینه','accounting.post':'ثبت حسابداری',
+ 'reports.export':'خروجی گزارش‌ها'
+};
+async function loadCloudMembers(afterId=''){
+ const root=$('cloudMembersResult');
+ if(zarrinAuthState.status!=='signed_in'){root.textContent='ابتدا با Gmail وارد شوید.';return}
+ if(!cloudShopId){root.textContent='ابتدا شناسه فروشگاه را ثبت کنید';return}
+ if(!afterId)root.textContent='در حال دریافت فهرست اعضا...';
+ try{
+  const result=await callNativeFunction('listShopMembers',{shopId:cloudShopId,afterId});
+  if(!afterId)root.textContent='';
+  const oldNext=root.querySelector('[data-members-next]');if(oldNext)oldNext.remove();
+  const members=Array.isArray(result.members)?result.members:[];
+  if(!members.length&&!afterId){root.textContent='عضوی ثبت نشده است.';return}
+  members.forEach(member=>{
+   const row=document.createElement('div');row.className='item';
+   const details=document.createElement('div');details.className='small';
+   const role=member.role==='owner'?'مالک':member.role==='admin'?'مدیر':'عضو';
+   const status=member.status==='active'?'فعال':'تعلیق‌شده';
+   details.textContent=(member.email||'ایمیل نامشخص')+' | '+role+' | '+status;
+   row.appendChild(details);
+   if(member.role!=='owner'&&result.capabilities?.canSuspend){
+    const action=document.createElement('button');action.className=member.status==='active'?'danger':'light';
+    action.textContent=member.status==='active'?'تعلیق عضو':'فعال‌سازی عضو';
+    action.addEventListener('click',()=>changeCloudMemberStatus(member.uid,member.status==='active'?'suspended':'active'));
+    row.appendChild(action);
+   }
+   if(member.role!=='owner'&&result.capabilities?.canUpdatePermissions){
+    const edit=document.createElement('button');edit.className='light';edit.textContent='ویرایش مجوزها';
+    edit.addEventListener('click',()=>openCloudMemberPermissions(member,result.capabilities.grantablePermissions||[]));
+    row.appendChild(edit);
+   }
+   root.appendChild(row);
+  });
+  if(result.hasMore&&result.nextAfter){
+   const more=document.createElement('button');more.className='light';more.textContent='نمایش اعضای بعدی';more.dataset.membersNext='true';
+   more.addEventListener('click',()=>loadCloudMembers(result.nextAfter));root.appendChild(more);
+  }
+ }catch(error){root.textContent='دریافت اعضا ناموفق بود: '+error.message}
+}
+function openCloudMemberPermissions(member,grantable){
+ const keys=grantable.filter(key=>Object.hasOwn(cloudPermissionLabels,key));
+ if(!keys.length){alert('مجوز قابل تغییری در سطح دسترسی شما وجود ندارد.');return}
+ const panel=document.createElement('div');panel.className='notice-card';
+ const heading=document.createElement('b');heading.textContent='مجوزهای '+(member.email||'عضو');panel.appendChild(heading);
+ const note=document.createElement('p');note.className='small';note.textContent='فقط مجوزهایی نمایش داده می‌شوند که اختیار اعطای آن‌ها را دارید. تغییرات در تاریخچه فروشگاه ثبت می‌شود.';panel.appendChild(note);
+ const controls=[];
+ keys.forEach(key=>{
+  const label=document.createElement('label');label.className='small';
+  const input=document.createElement('input');input.type='checkbox';input.checked=member.permissions?.[key]===true;
+  input.style.width='auto';input.style.marginInlineEnd='8px';
+  label.appendChild(input);label.appendChild(document.createTextNode(cloudPermissionLabels[key]));
+  panel.appendChild(label);controls.push({key,input});
+ });
+ const save=document.createElement('button');save.className='primary';save.textContent='ذخیره مجوزها';
+ save.addEventListener('click',async()=>{
+  const patch={};controls.forEach(({key,input})=>patch[key]=input.checked);
+  save.disabled=true;
+  try{
+   await callNativeFunction('updateMemberAccess',{shopId:cloudShopId,targetUid:member.uid,change:{permissions:patch}});
+   panel.remove();await loadCloudMembers();alert('مجوزهای عضو به‌روزرسانی شد.');
+  }catch(error){save.disabled=false;alert('ذخیره مجوزها ناموفق بود: '+error.message)}
+ });
+ const cancel=document.createElement('button');cancel.className='light';cancel.textContent='انصراف';cancel.addEventListener('click',()=>panel.remove());
+ panel.appendChild(save);panel.appendChild(cancel);
+ $('cloudMembersResult').appendChild(panel);
+}
+async function changeCloudMemberStatus(targetUid,status){
+ const label=status==='suspended'?'تعلیق':'فعال‌سازی مجدد';
+ if(!confirm(label+' این عضو انجام شود؟ دسترسی ابری او بلافاصله تغییر می‌کند.'))return;
+ const root=$('cloudMembersResult');
+ try{await callNativeFunction('updateMemberAccess',{shopId:cloudShopId,targetUid,change:{status}});await loadCloudMembers()}
+ catch(error){root.textContent=label+' عضو ناموفق بود: '+error.message}
 }
 async function acceptCloudInvite(){
  if(!cloudShopId){alert('شناسه فروشگاه را ثبت کنید');return}
@@ -436,7 +845,11 @@ async function syncCloudRecords(){
   {type:'stock_movement',get:()=>stockMovements,set:v=>stockMovements=v}
  ];
  try{
-  setCloudStatus('در حال دریافت اطلاعات مشترک...');const remote=await loadNativeRecords(cloudShopId);
+  if(!ensureCloudShopScope(cloudShopId))return;
+  setCloudStatus('در حال بررسی و ثبت امن این دستگاه برای همگام‌سازی...');
+  await callRegisterCurrentDevice(cloudShopId);
+  setCloudStatus('دستگاه تأیید شد؛ در حال دریافت اطلاعات مشترک...');
+  const remote=await loadNativeRecords(cloudShopId);
   if(!Array.isArray(remote))throw new Error('پاسخ اطلاعات ابری معتبر نیست');
   let pulled=0,pushed=0,conflicts=0;const conflictIds=new Set();
   const addConflict=id=>{if(!conflictIds.has(id)){conflictIds.add(id);conflicts++}};
@@ -521,6 +934,104 @@ async function readAttachments(id){const files=Array.from($(id).files||[]);retur
 $('marketGold').addEventListener('input',()=>{calcSale();calculateBuy();calculateGold()});
 $('cCount').addEventListener('input',calcCurrency);$('cUnit').addEventListener('input',calcCurrency);$('cRate').addEventListener('input',calcCurrency);$('cPaidAmount').addEventListener('input',calcCurrency);$('sPaidAmount').addEventListener('input',calcSale);$('bPaidAmount').addEventListener('input',calculateBuy);$('mPaidAmount').addEventListener('input',calculateMolten);['mWeight','mCarat','mPrice','marketGold','mDirection'].forEach(id=>$(id).addEventListener('input',calculateMolten));
 function calcCurrency(){try{const total=roundMoney(BigInt(scaledInteger($('cCount').value||0,1000,'تعداد'))*BigInt(scaledInteger($('cUnit').value||1,1000,'ارزش واحد'))*BigInt(scaledInteger($('cRate').value||0,1,'نرخ')),1000000n);$('currencyResult').innerHTML=money(total)+' تومان'+paymentPreview('cPaidAmount',total)}catch(e){$('currencyResult').textContent=e.message}}
+function platformEscape(value){return htmlEscape(value)}
+let platformCursor=null,platformAdminProfile=null;
+async function loadPlatformShops(reset=true){
+ const box=$('platformShopsResult');
+ if(reset)platformCursor=null;
+ box.textContent='در حال بررسی سطح دسترسی و دریافت فهرست...';
+ $('platformNextPage').classList.add('hidden');
+ $('platformSubscriptionEditor').classList.add('hidden');
+ try{
+  platformAdminProfile=await callNativeFunction('getPlatformAdminProfile',{});
+  $('platformAdminRole').textContent='سطح دسترسی: '+({platform_owner:'مدیر اصلی',billing_admin:'مدیر اشتراک و مالی',support_agent:'پشتیبانی فقط‌خواندنی'}[platformAdminProfile.role]||'مدیر پلتفرم');
+  const payload={pageSize:50,search:$('platformSearch').value.trim(),status:$('platformShopStatusFilter').value,plan:$('platformPlanFilter').value};
+  if(!reset&&platformCursor)payload.cursor=platformCursor;
+  const result=await callNativeFunction('listPlatformShops',payload);
+  const rows=Array.isArray(result.shops)?result.shops:[];
+  box.innerHTML=rows.length?rows.map(shop=>{
+   const canManage=platformAdminProfile.canManageSubscriptions&&shop.plan;
+   const canDevices=platformAdminProfile.canManageDevices;
+   return '<div class="item"><b>'+platformEscape(shop.name||'بدون نام')+'</b><br>شناسه: '+platformEscape(shop.shopId)+'<br>وضعیت فروشگاه: '+platformEscape(shop.shopStatus)+(shop.plan?' | اشتراک: '+platformEscape(shop.plan)+' / '+platformEscape(shop.subscriptionStatus):'')+(shop.plan?'<br>پایان: '+(shop.expiresAt?new Date(shop.expiresAt).toLocaleDateString('fa-IR'):'بدون تاریخ')+' | دستگاه فعال: '+Number(shop.activeDeviceCount||0)+' از '+Number(shop.deviceLimit||0):'')+(canManage?'<br><button class="light" onclick="selectPlatformShop(\''+platformEscape(shop.shopId)+'\',\''+platformEscape(shop.plan)+'\')">مدیریت اشتراک</button>':'')+'<button class="light" onclick="getPlatformShopSupportSummary(\''+platformEscape(shop.shopId)+'\')">جزئیات حساب</button>'+(canDevices?'<button class="light" onclick="loadPlatformShopDevices(\''+platformEscape(shop.shopId)+'\')">مدیریت دستگاه‌ها</button>':'')+'</div>';
+  }).join(''):'در این صفحه موردی با این فیلترها پیدا نشد.';
+  platformCursor=result.nextCursor||null;
+  if(result.hasMore)$('platformNextPage').classList.remove('hidden');
+ }catch(error){box.textContent='دسترسی رد شد یا دریافت فهرست ناموفق بود: '+error.message}
+}
+
+async function getPlatformShopSupportSummary(shopId){
+ const box=$('platformAccountSummary');box.classList.remove('hidden');box.textContent='در حال دریافت اطلاعات مدیریتی حساب...';
+ try{
+  const s=await callNativeFunction('getPlatformShopSupportSummary',{shopId});
+  box.innerHTML='<b>جزئیات حساب فروشگاه</b><br>نام: '+platformEscape(s.name)+'<br>شناسه: '+platformEscape(s.shopId)+'<br>وضعیت: '+platformEscape(s.shopStatus)+'<br>اعضای کل: '+Number(s.memberCount||0)+' | اعضای فعال: '+Number(s.activeMemberCount||0)+(s.plan?'<br>طرح: '+platformEscape(s.plan)+' | وضعیت اشتراک: '+platformEscape(s.subscriptionStatus)+'<br>ظرفیت دستگاه: '+Number(s.deviceLimit||0):'')+'<br>ایجاد: '+(s.createdAt?new Date(s.createdAt).toLocaleString('fa-IR'):'نامشخص')+' | آخرین بروزرسانی: '+(s.updatedAt?new Date(s.updatedAt).toLocaleString('fa-IR'):'نامشخص');
+ }catch(error){box.textContent='دریافت جزئیات حساب ناموفق بود: '+error.message}
+}
+async function loadPlatformShopDevices(shopId){
+ const panel=$('platformDevicePanel'),box=$('platformDeviceList');
+ panel.classList.remove('hidden');box.textContent='در حال دریافت فهرست دستگاه‌ها...';
+ try{
+  const result=await callNativeFunction('listPlatformShopDevices',{shopId});
+  const devices=Array.isArray(result.devices)?result.devices:[];
+  box.textContent='';
+  const summary=document.createElement('p');
+  summary.textContent='دستگاه فعال: '+Number(result.activeCount||0)+' از '+Number(result.deviceLimit||0);
+  box.appendChild(summary);
+  if(!devices.length){box.appendChild(document.createTextNode('دستگاهی ثبت نشده است.'));return;}
+  devices.forEach(device=>{
+   const row=document.createElement('div');row.className='item';
+   const details=document.createElement('div');
+   details.textContent=device.slotId+' — '+(device.status==='active'?'فعال':'لغوشده')+
+    (device.withinPlanLimit===false?' — خارج از سقف اشتراک':'')+
+    ' | نسخه برنامه: '+(device.appVersion||'نامشخص')+
+    ' | آخرین فعالیت: '+(device.lastSeenAt?new Date(device.lastSeenAt).toLocaleString('fa-IR'):'ثبت نشده');
+   row.appendChild(details);
+   if(device.status==='active'||device.withinPlanLimit!==false){
+    const button=document.createElement('button');button.className='light';
+    button.textContent=device.status==='active'?'لغو دسترسی':'فعال‌سازی مجدد';
+    button.addEventListener('click',()=>changePlatformDeviceStatus(shopId,device.slotId,device.status==='active'?'revoke':'restore'));
+    row.appendChild(button);
+   }else{
+    const note=document.createElement('div');note.className='small';
+    note.textContent='برای آزادسازی جایگاه خارج از سقف، مالک فروشگاه باید اقدام کند.';
+    row.appendChild(note);
+   }
+   box.appendChild(row);
+  });
+ }catch(error){box.textContent='دریافت دستگاه‌ها ناموفق بود: '+error.message}
+}
+async function changePlatformDeviceStatus(shopId,slotId,action){
+ const reason=prompt('دلیل این تغییر را وارد کنید (حداقل ۵ نویسه):');
+ if(reason===null)return;
+ if(reason.trim().length<5){alert('دلیل باید حداقل ۵ نویسه باشد.');return}
+ if(!confirm(action==='revoke'?'دسترسی ابری این دستگاه لغو شود؟':'دستگاه دوباره فعال شود؟'))return;
+ try{
+  await callNativeFunction('setPlatformShopDeviceStatus',{shopId,slotId,action,reason:reason.trim()});
+  alert('وضعیت دستگاه در سرور تغییر کرد و رویداد آن ثبت شد.');
+  await loadPlatformShopDevices(shopId);
+  await loadPlatformShops(true);
+ }catch(error){alert('تغییر وضعیت دستگاه انجام نشد: '+error.message)}
+}
+function selectPlatformShop(shopId,plan){
+ $('platformShopId').value=shopId;
+ $('platformPlan').value=['trial','monthly','quarterly','semiannual','annual','lifetime'].includes(plan)?plan:'monthly';
+ $('platformStatus').value='active';$('platformDurationDays').value='';$('platformReason').value='';
+ $('platformSubscriptionEditor').classList.remove('hidden');
+}
+async function savePlatformSubscription(){
+ const shopId=$('platformShopId').value,plan=$('platformPlan').value,status=$('platformStatus').value;
+ const reason=$('platformReason').value.trim(),rawDays=$('platformDurationDays').value;
+ if(!shopId||reason.length<5){alert('شناسه فروشگاه و دلیل معتبر الزامی است.');return}
+ if(rawDays&&(!Number.isInteger(Number(rawDays))||Number(rawDays)<1||Number(rawDays)>3650||plan==='lifetime')){alert('مدت سفارشی باید بین ۱ تا ۳۶۵۰ روز باشد و برای طرح دائمی وارد نشود.');return}
+ if(status!=='active'&&!confirm('با این تغییر، دسترسی فروشگاه به عملیات سرور محدود می‌شود. ادامه می‌دهید؟'))return;
+ try{
+  const payload={shopId,plan,status,reason};
+  if(rawDays)payload.durationDays=Number(rawDays);
+  await callNativeFunction('setShopSubscription',payload);
+  alert('وضعیت اشتراک در سرور ثبت شد و رویداد آن در تاریخچه فروشگاه ذخیره شد.');
+  await loadPlatformShops();
+ }catch(error){alert('ثبت تغییر انجام نشد: '+error.message)}
+}
+$('platformSearch').addEventListener('keydown',e=>{if(e.key==='Enter')loadPlatformShops(true)});$('platformShopStatusFilter').addEventListener('change',()=>loadPlatformShops(true));$('platformPlanFilter').addEventListener('change',()=>loadPlatformShops(true));
 migrateLegacyFinance();saveAll();loadSettings();$('cloudShopId').value=cloudShopId;setDates();refresh();calcSale();calculateBuy();calculateGold();calculateMolten();calcCurrency();
 </script>
 </body>

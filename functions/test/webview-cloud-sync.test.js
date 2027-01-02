@@ -7,28 +7,27 @@ const path = require('node:path');
 const root = path.resolve(__dirname, '../..');
 const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 
-test('Android exposes only the intended authenticated Firebase callables', () => {
+test('Android exposes authenticated device-gated Firebase callables', () => {
   const java = read('app/src/main/java/com/zarrin/app/MainActivity.java');
   const gradle = read('app/build.gradle');
-  assert.match(gradle, /com\.google\.firebase:firebase-functions/);
-  assert.match(java, /FirebaseFunctions\.getInstance\(\)/);
-  assert.match(java, /"createShop".*"updateShop".*"createInvite"/s);
-  assert.match(java, /"acceptInvite".*"updateMemberAccess".*"saveFinancialRecord"/s);
-  assert.match(java, /loadShopRecords/);
-  assert.match(java, /loadShopAudit/);
-  assert.match(java, /query\.limit\(200\)\.get\(\)/);
-  assert.match(java, /query\.startAfter\(/);
-  assert.match(java, /orderBy\("createdAt", Query\.Direction\.DESCENDING\)[\s\S]*limit\(100\)/);
-  assert.match(java, /FirebaseFirestore\.getInstance\(\)/);
-  assert.match(java, /firebaseAuth\.getCurrentUser\(\) == null/);
+  assert.ok(gradle.includes('com.google.firebase:firebase-functions'));
+  assert.ok(java.includes('FirebaseFunctions.getInstance()'));
+  assert.ok(java.includes('"createShop"') && java.includes('"updateShop"') && java.includes('"createInvite"'));
+  assert.ok(java.includes('"loadShopAudit"') && java.includes('loadShopRecords'));
+  assert.ok(java.includes('device_slot_'));
+  assert.ok(java.includes('"saveFinancialRecord".equals(name) || "loadShopRecords".equals(name) || "loadShopAudit".equals(name)'));
+  assert.ok(java.includes('firebaseAuth.getCurrentUser() == null'));
+  const backend = read('functions/index.js');
+  assert.ok(backend.includes('exports.loadShopAudit = onCall'));
+  assert.ok(backend.includes('deviceSnap.data().deviceKey !== deviceKey'));
 });
-
 test('WebView has an explicit shop onboarding, invitation and cloud sync path', () => {
   const html = read('app/src/main/assets/index.html');
   assert.match(html, /function createCloudShop\(\)/);
   assert.match(html, /function createCloudInvite\(\)/);
   assert.match(html, /function acceptCloudInvite\(\)/);
   assert.match(html, /function syncCloudRecords\(\)/);
+  assert.match(html, /ensureCloudShopScope\(cloudShopId\)/);
   assert.match(html, /records\.update':true/);
   assert.match(html, /accounting\.post':true/);
   assert.match(html, /audit\.read':true/);
@@ -53,20 +52,20 @@ test('trusted backend accepts validated shared financial record types', () => {
 
 test('Firestore keeps shared financial record access behind active membership permissions', () => {
   const rules = read('firestore.rules');
-  assert.match(rules, /function canReadRecord\(shopId\)/);
-  assert.match(rules, /permissionEnabledByDefault\(shopId, 'records\.read_all'\)/);
-  assert.match(rules, /hasPermission\(shopId, 'accounting\.post'\)/);
-  assert.match(rules, /'tombstone'/);
-  assert.match(rules, /request\.resource\.data\.actorEmail == request\.auth\.token\.email/);
-  assert.match(rules, /allow delete: if false/);
+  assert.match(rules, /match \/records\/\{recordId\} \{\s*allow read, create, update, delete: if false;/);
+  assert.match(rules, /match \/operationReceipts\/\{operationId\} \{\s*allow read, create, update, delete: if false;/);
+  assert.match(rules, /match \/auditLogs\/\{auditId\} \{\s*allow read, create, update, delete: if false;/);
+  assert.match(rules, /match \/deviceSlots\/\{slotId\} \{\s*\/\/ Device credentials are never readable by clients/);
+  assert.match(rules, /match \/marketInsightBuckets\/\{bucketId\} \{\s*allow read, write: if false;/);
 });
 
 test('financial payload validator accepts the shared record contracts and rejects malformed values', () => {
   const backend = read('functions/index.js');
   const start = backend.indexOf('const FINANCIAL_RECORD_TYPES');
-  const end = backend.indexOf('exports.saveFinancialRecord', start);
+  const end = backend.indexOf('\n\nfunction marketBucketId', start);
   assert.ok(start >= 0 && end > start, 'financial validator must be present');
   const context = {
+    exports: {},
     cleanText: (value, max) => typeof value === 'string' ? value.trim().slice(0, max) : '',
     fail: (code, message) => { throw new Error(code + ': ' + message); }
   };
@@ -103,6 +102,8 @@ test('manual cloud sync creates new records and updates with the expected revisi
       cloudRecordId: (type, item) => ({ transaction: 'tx-', expense: 'expense-', cash_entry: 'cash-', journal: 'journal-', stock_movement: 'stock-' }[type]) + String(item.id),
       cloudPayload: (type, item) => { const data = JSON.parse(JSON.stringify(item)); delete data.attachments; delete data.receipt; return data; },
       loadNativeRecords: async () => remote,
+      callRegisterCurrentDevice: async () => ({ alreadyRegistered: true }),
+      ensureCloudShopScope: () => true,
       callNativeFunction: async (name, payload) => { calls.push({ name, payload }); return { revision: (payload.expectedRevision || 0) + 1 }; },
       setCloudStatus: message => { context.cloudStatus = message; }, localStorage: { setItem: () => {} }, saveAll: () => {}, refresh: () => {}, alert: () => {}
     };
@@ -158,6 +159,8 @@ test('cloud tombstones prevent deleted transactions from reappearing on another 
       { id: 'tx-1', type: 'transaction', revision: 1, data: before },
       { id: 'deleted-tx-1', type: 'tombstone', revision: 1, data: tombstone }
     ],
+    callRegisterCurrentDevice: async () => ({ alreadyRegistered: true }),
+      ensureCloudShopScope: () => true,
     callNativeFunction: async (name, payload) => { calls.push({ name, payload }); return { revision: 1 }; },
     setCloudStatus: () => {}, localStorage: { setItem: () => {} }, saveAll: () => {}, refresh: () => {}, alert: () => {}
   };
@@ -183,6 +186,8 @@ test('local offline deletion is uploaded as a tombstone without resurrecting the
     cloudRecordId: (type, item) => ({ transaction: 'tx-', expense: 'expense-', cash_entry: 'cash-', journal: 'journal-', stock_movement: 'stock-' }[type]) + String(item.id),
     cloudPayload: (type, item) => { const data = JSON.parse(JSON.stringify(item)); delete data.attachments; delete data.receipt; return data; },
     loadNativeRecords: async () => [{ id: 'tx-7', type: 'transaction', revision: 1, data: before }],
+    callRegisterCurrentDevice: async () => ({ alreadyRegistered: true }),
+      ensureCloudShopScope: () => true,
     callNativeFunction: async (name, payload) => { calls.push({ name, payload }); return { revision: 1 }; },
     setCloudStatus: () => {}, localStorage: { setItem: () => {} }, saveAll: () => {}, refresh: () => {}, alert: () => {}
   };

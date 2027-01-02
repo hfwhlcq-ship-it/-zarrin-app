@@ -1,7 +1,9 @@
 package com.zarrin.app;
 
 import android.app.Activity;
+import android.content.SharedPreferences;
 import android.os.Bundle;
+import android.os.Build;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -28,8 +30,6 @@ import com.google.firebase.auth.GoogleAuthProvider;
 import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.functions.FirebaseFunctions;
 import com.google.firebase.firestore.FirebaseFirestore;
-import com.google.firebase.firestore.QueryDocumentSnapshot;
-import com.google.firebase.firestore.Query;
 import com.google.firebase.Timestamp;
 
 import org.json.JSONObject;
@@ -41,6 +41,7 @@ import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 import java.util.concurrent.Executor;
 
@@ -194,6 +195,52 @@ public class MainActivity extends Activity {
 
     private final class ZarrinBridge {
         @JavascriptInterface
+        public void registerCurrentDevice(String shopId, String appVersion, String callbackId) {
+            if (!firebaseConfigured || firebaseAuth == null || firebaseAuth.getCurrentUser() == null) {
+                sendNativeResult(callbackId, nativeResult(false, null, "ابتدا با حساب Google وارد شوید."));
+                return;
+            }
+            if (shopId == null || !shopId.matches("[A-Za-z0-9_-]{1,128}")) {
+                sendNativeResult(callbackId, nativeResult(false, null, "شناسه فروشگاه معتبر نیست."));
+                return;
+            }
+            SharedPreferences preferences = getSharedPreferences("zarrin_device", MODE_PRIVATE);
+            String deviceKey = preferences.getString("device_key", null);
+            if (deviceKey == null || deviceKey.length() < 16) {
+                deviceKey = UUID.randomUUID().toString() + UUID.randomUUID().toString();
+                preferences.edit().putString("device_key", deviceKey).apply();
+            }
+            Map<String, Object> args = new HashMap<>();
+            args.put("shopId", shopId);
+            args.put("deviceKey", deviceKey);
+            args.put("appVersion", appVersion == null || appVersion.isEmpty() ? BuildConfig.VERSION_NAME : appVersion);
+            String manufacturer = Build.MANUFACTURER == null ? "" : Build.MANUFACTURER.trim();
+            String model = Build.MODEL == null ? "Android" : Build.MODEL.trim();
+            args.put("deviceName", (manufacturer + " " + model).trim());
+            runOnUiThread(() -> FirebaseFunctions.getInstance()
+                    .getHttpsCallable("registerDevice")
+                    .call(args)
+                    .addOnCompleteListener(task -> {
+                        if (task.isSuccessful()) {
+                            Object resultObject = task.getResult().getData();
+                            if (resultObject instanceof Map) {
+                                Object slot = ((Map<?, ?>) resultObject).get("slotId");
+                                if (slot != null) {
+                                    getSharedPreferences("zarrin_device", MODE_PRIVATE).edit()
+                                            .putString("device_slot_" + shopId, slot.toString()).apply();
+                                }
+                            }
+                            sendNativeResult(callbackId, nativeResult(true, resultObject, ""));
+                        } else {
+                            String message = task.getException() == null
+                                    ? "ثبت دستگاه انجام نشد."
+                                    : task.getException().getMessage();
+                            sendNativeResult(callbackId, nativeResult(false, null, message));
+                        }
+                    }));
+        }
+
+        @JavascriptInterface
         public void getAuthState() {
             publishAuthState("");
         }
@@ -202,7 +249,7 @@ public class MainActivity extends Activity {
         public void callFunction(String name, String payload, String callbackId) {
             List<String> allowed = Arrays.asList(
                     "createShop", "updateShop", "createInvite", "revokeInvite",
-                    "acceptInvite", "updateMemberAccess", "saveFinancialRecord"
+                    "acceptInvite", "listShopMembers", "updateMemberAccess", "saveFinancialRecord", "loadShopRecords", "setMarketInsightsParticipation", "getMarketInsights", "listShopDevices", "revokeDevice", "restoreDevice", "releaseRevokedDeviceSlot", "loadShopAudit", "getPlatformAdminProfile", "listPlatformShops", "listPlatformShopDevices", "setPlatformShopDeviceStatus", "getPlatformShopSupportSummary", "setShopSubscription"
             );
             if (!allowed.contains(name)) {
                 sendNativeResult(callbackId, nativeResult(false, null, "عملیات درخواستی مجاز نیست."));
@@ -214,6 +261,21 @@ public class MainActivity extends Activity {
             }
             try {
                 Map<String, Object> args = jsonObjectToMap(new JSONObject(payload));
+                if ("saveFinancialRecord".equals(name) || "loadShopRecords".equals(name) || "loadShopAudit".equals(name)) {
+                    Object shopValue = args.get("shopId");
+                    String shopId = shopValue == null ? "" : shopValue.toString();
+                    SharedPreferences preferences = getSharedPreferences("zarrin_device", MODE_PRIVATE);
+                    String deviceKey = preferences.getString("device_key", null);
+                    String deviceSlotId = preferences.getString("device_slot_" + shopId, null);
+                    if (deviceKey == null || deviceKey.length() < 16 ||
+                            deviceSlotId == null || !deviceSlotId.matches("slot-[1-5]")) {
+                        sendNativeResult(callbackId, nativeResult(false, null,
+                                "ابتدا همین دستگاه را در مدیریت دستگاه‌های فروشگاه ثبت کنید."));
+                        return;
+                    }
+                    args.put("deviceKey", deviceKey);
+                    args.put("deviceSlotId", deviceSlotId);
+                }
                 runOnUiThread(() -> FirebaseFunctions.getInstance()
                         .getHttpsCallable(name)
                         .call(args)
@@ -232,86 +294,93 @@ public class MainActivity extends Activity {
             }
         }
 
-        private void appendRecordsPage(Query query, JSONArray records, String callbackId) {
-            query.limit(200).get()
-                    .addOnSuccessListener(snapshot -> {
-                        for (QueryDocumentSnapshot document : snapshot) {
-                            try {
-                                JSONObject item = new JSONObject();
-                                item.put("id", document.getId());
-                                item.put("type", document.getString("type"));
-                                Object data = document.get("data");
-                                item.put("data", data instanceof Map ? new JSONObject((Map<?, ?>) data) : JSONObject.NULL);
-                                Long revision = document.getLong("revision");
-                                item.put("revision", revision == null ? 0 : revision);
-                                records.put(item);
-                            } catch (Exception ignored) {
-                            }
-                        }
-                        if (snapshot.size() == 200) {
-                            appendRecordsPage(query.startAfter(snapshot.getDocuments().get(snapshot.size() - 1)), records, callbackId);
+        @JavascriptInterface
+        public void loadShopRecords(String shopId, String afterId, String callbackId) {
+            if (!firebaseConfigured || firebaseAuth == null || firebaseAuth.getCurrentUser() == null) {
+                sendNativeResult(callbackId, nativeResult(false, null, "ابتدا با حساب Google وارد شوید."));
+                return;
+            }
+            if (shopId == null || !shopId.matches("[A-Za-z0-9_-]{1,128}")) {
+                sendNativeResult(callbackId, nativeResult(false, null, "شناسه فروشگاه معتبر نیست."));
+                return;
+            }
+            SharedPreferences preferences = getSharedPreferences("zarrin_device", MODE_PRIVATE);
+            String deviceKey = preferences.getString("device_key", null);
+            String deviceSlotId = preferences.getString("device_slot_" + shopId, null);
+            if (deviceKey == null || deviceKey.length() < 16 ||
+                    deviceSlotId == null || !deviceSlotId.matches("slot-[1-5]")) {
+                sendNativeResult(callbackId, nativeResult(false, null,
+                        "ابتدا همین دستگاه را در مدیریت دستگاه‌های فروشگاه ثبت کنید."));
+                return;
+            }
+            Map<String, Object> args = new HashMap<>();
+            args.put("shopId", shopId);
+            args.put("deviceKey", deviceKey);
+            args.put("deviceSlotId", deviceSlotId);
+            args.put("pageSize", 200);
+            if (afterId != null && !afterId.isEmpty()) args.put("afterId", afterId);
+            runOnUiThread(() -> FirebaseFunctions.getInstance()
+                    .getHttpsCallable("loadShopRecords")
+                    .call(args)
+                    .addOnCompleteListener(task -> {
+                        if (task.isSuccessful()) {
+                            sendNativeResult(callbackId, nativeResult(true, task.getResult().getData(), ""));
                         } else {
-                            sendNativeResult(callbackId, nativeResult(true, records, ""));
+                            String message = task.getException() == null
+                                    ? "دریافت اسناد انجام نشد."
+                                    : task.getException().getMessage();
+                            sendNativeResult(callbackId, nativeResult(false, null, message));
                         }
-                    })
-                    .addOnFailureListener(error -> sendNativeResult(
-                            callbackId, nativeResult(false, null, error.getMessage())
-                    ));
+                    }));
         }
 
         @JavascriptInterface
-        public void loadShopRecords(String shopId, String callbackId) {
+        public void loadShopAudit(String shopId, String filtersJson, String afterId, int pageSize, String callbackId) {
             if (!firebaseConfigured || firebaseAuth == null || firebaseAuth.getCurrentUser() == null) {
                 sendNativeResult(callbackId, nativeResult(false, null, "ابتدا با حساب Google وارد شوید."));
                 return;
             }
-            if (shopId == null || !shopId.matches("[A-Za-z0-9_-]{1,128}")) {
-                sendNativeResult(callbackId, nativeResult(false, null, "شناسه فروشگاه معتبر نیست."));
+            if (shopId == null || !shopId.matches("[A-Za-z0-9_-]{1,128}") ||
+                    pageSize < 1 || pageSize > 100) {
+                sendNativeResult(callbackId, nativeResult(false, null, "شناسه فروشگاه یا اندازه صفحه معتبر نیست."));
                 return;
             }
-            Query query = FirebaseFirestore.getInstance()
-                    .collection("shops").document(shopId).collection("records");
-            runOnUiThread(() -> appendRecordsPage(query, new JSONArray(), callbackId));
-        }
-
-        @JavascriptInterface
-        public void loadShopAudit(String shopId, String callbackId) {
-            if (!firebaseConfigured || firebaseAuth == null || firebaseAuth.getCurrentUser() == null) {
-                sendNativeResult(callbackId, nativeResult(false, null, "ابتدا با حساب Google وارد شوید."));
+            SharedPreferences preferences = getSharedPreferences("zarrin_device", MODE_PRIVATE);
+            String deviceKey = preferences.getString("device_key", null);
+            String deviceSlotId = preferences.getString("device_slot_" + shopId, null);
+            if (deviceKey == null || deviceKey.length() < 16 ||
+                    deviceSlotId == null || !deviceSlotId.matches("slot-[1-5]")) {
+                sendNativeResult(callbackId, nativeResult(false, null,
+                        "ابتدا همین دستگاه را در مدیریت دستگاه‌های فروشگاه ثبت کنید."));
                 return;
             }
-            if (shopId == null || !shopId.matches("[A-Za-z0-9_-]{1,128}")) {
-                sendNativeResult(callbackId, nativeResult(false, null, "شناسه فروشگاه معتبر نیست."));
+            Map<String, Object> args = new HashMap<>();
+            args.put("shopId", shopId);
+            args.put("deviceKey", deviceKey);
+            args.put("deviceSlotId", deviceSlotId);
+            args.put("pageSize", pageSize);
+            if (afterId != null && !afterId.isEmpty()) args.put("afterId", afterId);
+            try {
+                JSONObject filterObject = new JSONObject(filtersJson == null ? "{}" : filtersJson);
+                args.put("filters", jsonObjectToMap(filterObject));
+            } catch (Exception exception) {
+                sendNativeResult(callbackId, nativeResult(false, null, "فیلتر تاریخچه معتبر نیست."));
                 return;
             }
-            runOnUiThread(() -> FirebaseFirestore.getInstance()
-                    .collection("shops").document(shopId).collection("auditLogs")
-                    .orderBy("createdAt", Query.Direction.DESCENDING)
-                    .limit(100)
-                    .get()
-                    .addOnSuccessListener(snapshot -> {
-                        JSONArray events = new JSONArray();
-                        for (QueryDocumentSnapshot document : snapshot) {
-                            try {
-                                JSONObject item = new JSONObject();
-                                item.put("id", document.getId());
-                                item.put("actorEmail", document.getString("actorEmail"));
-                                item.put("actorUid", document.getString("actorUid"));
-                                item.put("entityId", document.getString("entityId"));
-                                item.put("operation", document.getString("operation"));
-                                item.put("revision", document.getLong("revision") == null ? 0 : document.getLong("revision"));
-                                Object createdAt = document.get("createdAt");
-                                item.put("createdAt", createdAt instanceof Timestamp
-                                        ? ((Timestamp) createdAt).toDate().getTime() : 0);
-                                events.put(item);
-                            } catch (Exception ignored) {
-                            }
+            runOnUiThread(() -> FirebaseFunctions.getInstance()
+                    .getHttpsCallable("loadShopAudit")
+                    .call(args)
+                    .addOnCompleteListener(task -> {
+                        if (task.isSuccessful()) {
+                            Object resultObject = task.getResult().getData();
+                            sendNativeResult(callbackId, nativeResult(true, resultObject, ""));
+                        } else {
+                            String message = task.getException() == null
+                                    ? "دریافت تاریخچه تغییرات انجام نشد."
+                                    : task.getException().getMessage();
+                            sendNativeResult(callbackId, nativeResult(false, null, message));
                         }
-                        sendNativeResult(callbackId, nativeResult(true, events, ""));
-                    })
-                    .addOnFailureListener(error -> sendNativeResult(
-                            callbackId, nativeResult(false, null, error.getMessage())
-                    )));
+                    }));
         }
 
         @JavascriptInterface

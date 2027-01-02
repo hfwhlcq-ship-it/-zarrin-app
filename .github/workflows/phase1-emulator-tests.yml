@@ -7,10 +7,14 @@ on:
     branches:
       - feature/zarrin-custom-access-foundation
       - feature/phase-2-backup-validation
+      - feature/market-intelligence-design
     paths:
       - 'firestore.rules'
       - 'firebase.json'
       - 'functions/**'
+      - 'app/src/main/java/com/zarrin/app/MainActivity.java'
+      - 'app/src/main/assets/index.html'
+      - 'docs/COMMERCIAL_PRODUCT_PLAN.md'
       - 'tests/firestore/**'
       - '.github/workflows/phase1-emulator-tests.yml'
   workflow_dispatch:
