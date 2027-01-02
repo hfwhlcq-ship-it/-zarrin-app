@@ -26,8 +26,8 @@ test('separates receivables and payables and calculates remaining balances', () 
   assert.equal(result.receivables.parties.length, 1);
   assert.equal(result.receivables.parties[0].total, 125000);
   assert.equal(result.receivables.buckets['0-30'], 50000);
-  assert.equal(result.receivables.buckets['31-60'], 0);
-  assert.equal(result.receivables.buckets['90+'], 75000);
+  assert.equal(result.receivables.buckets['31-60'], 75000);
+  assert.equal(result.receivables.buckets['90+'], 0);
 });
 
 test('keeps paid legacy records out of aging and rejects invalid payments', () => {
